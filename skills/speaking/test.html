@@ -128,6 +128,11 @@ body.running .ln.next{opacity:.6}
 .deck.rec .prog{opacity:1}
 @media(max-width:380px){.pl{min-width:8rem;padding:.85rem 1rem;letter-spacing:.14em}}
 @media(prefers-reduced-motion:reduce){.pl,.prog i{transition:none}}
+.deck-say.on{display:block;background:var(--screen);border-radius:999px;padding:.35rem .8rem;box-shadow:0 0 12px 6px var(--screen)}
+.ln.tags .stt{display:none}
+.ln.tags .tx{cursor:pointer}
+.ln.tags .tx::after{content:'tap to peek';font:500 .58rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-left:.2rem}
+.rv .ask{margin:.1rem 0 .6rem;font-size:.88rem;line-height:1.4;color:var(--dim)}
 .deck-say{display:none;font:500 .72rem/1.35 var(--mono);letter-spacing:.06em;color:var(--dim);text-align:center;min-height:1.1em;max-width:22rem}
 .deck-row{display:flex;gap:.5rem}
 .dbtn{all:unset;cursor:pointer;font:600 .8rem/1 var(--geist);padding:.6rem 1rem;border-radius:999px;border:1.5px solid var(--ink)}
@@ -195,6 +200,8 @@ body.one .header{border-bottom:1px solid var(--line)}
   <!-- 23 Nov 2026 (the owner): two pills, as "▶ How to use": LISTEN (Maya, the examiner, or Beatriz,
        up to your turn; again = hear it again) and SPEAK (records; tap again to stop). The page
        opens on Listen. Nothing else to read. -->
+  <!-- 28 Nov 2026 (a reviewer: "I pressed Speak. When do I talk?"): one live line, whose turn it is -->
+  <div class="deck-say" id="say" aria-live="polite"></div>
   <div class="pills">
     <button type="button" class="pl on" id="lis"><i class="tri" aria-hidden="true"></i><span>Listen</span></button>
     <button type="button" class="pl" id="spk"><i class="dot" aria-hidden="true"></i><span>Speak</span></button>
@@ -279,7 +286,7 @@ function build(D1,D2,D3,D4){
   /* PART 1: four questions from four different chapters */
   if(!PART||PART===1){
   H(1,'Interview','2 minutes');
-  const HELLO=()=>ex("Good afternoon. My name's Maya. First of all, we'd like to know something about you.",1);
+  const HELLO=()=>ex("Good afternoon. My name's Maya. First of all, we'd like to know something about you.",1,{intro:1});
   /* SET 1 IS THE MODEL INTERVIEW (24 Nov 2026, the owner): Maya asks; Tomás gives the stronger
      answer (played); at Beatriz's turns the pupil speaks, her safe answer under the turn as the
      scaffold, stage by stage (the school's pattern), and in the review as the model. */
@@ -294,7 +301,7 @@ function build(D1,D2,D3,D4){
     const ready=tp&&tp.turns.every(tn=>fileOf(tn.q)&&tn.stages.every(x=>fileOf(x.t)));
     if(ready){   /* 24 Nov 2026 (the owner): every topic is an interview in the school's pattern */
       INTERVIEW=true;
-      (DLG.intro||[]).forEach(it=>{ if(it.who==='examiner') ex(it.t,1); else S.push({k:'pa',t:[it.t],label:DLG.cast[it.who].name,part:1}); });
+      (DLG.intro||[]).forEach(it=>{ if(it.who==='examiner') ex(it.t,1,{intro:1}); else S.push({k:'pa',t:[it.t],label:DLG.cast[it.who].name,part:1,intro:1}); });
       tp.turns.forEach(tn=>{ ex(tn.q,1,{q:1}); S.push({k:'pa',t:tn.stages.map(x=>x.t),stages:tn.stages,label:DLG.cast[tn.who].name,part:1,asYou:30,q:tn.q}); });
     } else { HELLO();   /* not recorded yet: four of its questions */
     pickN(ch.cards,4).forEach(c=>{ ex(c.question,1,{q:1}); you(30,'about 20 seconds',1,{q:c.question,model:segsOf(c.alts&&c.alts[0])}); }); }
@@ -334,7 +341,9 @@ function build(D1,D2,D3,D4){
   }
   }
   /* PART 3: the task, Beatriz opens, you answer her, then decide (Part 4 takes its topic) */
-  const t3=D3.tasks[topicOf(D3.tasks)], alt3=t3.alts[0], turns=(alt3.discuss&&alt3.discuss.turns)||[], dec=(alt3.decide&&alt3.decide.turns)||[];
+  /* 28 Nov 2026: only Part 3 (and the Full test) may pick its topic; on Parts 1, 2 and 4 this line used to
+     overwrite the Part's own topic, so the header lost its chosen tab */
+  const t3=D3.tasks[(!PART||PART===3)?topicOf(D3.tasks):0], alt3=t3.alts[0], turns=(alt3.discuss&&alt3.discuss.turns)||[], dec=(alt3.decide&&alt3.decide.turns)||[];
   if(!PART||PART===3){
   H(3,'Collaborate','4 minutes');
   ex("Now, I'd like you to talk about something together for about two minutes.",3);
@@ -409,7 +418,7 @@ function xray(t,base,total){ let out='', at=0; t.replace(KRX,(m,pre,k,off)=>{ co
   out+=esc(t.slice(at,st))+'<b class="kp" data-at="'+((base+st)/total).toFixed(3)+'">'+esc(k)+'</b>'; at=st+k.length; return m; });
   return out+esc(t.slice(at)); }
 function staged(st){ const total=st.reduce((n,x)=>n+x.t.length+1,0); let base=0;
-  return st.map(x=>{ const h='<span class="stg"><i>'+(STAGE[x.stage]||x.stage)+'</i>'+xray(x.t,base,total)+'</span>'; base+=x.t.length+1; return h; }).join(' '); }
+  return st.map(x=>{ const h='<span class="stg"><i>'+(STAGE[x.stage]||x.stage)+'</i><span class="stt">'+xray(x.t,base,total)+'</span></span>'; base+=x.t.length+1; return h; }).join(' '); }
 /* lighting them in time with the voice: the share of the turn already heard */
 let XR=null;
 function xrayRun(i,stageAt){ xrayStop(); const el=$('L'+i); if(!el) return; const kps=[...el.querySelectorAll('.kp')]; if(!kps.length) return;
@@ -422,8 +431,14 @@ function vis(v){
 }
 
 /* ── the run: LISTEN plays up to your turn; SPEAK records it ── */
-let run=0, STREAM=null, REC=null, ANS=[], firstWord=false, SKIP=-1, FINISHED=false, started=false, ENDTURN=null;
+let took0=false, run=0, STREAM=null, REC=null, ANS=[], firstWord=false, SKIP=-1, FINISHED=false, started=false, ENDTURN=null;
 const deck={ lis:$('lis'), spk:$('spk'), prog:$('prog'), el:$('deck') };
+/* 28 Nov 2026 (a reviewer): while Speak runs, one line says whose turn it is; the very first time,
+   that a whisper is fine (a family can hear a 15-year-old talking to his phone) */
+function say(t){ const el=$('say'); el.textContent=t||''; el.classList.toggle('on',!!t); }
+const spokeKey=()=>PART?PART+':'+(TOPIC||''):'t'+TESTN;   /* TOPIC is settled by build(), so read it late */
+let HIDE=null;   /* after a first go at a topic, your turns show their stage tags only: you build the answer */
+function tagsOff(i){ const el=$('L'+i); if(el) el.classList.remove('tags'); }
 /* which pill is lit: the next thing to do */
 function lit(which){ deck.lis.classList.toggle('on',which==='lis'); deck.spk.classList.toggle('on',which==='spk'); }
 function label(btn,t){ btn.querySelector('span').textContent=t; }
@@ -451,7 +466,7 @@ function showModel(i,on){ const s=SEQ[i], el=$('L'+i); if(!el||s.k!=='you') retu
   if(tx.dataset.orig===undefined) tx.dataset.orig=tx.innerHTML;
   const m=on&&s.model&&s.model.length; tx.classList.toggle('model',!!m);
   tx.innerHTML=m?'<span class="mtag">Model</span>'+esc(s.model.join(' ')):tx.dataset.orig; }
-function idle(){ MODE=''; deck.lis.classList.remove('busy'); deck.spk.classList.remove('busy'); label(deck.lis,'Listen'); if(!ENDTURN) label(deck.spk,'Speak'); }
+function idle(){ say(''); MODE=''; deck.lis.classList.remove('busy'); deck.spk.classList.remove('busy'); label(deck.lis,'Listen'); if(!ENDTURN) label(deck.spk,'Speak'); }
 /* 24 Nov 2026 (the owner: 'Maya is jumping'): a breath between speakers, as in a real room */
 const GAP=(prev,s)=>!prev||prev.k==='head'?0:s.k==='ex'?(prev.k==='ex'?700:1000):s.k==='pa'?(prev.k==='pa'?800:700):s.k==='you'?700:0;
 async function playStep(s,i,my){
@@ -467,7 +482,7 @@ async function playStep(s,i,my){
 async function listen(){
   if(FINISHED){ location.href=PART?'?part='+PART+'&topic='+nextTopic():'?test='+(TESTN+1); return; }
   if(MODE==='lis'){ stopAll(); idle(); lit('lis'); return; }   /* a second tap pauses */
-  begin(); stopAll(); const my=run; MODE='lis'; deck.spk.classList.remove('busy'); label(deck.spk,'Speak'); deck.lis.classList.add('busy'); lit('lis'); label(deck.lis,'Pause');
+  begin(); stopAll(); say(''); SEQ.forEach((x,k)=>tagsOff(k)); const my=run; MODE='lis'; deck.spk.classList.remove('busy'); label(deck.spk,'Speak'); deck.lis.classList.add('busy'); lit('lis'); label(deck.lis,'Pause');
   for(let i=LAT>=SEQ.length?0:LAT;i<SEQ.length;i++){ const s=SEQ[i]; LAT=i; mark(i); SKIP=-1; warm(i);
     if(s.k==='head') continue;
     await wait(GAP(SEQ[i-1],s),my); if(my!==run) return;
@@ -484,13 +499,14 @@ function record(i,my){ return new Promise(async done=>{
   const t0=Date.now(); let chunks=[], r=null;
   if(st){ try{ r=new MediaRecorder(st); REC=r; r.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); }; r.start(); }catch(e){ r=null; } }
   if(!firstWord){ firstWord=true; ST.first=(ST.first||[]).concat(Math.round((performance.now()-T0)/1000)).slice(-20); save(); }
-  deck.spk.classList.add('rec'); deck.el.classList.add('rec'); lit('spk');
+  deck.spk.classList.add('rec'); deck.el.classList.add('rec'); lit('spk'); say('Your turn · speak now · tap when you finish');
   const fmt=k=>Math.floor(k/60)+':'+String(k%60).padStart(2,'0');
   label(deck.spk,'0:00');
   const tick=setInterval(()=>{ const t=(Date.now()-t0)/1000; deck.prog.style.width=Math.min(100,t/secs*100)+'%'; label(deck.spk,fmt(Math.floor(t))); if(t>=secs&&ENDTURN){ const e=ENDTURN; ENDTURN=null; e(false); } },200);
   ENDTURN=(dropped)=>{ clearInterval(tick); deck.spk.classList.remove('rec'); deck.el.classList.remove('rec'); deck.prog.style.width='0'; label(deck.spk,'Pause');
     const took=Math.round((Date.now()-t0)/1000);
     const keep=u=>{ if(dropped) return done(false);
+      tagsOff(i); if(!ST.spoke) ST.spoke={}; if(!took0){ took0=true; ST.spoke[spokeKey()]=(ST.spoke[spokeKey()]||0)+1; ST.whisper=1; save(); }
       ANS.push({part:s.part,q:s.q,secs:took,target:secs,model:s.k==='pa'?s.t:(s.model||[]),url:u});
       const el=$('L'+i); if(el) el.querySelector('.tx').insertAdjacentHTML('beforeend','<span class="took">✓ '+took+' s</span>');
       done(true); };
@@ -502,14 +518,25 @@ async function speak(){
   if(MODE==='spk'){ stopAll(); idle(); lit('spk'); return; }          /* a tap while Maya talks pauses */
   if(FINISHED) return;
   begin(); stopAll(); const my=run; MODE='spk'; deck.lis.classList.remove('busy'); label(deck.lis,'Listen'); deck.spk.classList.add('busy'); lit('spk'); label(deck.spk,'Pause');
-  SEQ.forEach((x,k)=>showModel(k,false)); const SAT0=SAT;
+  SEQ.forEach((x,k)=>showModel(k,false));
+  /* 28 Nov 2026 (a reviewer): Speak means speak. The introduction (names, hello) is Listen's; Speak
+     opens on Maya's first question, so the pupil talks within seconds of the tap */
+  if(SAT===0){ let j=0; while(j<SEQ.length&&(SEQ[j].k==='head'||SEQ[j].intro)) j++; SAT=j; }
+  if(HIDE===null) HIDE=!!(ST.spoke&&ST.spoke[spokeKey()]);
+  if(HIDE) SEQ.forEach((x,k)=>{ if(k>=SAT&&x.k==='pa'&&x.asYou){ const el=$('L'+k); if(el){ el.classList.add('tags'); el.querySelector('.tx').onclick=()=>tagsOff(k); } } });
+  const SAT0=SAT;
   for(let i=SAT;i<SEQ.length;i++){ const s=SEQ[i]; SAT=i; mark(i); SKIP=-1; warm(i);
     if(s.k==='head') continue;
     if(i>SAT0) await wait(GAP(SEQ[i-1],s),my); if(my!==run) return;
     if(isTurn(s)){ const ok=await record(i,my); if(my!==run||!ok) return; SAT=i+1; if(MODE==='spk') label(deck.spk,'Pause'); continue; }
-    await playStep(s,i,my); if(my!==run) return; }
+    say(cue(i)); await playStep(s,i,my); if(my!==run) return; }
   SAT=SEQ.length; idle(); finish();
 }
+function cue(i){ const s=SEQ[i]; if(s.k==='look') return 'Look at the task · then it’s you';
+  const who=s.k==='ex'?'Maya':String(s.label||'').split(' ·')[0];
+  let j=i+1; while(j<SEQ.length&&SEQ[j].k==='head') j++;
+  const next=j<SEQ.length&&isTurn(SEQ[j]);
+  return who+(next?' · then it’s you':' · your turn is coming')+(!ST.whisper&&next?' · a whisper is fine':''); }
 deck.lis.onclick=()=>listen();
 /* 24 Nov 2026 (the owner: 'it continues on my smart watch'): the iPhone shows any page's sound
    in Now Playing (Lock Screen, Control Centre, Apple Watch). Name it, and make its buttons
@@ -526,12 +553,13 @@ const FIX={1:['Practise Part 1: answer, reason, example','/skills/speaking/five.
   3:['Practise Part 3: start, react, decide','/skills/speaking/five.html?part=3'],4:['Practise Part 4: opinion, reason, the other side','/skills/speaking/five.html?part=4']};
 const NAME={1:'Interview',2:'Long turn',3:'Collaborate',4:'Discuss'};
 function finish(){
-  stopAll(); FINISHED=true; deck.lis.classList.remove('busy'); label(deck.lis,'Next'); lit('lis'); deck.spk.hidden=true;
+  stopAll(); say(''); FINISHED=true; deck.lis.classList.remove('busy'); label(deck.lis,'Next'); lit('lis'); deck.spk.hidden=true;
   ST[CNT]=Math.max(ST[CNT]||0,TESTN); save();
   $('review').innerHTML='<div class="ph"><b>'+(PART?'Your answers':'Your test')+'</b><span>listen back</span></div>'+[1,2,3,4].map(n=>{
     const A=ANS.filter(a=>a.part===n); if(!A.length) return '';
     const short=A.filter(a=>a.secs<a.target*.6).length;
-    return '<section class="rv"><div class="test-kick">Part '+n+' · '+NAME[n]+'</div><h3>'+(short?short+' answer'+(short>1?'s':'')+' too short':'Good length')+'</h3>'+
+    return '<section class="rv"><div class="test-kick">Part '+n+' · '+NAME[n]+'</div><h3>'+(short?short+' answer'+(short>1?'s':'')+' could run longer':'Good length')+'</h3>'+
+      '<p class="ask">Now play A model: what did it do that you could borrow?</p>'+
       A.map((a,k)=>{ const mx=a.target*1.3, pc=x=>Math.min(100,x/mx*100);
         return '<div class="ans"><p class="q">'+esc(a.q)+'</p><div class="bar"><i style="left:'+pc(a.target*.6)+'%;width:'+(pc(a.target)-pc(a.target*.6))+'%"></i><u style="width:'+pc(a.secs)+'%"></u></div>'+
         '<span class="secs">you: '+a.secs+' s · aim: '+Math.round(a.target*.6)+'–'+a.target+' s</span><div class="plays">'+
@@ -564,6 +592,6 @@ Promise.all([J('/audio/speaking/manifest.json'),J('/skills/speaking/data/part1-a
 })();
 </script>
 <script src="/tools/speaking-foot.js?v=3" defer></script>
-<script src="/tools/help-pill.js?v=8" defer></script>
+<script src="/tools/help-pill.js?v=9" defer></script>
 </body>
 </html>

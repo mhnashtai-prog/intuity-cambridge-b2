@@ -46,8 +46,7 @@ var SKILLS = {
     {name:"Collocations", url:"skills/similar-words/collocations.html"},
     {name:"Descriptive Words", url:"skills/similar-words/collective-expressions-master.html"},
     {name:"Prepositions", url:"skills/similar-words/prepositions.html"},
-    {name:"Phrasal Verbs 1", url:"skills/grammar-rules/phrasal-verbs-quiz.html", hint:"Practise them: quiz, match, type the particle"},
-    {name:"Phrasal Verbs 2", url:"skills/grammar-rules/phrasal-verbs-play.html", hint:"Learn them: one card per phrasal verb"},
+    {name:"Phrasal Verbs", url:"skills/grammar-rules/phrasal-verbs-play.html"},   /* 28 Nov 2026: Phrasal Verbs 1 and 2, one page */
     {name:"Synonyms", url:"skills/similar-words/academic-vocabulary.html", hint:"Better words for say, talk, think, walk and run"},
     {name:"Idiomatic Expressions", url:"skills/similar-words/proverbs-quiz.html"},
     {name:"Phrase Bank", url:"skills/similar-words/phrase-bank.html"},

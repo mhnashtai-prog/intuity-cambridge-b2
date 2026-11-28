@@ -150,8 +150,8 @@
        the page); Forge (tenses-forge?vocab=phrasal-verbs) still plays the key
        word transformations, but the row now ends on the Board, as the page's does. */
     'phrasal-verbs':    { label:'Phrasal Verbs', url:'/data/grammar-rules/phrasal-verbs-data.json', kind:'phrasal',
-                          home:'/skills/grammar-rules/phrasal-verbs-quiz.html',
-                          nav:[['learn','Learn','?mode=learn'],['quiz','Quiz','?mode=quiz'],['gap','Practice','?mode=gap'],['match','Match','?mode=match']] }
+                          home:'/skills/grammar-rules/phrasal-verbs-play.html',   /* 28 Nov 2026: one Phrasal Verbs page */
+                          nav:[['explore','Explore','?mode=explore'],['pvquiz','Quiz','?mode=pvquiz'],['pvgap','Type it','?mode=pvgap'],['quiz','Gap-fill','?mode=quiz'],['pvmatch','Match','?mode=pvmatch'],['practice','Key word','?mode=practice']] }
   };
   const MAX_MIX = 25;
 

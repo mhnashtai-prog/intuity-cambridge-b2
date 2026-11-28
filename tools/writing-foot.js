@@ -73,6 +73,9 @@
       '.wf-s.on{background:#FAF8F5;color:#14110E;box-shadow:0 1px 2px rgba(20,17,14,.12)}' +
       '.wf-s:focus-visible{outline:2px solid #C2956E;outline-offset:2px}' +
       '@media(max-width:380px){.wf-s{padding:.6rem .6rem;letter-spacing:.05em}}' +
+      /* 28 Nov 2026 (a pupil's-eye audit: Write it was cut off at the right edge, so the path seemed
+         not to end with him writing): the five steps fit a phone's width */
+      '.wr-stages .wf-s{padding:.6rem .5rem;letter-spacing:.04em}@media(max-width:400px){.wr-stages .wf-s{font-size:.625rem;padding:.6rem .42rem}}' +
       /* the step track (and any page's own bottom bar) stands just above the footer */
       '.wr-foot{bottom:var(--wf-h,58px)!important}' +
       'body.has-wf-foot{padding-bottom:calc(var(--wf-h,58px) + 76px)!important}' +

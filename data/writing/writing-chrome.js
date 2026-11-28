@@ -83,7 +83,7 @@ emails:   { label:'Email',   part:'Part 2', back:'/index.html?openModal=writing'
 var G = GENRES[GENRE];
 if (!G) return;
 /* 25 Nov 2026: the task's footer (Practise · Basics · Exercises · Game) under the step track */
-(function () { if (document.querySelector('script[src*="writing-foot.js"]')) return; var sc = document.createElement('script'); sc.src = '/tools/writing-foot.js?v=6'; document.head.appendChild(sc); })();
+(function () { if (document.querySelector('script[src*="writing-foot.js"]')) return; var sc = document.createElement('script'); sc.src = '/tools/writing-foot.js?v=7'; document.head.appendChild(sc); })();
 
 /* THE LEAN HEADER (7 Nov 2026), Essay first as the blueprint. A study
    screen, not a newspaper: one line for where you are (back · task and
@@ -469,6 +469,9 @@ function leanFoot() {
     '.wr-next:active{transform:scale(.95)}.wr-next:focus-visible{outline:2px solid #B0865C;outline-offset:2px}' +
     '.wr-steps .wr-stage{white-space:nowrap}' +
     '@media(max-width:430px){.wr-row{gap:6px}.wr-steps .wr-stages{max-width:calc(100vw - 24px)}.wr-steps .wr-stage{padding:.5rem .6rem!important;font-size:.625rem!important;letter-spacing:.05em!important}.wr-next{width:36px!important;height:36px!important}.wr-steps .wr-stage::before{content:none!important}.wr-steps .wr-stage i{display:none!important}}' +
+    /* 28 Nov 2026 (a pupil's-eye audit: Write it was cut off, so the path seemed not to end with him
+       writing): the five steps fit a phone; the brand's toggle padding is too wide for five */
+    '@media(max-width:430px){html body .wr-steps .wr-stages.wr-stages > .wr-stage{padding:8px 7px!important;letter-spacing:.05em!important}}' +
     '@media(max-width:400px){.wr-steps .wr-stage{padding:.45rem .5rem;letter-spacing:.04em}.wr-steps .wr-stage i{display:none}.wr-steps .wr-stage::before{content:attr(data-n);font-family:"Geist Mono",ui-monospace,monospace;font-weight:500;opacity:.6;margin-right:3px}}';
   document.head.appendChild(css);
   var f = el('div', 'wr-foot wr-steps');

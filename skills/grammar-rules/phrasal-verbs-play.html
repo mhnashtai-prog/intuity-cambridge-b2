@@ -163,16 +163,17 @@ html,body{height:100%;overflow:hidden}
 .progress .current{color:var(--paper);font-weight:500}
 
 /* ── THE MODE ROW'S ARROWS (28 Nov 2026, the owner: "a little arrow to show they can slide along the
-   options of games") ─ Games holds six, wider than a phone; the same chevrons as the verb tabs, held at
-   the row's edges while it scrolls under them, greyed at each end, shown only when the row overflows. */
-.pv-more{display:none;position:sticky;z-index:2;flex:none;align-items:center;justify-content:center;
-  width:28px;height:28px;padding:0;border:0;cursor:pointer;color:var(--ink,#1B1712);background:var(--screen,#F2F0EC);
-  transition:color .15s}
+   options of games"; then "the sliding is jumpy, not steady on a fixed line") ─ The verb tabs' chevrons,
+   OUTSIDE the row: they live in the header, still, while only the words slide between them, cut hard at
+   the row's edges. Nothing inside the row changes while it scrolls, because the Lists · Practice · Games
+   switch rebuilds whenever a class in the row changes, and sticky arrows inside a scrolling row shudder
+   on a phone. Shown only when the row is wider than the screen; greyed at each end. */
+.pv-more{display:none;position:absolute;z-index:3;align-items:center;justify-content:center;
+  width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer;color:var(--ink,#1B1712);transition:color .15s}
 .pv-more svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.mode-selector.pv-over > .pv-more{display:flex}
-.pv-prev{left:0;box-shadow:10px 0 10px -4px var(--screen,#F2F0EC)}
-.pv-next{right:0;margin-left:auto;box-shadow:-10px 0 10px -4px var(--screen,#F2F0EC)}
-.mode-selector.pv-start > .pv-prev,.mode-selector.pv-end > .pv-next{color:var(--rule,#D6D1C8);cursor:default}
+.header.pv-over .pv-more{display:flex}
+.pv-more.pv-dim{color:var(--rule,#D6D1C8);cursor:default}
+.header.pv-over .mode-selector{width:calc(100% - 80px) !important;max-width:calc(100% - 80px) !important;align-self:center;margin-left:auto !important;margin-right:auto !important}
 @media (pointer:coarse){.pv-more{width:36px;height:44px}}
 
 /* ── EXPLORE · SLIDES (28 Nov 2026) ─────────────────────────────────── */
@@ -1002,38 +1003,42 @@ document.addEventListener('keydown', (e) => {
 // ==================== START ====================
 setupToggle();
 
-/* The mode row's arrows (28 Nov 2026): children of the row, so they need no wrapper (the Lists ·
-   Practice · Games switch sits right before the row and finds it there); not .mode-btn, so the
-   grouping never counts them. */
+/* The mode row's arrows (28 Nov 2026): in the header, beside the row, never inside it (see the note in
+   the styles). Their state is a class on the header and on the arrows themselves. */
 (function () {
-  const row = document.querySelector('.header .mode-selector'); if (!row) return;
+  const row = document.querySelector('.header .mode-selector'), head = document.querySelector('.header');
+  if (!row || !head) return;
   const CHEV = { prev:'<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>', next:'<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>' };
   const mk = d => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pv-more pv-' + d;
     b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); b.innerHTML = CHEV[d];
-    b.addEventListener('click', e => { e.stopPropagation(); row.scrollBy({ left: (d === 'prev' ? -1 : 1) * row.clientWidth * .8, behavior: 'smooth' }); });
-    return b; };
-  const prev = mk('prev'), next = mk('next'); row.prepend(prev); row.append(next);
-  let q = false;
+    b.addEventListener('click', e => { e.stopPropagation(); if (b.classList.contains('pv-dim')) return;
+      row.scrollBy({ left: (d === 'prev' ? -1 : 1) * row.clientWidth * .8, behavior: 'smooth' }); });
+    head.appendChild(b); return b; };
+  const prev = mk('prev'), next = mk('next');
+  let q = false, shownSet = '';
   const upd = () => { q = false;
-    const shown = row.classList.contains('pv-over') ? prev.offsetWidth + next.offsetWidth : 0;
-    const over = row.scrollWidth - shown > row.clientWidth + 1;
-    row.classList.toggle('pv-over', over);
-    /* an end is reached when its first or last mode sits wholly clear of the arrow, not by scrollLeft,
-       which stops a few pixels short of scrollWidth − clientWidth here */
     const vis = [...row.children].filter(e => e.classList.contains('mode-btn') && e.getClientRects().length);
+    const set = vis.map(e => e.textContent).join('|');
+    if (set !== shownSet) { shownSet = set; row.scrollLeft = 0; }   /* a new group starts at its first mode */
+    /* the arrows take 80px of the row when they show, so test against the width without them */
+    const room = row.clientWidth + (head.classList.contains('pv-over') ? 80 : 0);
+    const over = vis.length > 1 && row.scrollWidth > room + 1;
+    if (head.classList.contains('pv-over') !== over) head.classList.toggle('pv-over', over);
+    if (!over) return;
+    const hr = head.getBoundingClientRect(), rr = row.getBoundingClientRect();
+    const top = (rr.top - hr.top + (rr.height - prev.offsetHeight) / 2) + 'px';
+    prev.style.top = next.style.top = top;
+    prev.style.left = (rr.left - hr.left - prev.offsetWidth - 4) + 'px';
+    next.style.left = (rr.right - hr.left + 4) + 'px';
     const a = vis[0], z = vis[vis.length - 1];
-    row.classList.toggle('pv-start', !over || !a || a.getBoundingClientRect().left >= prev.getBoundingClientRect().right - 2);
-    row.classList.toggle('pv-end', !over || !z || z.getBoundingClientRect().right <= next.getBoundingClientRect().left + 2); };
+    prev.classList.toggle('pv-dim', a.getBoundingClientRect().left >= rr.left - 2);
+    next.classList.toggle('pv-dim', z.getBoundingClientRect().right <= rr.right + 2); };
   const queue = () => { if (!q) { q = true; requestAnimationFrame(upd); } };
   row.addEventListener('scroll', queue, { passive: true });
   window.addEventListener('resize', queue);
-  /* a group change hides and shows modes: start that group's row at its first mode */
-  let shownSet = '';
-  new MutationObserver(() => {
-    const now = [...row.children].filter(e => e.classList.contains('mode-btn') && !e.classList.contains('mg-off')).map(e => e.textContent).join('|');
-    if (now !== shownSet) { shownSet = now; row.scrollLeft = 0; }
-    queue();
-  }).observe(row, { attributes: true, subtree: true, attributeFilter: ['class'], childList: true });
+  /* a group change hides and shows modes; watched on the row, never written to it */
+  new MutationObserver(queue).observe(row, { attributes: true, subtree: true, attributeFilter: ['class'], childList: true });
+  new MutationObserver(queue).observe(head, { attributes: true, attributeFilter: ['class'] });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
   queue();
 })();

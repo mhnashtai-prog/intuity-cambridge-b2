@@ -105,7 +105,8 @@
      group's modes as picks — tapping one is the same as tapping it above. */
   var WHAT = { game: 'Noughts & Crosses', defuse: 'Beat the clock', 'odd one out': 'Spot the one that doesn’t fit', board: '14 tiles, one game each',
     'gap-fill': 'Fill each gap', rewrite: 'Rewrite the sentence', quiz: 'Choose the answer', practice: 'Fill each gap', match: 'Match the pairs',
-    'multiple choice': 'Choose the answer', 'type it': 'Type the missing word', 'key word': 'Rewrite it with the key word' };
+    'multiple choice': 'Choose the answer', 'type it': 'Type the missing word', 'key word': 'Rewrite it with the key word',
+    partners: 'Choose the partner that fits', build: 'Put the words in order' };
   var GATE = { practise: ['Pick an exercise', 'Choose one to start — the same choices are in the row above.'],
     play: ['Pick a game', 'Choose one to start — the same choices are in the row above.'],
     learn: ['Start here', 'Read the rules and examples first.'] };

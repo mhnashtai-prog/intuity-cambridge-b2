@@ -43,12 +43,12 @@ var SKILLS = {
   vocabulary:[
     {name:"Similar Words", url:"skills/similar-words/vocabulary.html"},
      {name:"Topic Vocabulary", url:"skills/similar-words/topic-vocabulary.html"},
-    {name:"Collocations", url:"skills/similar-words/collocations.html"},
+    {name:"Collocations & Idioms", url:"skills/similar-words/collocations.html"},
     {name:"Descriptive Words", url:"skills/similar-words/collective-expressions-master.html"},
     {name:"Prepositions", url:"skills/similar-words/prepositions.html"},
     {name:"Phrasal Verbs", url:"skills/grammar-rules/phrasal-verbs-play.html"},   /* 28 Nov 2026: Phrasal Verbs 1 and 2, one page */
     {name:"Synonyms", url:"skills/similar-words/academic-vocabulary.html", hint:"Better words for say, talk, think, walk and run"},
-    {name:"Idiomatic Expressions", url:"skills/similar-words/proverbs-quiz.html"},
+    /* 28 Nov 2026: Idiomatic Expressions joined Collocations, one page (the owner: "they share the same idea") */
     {name:"Phrase Bank", url:"skills/similar-words/phrase-bank.html"},
     {name:"The Ultimate Challenge", url:"skills/challenge/challenge.html?section=vocabulary"}
   ],

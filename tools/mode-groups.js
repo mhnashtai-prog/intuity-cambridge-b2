@@ -57,12 +57,14 @@
   }
   function groupOf(el) { var l = label(el); return PLAY.test(l) ? 'play' : LEARN.test(l) ? 'learn' : 'practise'; }
   function isActive(el) { return el.classList.contains('active') || el.hasAttribute('aria-current'); }
-  function items(row) { return [].slice.call(row.children).filter(function (el) { return el.classList.contains('mode-btn'); }); }
+  function items(row) { return [].slice.call(row.children).filter(function (el) { return el.classList.contains('mode-btn') && !el.hidden; });   /* 28 Nov 2026: a hidden mode belongs to the other side of a page (Collocations & Idioms) */ }
 
   function apply(row) {
     var its = items(row);
     var gs = its.map(groupOf);
     var eligible = its.length >= 5 && gs.indexOf('play') >= 0 && gs.some(function (g) { return g !== 'play'; });
+    /* a row with data-mg-any keeps its switch with fewer modes or no games (Idioms: Lists · Practice) */
+    if (!eligible && row.hasAttribute('data-mg-any')) eligible = its.length >= 3 && gs.some(function (g) { return g !== gs[0]; });
     var bar = row.previousElementSibling && row.previousElementSibling.classList.contains('mg') ? row.previousElementSibling : null;
     if (!eligible) { if (bar) bar.remove(); row.classList.remove('mg-solo'); its.forEach(function (el) { el.classList.remove('mg-off'); }); return; }
     var order = ['learn', 'practise', 'play'].filter(function (g) { return gs.indexOf(g) >= 0; });
@@ -139,9 +141,11 @@
   }
   function watch(row) {
     if (row.__mgWatch) return; row.__mgWatch = true;
-    var busy = false;
-    new MutationObserver(function () { if (busy) return; busy = true; try { apply(row); } finally { setTimeout(function () { busy = false; }, 0); } })
-      .observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-current'] });
+    var busy = false, missed = false;
+    /* 28 Nov 2026: a change that lands while the row is being rebuilt is applied once the rebuild is done */
+    function run() { busy = true; missed = false; try { apply(row); } finally { setTimeout(function () { busy = false; if (missed) run(); }, 0); } }
+    new MutationObserver(function () { if (busy) { missed = true; return; } run(); })
+      .observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-current', 'hidden'] });
     /* a mode chosen inside the page follows its own group */
     row.addEventListener('click', function (e) { var b = e.target.closest('.mode-btn'); if (b) row.__mgShown = groupOf(b); }, true);
     apply(row);

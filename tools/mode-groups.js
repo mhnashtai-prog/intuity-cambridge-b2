@@ -24,7 +24,9 @@
   if (window.__modeGroups) return; window.__modeGroups = true;
   var PLAY = /^(game|defuse|board|pegs|rack|pairs|pulse|stars|burrow|forge|rush|mill|duel|hunt|swing|knock-?out|odd one out)$/i;
   var LEARN = /^(explore|learn|rules)$/i;
-  var NAMES = { learn: 'Learn', practise: 'Practise', play: 'Play' };
+  /* 28 Nov 2026 (the owner: "one noun and two verbs don't make sense"): three nouns, Rules · Practice ·
+     Games. A row's data-learn still names its first group (Grammar's Rules). */
+  var NAMES = { learn: 'Learn', practise: 'Practice', play: 'Games' };
 
   /* compact (3 Nov): the switch and the header's pills are signposts, not buttons to admire */
   var css = '.mg{display:flex;justify-content:center;margin:.25rem auto .1rem;}' +
@@ -73,7 +75,7 @@
        a group with one mode never shows its row; the group's name is enough, and tapping it opens that mode */
     row.classList.toggle('mg-solo', inShown.length === 1);
     if (!bar) { bar = document.createElement('div'); bar.className = 'mg'; row.parentNode.insertBefore(bar, row); }
-    var html = '<div class="mg-in" role="group" aria-label="Learn, practise or play">' + order.map(function (g) {
+    var html = '<div class="mg-in" role="group" aria-label="Rules, practice or games">' + order.map(function (g) {
       return '<button type="button" class="mg-b' + (g === shown ? ' on' : '') + '" data-g="' + g + '" aria-pressed="' + (g === shown) + '">' + ((g === 'learn' && row.getAttribute('data-learn')) || NAMES[g]) + '</button>';   /* 28 Nov 2026: a row may rename Learn (Grammar's Rules) */
     }).join('') + '</div>';
     if (bar.innerHTML !== html) bar.innerHTML = html;

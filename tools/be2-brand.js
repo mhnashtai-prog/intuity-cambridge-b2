@@ -84,7 +84,9 @@
   'html body :is(' + TOG + ') :is(button,a){background:none!important;border:none!important;box-shadow:none!important;border-radius:999px!important;color:#4A4541!important;' +
     "font:700 10.5px/1 'Geist',system-ui,sans-serif!important;letter-spacing:.11em!important;text-transform:uppercase!important;padding:8px 13px!important;min-height:0!important}" +
   /* 28 Nov 2026 (the owner: flat, "all the pages across the app"): the chosen side is white on the light track, never black */
-  'html body :is(' + TOG + ') :is(button,a):is(' + ON + '){background:#FFFFFF!important;color:#14110E!important}' +
+  /* 28 Nov 2026: and when hovered. A phone keeps :hover on the last button tapped, and
+     intuity-pills.css's "chosen + hover" rule (black) outranked this one: the side just chosen went black. */
+  'html body :is(' + TOG + ') :is(button,a):is(' + ON + '),html body :is(' + TOG + ') :is(button,a):is(' + ON + '):hover{background:#FFFFFF!important;color:#14110E!important}' +
   'html body :is(' + TOG + ') :is(button,a) small{color:inherit!important;opacity:.6}' +
   /* the toggles that kept their own black (28 Nov 2026 sweep): the full test's Start | Instructions, Reading's
      Text | Questions, the Phrase bank's Play | List, the boards' Question | Noughts & Crosses, Writing practice's parts */

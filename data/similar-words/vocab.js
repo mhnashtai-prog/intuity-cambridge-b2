@@ -424,6 +424,9 @@ function updateStrip() {
   var left = total - done;
   var btn = $('checkBtn');
   btn.disabled = left > 0;
+  /* 28 Nov 2026 (a pupil's-eye audit): a phone shows no title, so a greyed Check after one card
+     read as broken. The button says what is left, as Submit does in Use of English and Reading. */
+  if (!isChecked) btn.textContent = left > 0 ? 'Check \u2014 ' + left + ' to go' : 'Check';
   btn.title = left > 0
     ? left + (left === 1 ? ' sentence left' : ' sentences left')
     : 'Mark the test';
@@ -591,6 +594,7 @@ function resetActions() {
   $('clearBtn').textContent = 'Clear';
   $('checkBtn').textContent = 'Check';
   $('checkBtn').disabled = true;
+  try { updateStrip(); } catch (e) {}   /* the button names what is left (28 Nov 2026) */
 }
 /* Bound once via onclick, not addEventListener: resetActions may reassign,
    and two listeners on one button fires Check twice — two score banners and

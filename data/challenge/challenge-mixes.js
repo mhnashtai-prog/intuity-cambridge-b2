@@ -151,7 +151,7 @@
        word transformations, but the row now ends on the Board, as the page's does. */
     'phrasal-verbs':    { label:'Phrasal Verbs', url:'/data/grammar-rules/phrasal-verbs-data.json', kind:'phrasal',
                           home:'/skills/grammar-rules/phrasal-verbs-play.html',   /* 28 Nov 2026: one Phrasal Verbs page */
-                          nav:[['explore','Explore','?mode=explore'],['pvquiz','Quiz','?mode=pvquiz'],['pvgap','Type it','?mode=pvgap'],['quiz','Gap-fill','?mode=quiz'],['pvmatch','Match','?mode=pvmatch'],['practice','Key word','?mode=practice']] }
+                          nav:[['explore','Explore','?mode=explore'],['pvquiz','Multiple choice','?mode=pvquiz'],['pvgap','Type it','?mode=pvgap'],['quiz','Gap-fill','?mode=quiz'],['pvmatch','Match','?mode=pvmatch'],['practice','Key word','?mode=practice']] }
   };
   const MAX_MIX = 25;
 

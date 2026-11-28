@@ -257,7 +257,8 @@ function skPanel() {
                  : '<span class="sk-b"><i style="width:' + r.pct + '%"></i></span><span class="sk-p">' + r.pct + '%</span></div>');
     }).join('') +
     (target ? '<div class="sk-go">Next target: <b>' + esc(SKILLS[target.k][0]) + '</b>' +
-      (!GAPPED ? ' <a class="rd-show" href="?skill=' + target.k + '">Practise 5 \u2192</a>' : ' \u00b7 watch for it in the next text') + '</div>' :
+      /* 28 Nov 2026: the target opens the Drill on that skill, one chunk at a time (reading-lab) */
+      ' <a class="rd-show" href="/skills/reading/reading-lab.html?part=' + (CFG.part || 5) + '&mode=drill&skill=' + target.k + '">Drill 5 \u2192</a>' + '</div>' :
       '<div class="sk-go">' + (rows.some(function (r) { return r.n < 3; }) ? 'Each skill shows a score after three questions of its kind.' : 'No weak spot yet. Keep going.') + '</div>') + '</div>';
 }
 (function () {

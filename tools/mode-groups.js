@@ -22,7 +22,9 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
   if (window.__modeGroups) return; window.__modeGroups = true;
-  var PLAY = /^(game|defuse|board|pegs|rack|pairs|pulse|stars|burrow|forge|rush|mill|duel|hunt|swing|knock-?out|odd one out)$/i;
+  /* Challenge 1 (the tile board) and Challenge 2 (Noughts & Crosses) are games (owner, 28 Nov 2026):
+     Board and Game became Challenge 1 and 2 on 17 Nov, and this list knew only the old names */
+  var PLAY = /^(game|defuse|board|challenge ?\d*|pegs|rack|pairs|pulse|stars|burrow|forge|rush|mill|duel|hunt|swing|knock-?out|odd one out)$/i;
   var LEARN = /^(explore|learn|rules)$/i;
   /* 28 Nov 2026 (the owner: "one noun and two verbs don't make sense"): three nouns, Rules · Practice ·
      Games. A row's data-learn still names its first group (Grammar's Rules). */

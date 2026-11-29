@@ -51,6 +51,12 @@
   background:none;border:none;padding:.6rem .6rem;cursor:pointer;white-space:nowrap}
 .story-row button.active{color:var(--ink)}
 .story-row button.active::after{content:'';position:absolute;left:.6rem;right:.6rem;bottom:.35rem;height:1.5px;background:var(--accent,#DD8E58)}
+/* Version: Guided first (29 Nov 2026, as the other tasks), the sample as its option */
+.style-btn{font-family:'Geist', sans-serif;font-size:0.6875rem;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;padding:0.26rem 0.7rem;border-radius:999px;border:1.5px solid rgba(0,0,0,0.12);background:transparent;color:rgba(0,0,0,0.35);cursor:pointer;transition:all 0.2s;white-space:nowrap}
+.style-btn.active{background:var(--ink);border-color:var(--ink);color:#fff}
+.style-btn.hidden{display:none}
+.style-btn.guided{border-color:var(--acc,var(--accent,#DD8E58));color:var(--acc,var(--accent-ink,#9A5A2C))}
+.style-btn.guided.active{background:var(--acc,var(--accent,#DD8E58));border-color:var(--acc,var(--accent,#DD8E58));color:#fff}
 </style>
 <link rel="stylesheet" href="/data/writing/sample.css?v=20261107">
 <script src="/tools/be2-brand.js?v=20261129b"></script>
@@ -60,9 +66,13 @@
   <nav class="story-row" id="storySeg" role="tablist" aria-label="Story"></nav>
   <div class="stage">
     <div class="poster" id="posterCard">
-      <div class="flag"><div class="flag-body"><span class="flag-num"></span><span class="flag-label">Sample story</span></div></div>
+      <div class="flag"><div class="flag-body"><span class="flag-num"></span><span class="flag-label" id="flagLabel">Sample story</span></div></div>
 
       <div class="card-toolbar">
+        <div class="seg sm" id="styleSeg" role="tablist" aria-label="Version">
+        <button class="style-btn guided hidden" id="styleGuided" onclick="selectStyle('guided')">Guided</button>
+        <button class="style-btn active" id="styleDefault" onclick="selectStyle('default')"><span class="w-long">Option </span><span class="w-short">Opt </span>1</button>
+        </div>
         <div class="toolbar-spacer"></div>
         <div class="view-toggle">
           <button class="vt-btn active" id="vtFull" onclick="setViewMode(true)">Full</button>
@@ -97,7 +107,17 @@
 
 <script>
 const DATA_PATH='data/narrative-samples.json';
-let SAMPLES=[], cur=0, xrayOn=true, craftOn=false, fullTextMode=true, currentPara=0;
+let SAMPLES=[], cur=0, xrayOn=true, craftOn=false, fullTextMode=true, currentPara=0, styleKey='guided';
+/* the version on screen: the Guided story (written from the Model's four stages) or the sample */
+function paras(s){ return (styleKey==='guided'&&s&&s.guided&&s.guided.length)?s.guided:((s&&s.paragraphs)||[]); }
+function syncStyle(){ const s=SAMPLES[cur], has=!!(s&&s.guided&&s.guided.length);
+  if(!has) styleKey='default';
+  document.getElementById('styleGuided').classList.toggle('hidden',!has);
+  document.getElementById('styleGuided').classList.toggle('active',styleKey==='guided');
+  document.getElementById('styleDefault').classList.toggle('active',styleKey!=='guided');
+  const fl=document.getElementById('flagLabel'); if(fl) fl.textContent=styleKey==='guided'?'Guided story':'Sample story'; }
+function selectStyle(k){ styleKey=k; currentPara=0; syncStyle(); render(); }
+window.selectStyle=selectStyle;
 const esc=t=>String(t==null?'':t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
 /* ══ THE CHAIN — the story chosen on the Question page opens here ══ */
@@ -110,7 +130,7 @@ function indexForQuestion(q){
   return i<0?0:i;
 }
 function pick(i){
-  cur=i; currentPara=0; renderStories(); render();
+  cur=i; currentPara=0; styleKey='guided'; syncStyle(); renderStories(); render();
   /* choosing a story here is choosing a task — keep Question and Model in step */
   const s=SAMPLES[cur]; if(!s) return;
   try{ const q=savedQuestion()||{}; q.id='q_'+String(s.id||'').replace(/^s_/,''); q.title=s.title||q.title; q.opening=s.question||q.opening;
@@ -152,7 +172,7 @@ window.setViewMode=setViewMode; window.toggleXray=toggleXray; window.toggleCraft
 function render(){
   const box=document.getElementById('infographic'), s=SAMPLES[cur];
   if(!s){ box.innerHTML='<div class="state-msg">No sample story yet.</div>'; return; }
-  const P=s.paragraphs||[], cls=(xrayOn?'xray-on ':'')+(craftOn?'crafting':'');
+  const P=paras(s), cls=(xrayOn?'xray-on ':'')+(craftOn?'crafting':'');
   if(fullTextMode){
     box.innerHTML=`<div class="measure ${cls}"><h2 class="st-title">${esc(s.title||'')}</h2>`+
       `<p class="st-task"><b>In response to</b>${esc(s.question||'—')}</p>`+
@@ -166,13 +186,13 @@ function render(){
   updateNav();
 }
 function updateNav(){
-  const n=(SAMPLES[cur]&&SAMPLES[cur].paragraphs||[]).length;
+  const n=paras(SAMPLES[cur]).length;
   document.getElementById('btnPrev').disabled=currentPara===0;
   document.getElementById('btnNext').disabled=currentPara>=n-1;
   document.getElementById('paraLabel').textContent=(currentPara+1)+' / '+n;
 }
 function goPrev(){ if(currentPara>0){ currentPara--; render(); } }
-function goNext(){ const n=(SAMPLES[cur].paragraphs||[]).length; if(currentPara<n-1){ currentPara++; render(); } }
+function goNext(){ const n=paras(SAMPLES[cur]).length; if(currentPara<n-1){ currentPara++; render(); } }
 window.goPrev=goPrev; window.goNext=goNext;
 document.addEventListener('keydown',e=>{ if(fullTextMode) return;
   if(e.key==='ArrowRight'){ e.preventDefault(); goNext(); } if(e.key==='ArrowLeft'){ e.preventDefault(); goPrev(); } });
@@ -189,7 +209,7 @@ async function init(){
   catch(e){ document.getElementById('infographic').innerHTML='<div class="state-msg">Could not load the sample stories. Reload to try again.</div>'; return; }
   if(!SAMPLES.length){ document.getElementById('infographic').innerHTML='<div class="state-msg">No sample stories yet.</div>'; return; }
   cur=indexForQuestion(savedQuestion());
-  renderStories(); render();
+  syncStyle(); renderStories(); render();
 }
 init();
 </script>

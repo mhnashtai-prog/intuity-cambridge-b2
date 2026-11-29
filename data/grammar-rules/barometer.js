@@ -113,7 +113,15 @@ async function audit(topic){
     const raw = await get('data/grammar-rules/' + ref) || await get('skills/grammar-rules/' + ref);
     if (!raw) { notes.push('missing data file: ' + ref); continue; }
     let d; try { d = JSON.parse(raw); } catch(e){ notes.push('invalid JSON: ' + ref); continue; }
-    const tests = (d.gapfill && d.gapfill.tests) || d.tests || [];
+    let tests = (d.gapfill && d.gapfill.tests) || d.tests || [];
+    /* As the gap-fill engine does (gapfill.js, siblingGapfillURL): a merged file with no
+       gap-fill keeps its tests in <topic>-gapfill.json, and the page reads that instead.
+       Without this, Tenses scored 0 items for sentences pupils do see (29 Nov 2026). */
+    if (!tests.length && !(d.groups || []).length && /-(data|rules|complete)\.json$/.test(ref)){
+      const sib = ref.replace(/-(data|rules|complete)\.json$/, '-gapfill.json');
+      const sraw = await get('data/grammar-rules/' + sib);
+      if (sraw) { try { const sd = JSON.parse(sraw); tests = (sd.gapfill && sd.gapfill.tests) || sd.tests || []; } catch(e){ notes.push('invalid JSON: ' + sib); } }
+    }
     const hasRules = !!(d.rules || (d.gapfill && d.rules));
     for (const t of tests) for (const it of (t.sentences || [])){
       items++;

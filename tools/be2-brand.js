@@ -42,6 +42,18 @@
   (document.head || document.documentElement).appendChild(st); } catch (e) {} })();
 /* OUTSIDE PHOTOS (29 Nov 2026): a blocked photo becomes a card that describes it (tools/photo-fallback.js) */
 (function () { try { var sc = document.createElement('script'); sc.src = '/tools/photo-fallback.js?v=2'; (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
+/* ON THE HOME SCREEN (29 Nov 2026): every page names the app's manifest and icon, so "Add to Home
+   Screen" from any page gives the INTUITY ring, not a screenshot of the page. The home page also has
+   them in its own <head>; nothing is added twice. */
+(function () { try { var h = document.head || document.documentElement;
+  function add(rel, href, extra) { if (document.querySelector('link[rel="' + rel + '"]')) return;
+    var l = document.createElement('link'); l.rel = rel; l.href = href; if (extra) for (var k in extra) l.setAttribute(k, extra[k]); h.appendChild(l); }
+  add('manifest', '/manifest.webmanifest');
+  add('apple-touch-icon', '/assets/app-icons/apple-touch-icon.png');
+  add('icon', '/assets/app-icons/favicon-48.png', { type: 'image/png', sizes: '48x48' });
+  if (!document.querySelector('meta[name="apple-mobile-web-app-title"]')) {
+    var m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; m.content = 'INTUITY'; h.appendChild(m); }
+} catch (e) {} })();
 /* THE HELP PILL (27 Nov 2026): one pill, one corner, a FiveCard on tap; only where help is written (tools/help-pill.js) */
 (function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=14'; sc.defer = true;
   (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();

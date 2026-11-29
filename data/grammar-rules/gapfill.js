@@ -475,9 +475,15 @@
       });
     }
 
+    /* DRAFTS (29 Nov 2026, the blueprint's open issue): switching to another set used to
+       wipe what a pupil had typed, with no warning. Unsubmitted answers now wait, per set,
+       until he comes back (this visit only); a checked set starts afresh, as before. */
+    const drafts = {};
     function loadTest(index) {
+      if (allTests[currentTest] && !isChecked && Object.keys(userAnswers).length) drafts[currentTest] = Object.assign({}, userAnswers);
+      else delete drafts[currentTest];
       currentTest = index;
-      userAnswers = {};
+      userAnswers = drafts[index] ? Object.assign({}, drafts[index]) : {};
       isChecked = false;
       retryRound = false; firstWrong = new Set(); retryNote(0);
       renderTestSelector();
@@ -670,8 +676,16 @@
       const foot = document.getElementById('quizFooter');
       if (!foot) return;
 
-      if (countAnswered() < allTests[currentTest].sentences.length) {
-        foot.innerHTML = '';
+      /* THE BAR FROM THE FIRST ANSWER (29 Nov 2026, the blueprint's open issue): it used to
+         appear only at 100%, so a skipped sentence left no Submit and no reason why. Now, as in
+         Use of English and Reading, it shows from the first answer and reads "2 to go" until
+         every sentence has one (nothing before the first answer). */
+      const total = allTests[currentTest].sentences.length, done = countAnswered();
+      if (!done) { foot.innerHTML = ''; return; }
+      if (done < total && !isChecked) {
+        foot.innerHTML = '<div class="footer visible">' +
+          '<button class="secondary" onclick="clearAnswers()">Clear</button>' +
+          '<button class="primary" disabled aria-disabled="true">' + (total - done) + ' to go</button></div>';
         return;
       }
 

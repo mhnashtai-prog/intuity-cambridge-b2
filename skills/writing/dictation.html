@@ -91,6 +91,36 @@ textarea:focus{outline:2px solid var(--caramel);outline-offset:0;border-color:tr
 .keyline .ny{background:var(--soft);color:var(--caramel-ink);border-bottom:1.5px solid var(--caramel);padding:0 .15em}
 .keyline .half{border-bottom:1.5px dotted var(--caramel);color:var(--caramel-ink)}
 [hidden]{display:none!important}
+
+/* THE GATE (29 Nov 2026, the owner: "start clean like this, in line with our pages"): the header
+   holds the task row and the text swap, as Writing's games page; the page holds the pendulum,
+   whose tap starts the round, the text, A | B, and one quiet settings line */
+.header-spacer{background:none!important;box-shadow:none!important;border:0!important;display:flex;align-items:center;justify-content:flex-end;gap:.15rem;font:500 .72rem/1 "Geist Mono",monospace;color:var(--faint);white-space:nowrap}
+.newtext{all:unset;cursor:pointer;font-size:1rem;color:var(--faint);padding:.4rem .3rem}
+body.in-round #taskTabs{display:none!important}
+body.in-round .header-spacer>*{visibility:hidden}
+#taskTabs{margin-top:.35rem}
+#taskTabs{flex-wrap:nowrap!important;gap:0!important;overflow-x:auto;justify-content:safe center!important;scrollbar-width:none}
+#taskTabs::-webkit-scrollbar{display:none}
+#taskTabs .tabitem{all:unset;cursor:pointer;padding:.42rem .48rem;letter-spacing:.07em!important;border-radius:999px;font:700 .6875rem/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#4A4541}
+#taskTabs .tabitem.active{background:rgba(118,118,128,.12);color:var(--ink)}
+.gate{display:flex;flex-direction:column;align-items:center;padding:calc(2rem + 43px) 0 1.5rem;text-align:center}
+.gate .gate-mark{cursor:pointer}
+.gate .pend-dial span{color:#866131}
+.gate-sub{max-width:22rem}
+.role{display:inline-flex;margin:1.2rem auto 0;padding:3px;border-radius:999px;background:rgba(118,118,128,.12)}
+.role button{all:unset;cursor:pointer;padding:.55rem 1rem;border-radius:999px;font:700 .6875rem/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#4A4541;min-width:6.5rem;text-align:center}
+.role button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.role button small{display:block;font:500 .62rem/1.2 Geist,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--faint);margin-top:.25rem}
+.role.nudge{animation:nudge .5s}
+@keyframes nudge{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.g-set{margin:.9rem auto 0}
+.g-set>summary{list-style:none;display:inline-block;cursor:pointer;padding:.4rem .6rem;font:600 .72rem/1.2 "Geist Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#5C5852}
+.g-set>summary::-webkit-details-marker{display:none}
+.g-set>summary u{color:#5E7A70;text-underline-offset:3px;text-transform:none;letter-spacing:.04em;font-family:Geist,sans-serif;font-weight:600;margin-left:.3em}
+.g-set[open]>summary u{display:none}
+.g-set .row{justify-content:center;margin:.3rem 0 0}
+.gbest{margin-top:.5rem;font:500 .72rem/1.3 "Geist Mono",monospace;letter-spacing:.06em;color:var(--caramel-ink)}
 </style>
 <script src="/tools/be2-brand.js?v=20261129c"></script>
 </head>
@@ -100,8 +130,9 @@ textarea:focus{outline:2px solid var(--caramel);outline-offset:0;border-color:tr
   <div class="header-top">
     <a class="back-link" href="/index.html?openModal=writing" target="_top">← Writing</a>
     <div class="header-title"><div class="be2" role="img" aria-label="Be2FIRST"><span class="big top" aria-hidden="true">B<b class="e">e</b>2</span><span class="big bot" aria-hidden="true">B<b class="e">e</b>2</span><span class="band" aria-hidden="true"><i>FIRST</i></span></div><div class="app-subtitle">Dictation</div></div>
-    <span class="header-spacer"></span>
+    <span class="header-spacer"><button class="newtext" id="newText" type="button" aria-label="The other text" title="The other text">&#8635;</button><span id="textTag">Text 1/2</span></span>
   </div>
+  <div class="set-tabs" id="taskTabs" aria-label="Task"></div>
 </header>
 
 <main class="wrap" id="app"><div class="dcard"><p class="lead">Loading…</p></div></main>
@@ -123,35 +154,45 @@ function saveBest(id,got,of){try{var b=bests(); if(!b[id]||got/of>b[id].g/b[id].
 function task(k){return DATA.tasks.filter(function(t){return t.key===k;})[0]||DATA.tasks[0];}
 function text(t,id){return t.texts.filter(function(x){return x.id===id;})[0]||t.texts[0];}
 function paras(T,part){var p=T.paras; if(part==='opening') return p.slice(0,2); if(part==='ending') return p.slice(-2); return p;}
-function shortTitle(x){var t=x.title.replace(/^['‘"]|['’"]$/g,''); return t.length>46?t.slice(0,44).replace(/\s+\S*$/,'')+'…':t;}
+function shortTitle(x){ if(x.short) return x.short;var t=x.title.replace(/^['‘"]|['’"]$/g,''); return t.length>46?t.slice(0,44).replace(/\s+\S*$/,'')+'…':t;}
 function roundId(){return S.task+'/'+S.text+'/'+S.part;}
 
 /* ═══ 1 · CHOOSE (both phones the same) ═══ */
 var pick={task:'essays',text:null,part:'whole'};
+var role=null;   /* each phone chooses its own: never remembered, so two phones can't both start as A */
+function header(){
+  var tabs=document.getElementById('taskTabs');
+  tabs.innerHTML=DATA.tasks.map(function(x){return '<button type="button" class="tabitem'+(x.key===pick.task?' active':'')+'" data-k="'+x.key+'"'+(x.key===pick.task?' aria-current="true"':'')+'>'+esc(x.name)+'</button>';}).join('');
+  tabs.onclick=function(e){var bt=e.target.closest('button'); if(!bt||S) return; pick.task=bt.getAttribute('data-k'); pick.text=null; setup();};
+  var t=task(pick.task), i=Math.max(0,t.texts.findIndex(function(x){return x.id===pick.text;}));
+  document.getElementById('textTag').textContent='Text '+(i+1)+'/'+t.texts.length;
+  document.getElementById('newText').onclick=function(){ if(S) return; pick.text=t.texts[(i+1)%t.texts.length].id; setup(); };
+}
 function setup(){
+  document.body.classList.remove('in-round');
   var t=task(pick.task); if(!pick.text||!t.texts.some(function(x){return x.id===pick.text;})) pick.text=t.texts[0].id;
-  var b=bests();
-  app.innerHTML='<div class="dcard"><div class="kick"><i></i>Dictation · for two</div>'+
-    '<h1 class="dtitle">Read it. Write it.</h1>'+
-    '<p class="lead">Two phones, one text. Choose the same on both, then one of you is A and the other B. You take turns: one reads a paragraph aloud, the other writes it.</p>'+
-    '<div class="pick"><h3>Task</h3><div class="row" id="rTask">'+DATA.tasks.map(function(x){return '<button type="button" data-k="'+x.key+'"'+(x.key===pick.task?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+esc(x.name)+'</button>';}).join('')+'</div></div>'+
-    '<div class="pick"><h3>Text</h3><div class="row texts" id="rText">'+t.texts.map(function(x){
-        var bb=PARTS.map(function(p){var r=b[t.key+'/'+x.id+'/'+p.k]; return r?(p.n+' '+r.g+' / '+r.o):'';}).filter(Boolean).join(' · ');
-        return '<button type="button" data-k="'+x.id+'"'+(x.id===pick.text?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+esc(shortTitle(x))+(bb?'<span class="best">Best: '+esc(bb)+'</span>':'')+'</button>';}).join('')+'</div></div>'+
-    '<div class="pick"><h3>Part</h3><div class="row" id="rPart">'+PARTS.map(function(p){
-        var n=paras(text(t,pick.text),p.k).length;
-        return '<button type="button" data-k="'+p.k+'"'+(p.k===pick.part?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+p.n+' · '+n+' paragraphs</button>';}).join('')+'</div></div>'+
-    '<div class="who"><button class="btn" type="button" id="bA">I\'m A<small>I read first</small></button><button class="btn light" type="button" id="bB">I\'m B<small>I write first</small></button></div>'+
-    '<p class="note">Each phone checks its own pupil\'s writing at the end. Compare marks: the higher one wins the round.</p></div>';
-  [['rTask','task'],['rText','text'],['rPart','part']].forEach(function(a){
-    document.getElementById(a[0]).onclick=function(e){var bt=e.target.closest('button'); if(!bt) return; pick[a[1]]=bt.getAttribute('data-k'); if(a[1]==='task') pick.text=null; setup();};
-  });
-  document.getElementById('bA').onclick=function(){start('A');};
-  document.getElementById('bB').onclick=function(){start('B');};
+  var X=text(t,pick.text), part=PARTS.filter(function(p){return p.k===pick.part;})[0], n=paras(X,pick.part).length;
+  var bb=bests()[t.key+'/'+X.id+'/'+pick.part];
+  header();
+  app.innerHTML='<section class="gate">'+
+    '<div class="gate-mark pend-hang" id="go" role="button" tabindex="0" aria-label="Start the dictation"><div class="pend-dial"><span>&#9654;&#xFE0E;</span></div></div>'+
+    '<div class="gate-head">Tap to play Dictation</div>'+
+    '<div class="gate-sub">Today\'s text: <b>'+esc(shortTitle(X))+'</b>.<br>Choose the same on both phones.</div>'+
+    '<div class="role" id="role" role="group" aria-label="Who are you">'+
+      '<button type="button" data-r="A"'+(role==='A'?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>I\'m A<small>I read first</small></button>'+
+      '<button type="button" data-r="B"'+(role==='B'?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>I\'m B<small>I write first</small></button></div>'+
+    '<details class="g-set"><summary><span>'+esc(t.name)+' · '+esc(part.n)+' · '+n+' paragraphs</span> <u>change</u></summary>'+
+      '<div class="row" id="rPart">'+PARTS.map(function(p){return '<button type="button" data-k="'+p.k+'"'+(p.k===pick.part?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+p.n+'</button>';}).join('')+'</div></details>'+
+    (bb?'<div class="gbest">Your best: '+fmt(bb.g)+' / '+bb.o+'</div>':'')+
+    '</section>';
+  document.getElementById('rPart').onclick=function(e){var bt=e.target.closest('button'); if(!bt) return; pick.part=bt.getAttribute('data-k'); setup(); var d=app.querySelector('.g-set'); if(d) d.open=true;};
+  document.getElementById('role').onclick=function(e){var bt=e.target.closest('button'); if(!bt) return; role=bt.getAttribute('data-r'); setup();};
+  var go=function(){ if(!role){ var el=document.getElementById('role'); el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); return; } start(role); };
+  var g=document.getElementById('go'); g.onclick=go; g.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } };
 }
 function start(me){
   S={task:pick.task,text:pick.text,part:pick.part,me:me,i:0,sent:0,written:{},done:false};
-  store(KEY,S); play(); scrollTo(0,0);
+  store(KEY,S); document.body.classList.add('in-round'); play(); scrollTo(0,0);
 }
 
 /* ═══ 2 · THE TURNS ═══ */
@@ -279,9 +320,9 @@ function check(){
   app.innerHTML=h; scrollTo(0,0);
   try{ if(window.IntuityCheer && OF && (G/OF>=.5||best)) IntuityCheer.glitter&&IntuityCheer.glitter(); }catch(e){}
   var keep={task:S.task,text:S.text,part:S.part,me:S.me};
-  store(KEY,null);
+  store(KEY,null); document.body.classList.remove('in-round');
   document.getElementById('again').onclick=function(){S=null; pick={task:keep.task,text:keep.text,part:keep.part}; setup(); scrollTo(0,0);};
-  document.getElementById('swap').onclick=function(){pick={task:keep.task,text:keep.text,part:keep.part}; start(keep.me==='A'?'B':'A');};
+  document.getElementById('swap').onclick=function(){pick={task:keep.task,text:keep.text,part:keep.part}; role=(keep.me==='A'?'B':'A'); start(role);};
 }
 function fmt(v){return (v%1)?String(Math.floor(v))+'½':String(v);}
 
@@ -289,9 +330,9 @@ function fmt(v){return (v%1)?String(Math.floor(v))+'½':String(v);}
 /* the line both phones show stays just under the header */
 function hh(){var h=document.querySelector('header.header'); if(h) document.documentElement.style.setProperty('--hh',h.getBoundingClientRect().height+'px');}
 addEventListener('resize',hh); [0,400,1200].forEach(function(t){setTimeout(hh,t);});
-fetch('/data/writing/dictation.json?v=2').then(function(r){return r.json();}).then(function(d){
+fetch('/data/writing/dictation.json?v=3').then(function(r){return r.json();}).then(function(d){
   DATA=d; S=load(KEY);
-  if(S&&S.task){ pick={task:S.task,text:S.text,part:S.part}; play(); } else setup();
+  if(S&&S.task){ pick={task:S.task,text:S.text,part:S.part}; header(); document.body.classList.add('in-round'); play(); } else setup();
 }).catch(function(){ app.innerHTML='<div class="dcard"><p class="lead">The texts did not load. Reload to try again.</p></div>'; });
 })();
 </script>

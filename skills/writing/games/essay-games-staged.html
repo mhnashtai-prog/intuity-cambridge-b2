@@ -355,6 +355,10 @@
     100%{transform:scale(1) rotate(0)}
   }
   .stars.hidden{visibility:hidden}
+  /* JUST TRY (29 Nov 2026): no clock, no score, no stars, no streak: the game itself, for the curious */
+  body.just-try .stars, body.just-try .hud .flowrow, body.just-try #comboTag, body.just-try .score-n, body.just-try .gscore,
+  body.just-try .gflow, body.just-try .sum-stars, body.just-try .sum-score, body.just-try .sum-best, body.just-try .sum-stats,
+  body.just-try .ptfloat, body.just-try .streak{display:none!important}
 
   /* the clock, inside the task: only in 90s / 120s, never in Practice */
   .timebar{flex:none;height:4px;border-radius:999px;background:var(--fill);overflow:hidden;margin:0 2px 12px}
@@ -830,7 +834,9 @@ body:not(.card-open) #hud{display:none}
       <span class="modes" id="timerModes">
         <button class="mbtn" data-m="90" type="button">90s</button>
         <button class="mbtn" data-m="120" type="button">120s</button>
-        <button class="mbtn" data-m="practice" type="button">Practice</button>
+        <button class="mbtn" data-m="practice" type="button">No clock</button>
+        <!-- 29 Nov 2026 (the owner): "also available for kids who are not into competition but curious to have a go" -->
+        <button class="mbtn" data-m="try" type="button">Just try</button>
       </span>
       <span class="timerpill" id="timerPill">—</span>
       <button class="mutebtn" id="muteBtn" type="button" title="Sound on/off">&#128266;</button>
@@ -881,7 +887,7 @@ body:not(.card-open) #hud{display:none}
             <div class="eyebrow" id="stepLabel">Stage 1 of 5</div>
             <h1 class="title" id="stageTitle">Introduction</h1>
           </div>
-          <div class="stars" id="stars" aria-label="Stars left"></div>
+          <div class="stars" id="stars" aria-label="Stars"></div>
         </div>
         <div class="timebar" id="timebar" hidden><i id="timefill"></i></div>
         <div class="body" id="cardBody"></div>
@@ -1027,7 +1033,8 @@ body:not(.card-open) #hud{display:none}
     pill.classList.remove('warn'); bar.classList.remove('warn');
     stageRunning=true;
     const cc=$('cardClock'); cc.classList.remove('warn');
-    if(timerMode==='practice'){ pill.textContent='PRACTICE'; bar.hidden=true; cc.textContent='points'; return; }
+    document.body.classList.toggle('just-try',timerMode==='try');
+    if(timerMode==='practice'||timerMode==='try'){ pill.textContent=timerMode==='try'?'JUST TRY':'NO CLOCK'; bar.hidden=true; cc.textContent='points'; return; }
     timerMs=parseInt(timerMode,10)*1000*(scale||1); timerEnd=performance.now()+timerMs; lastSec=-1;
     bar.hidden=false;
     suspendedLeft=null;
@@ -1050,7 +1057,7 @@ body:not(.card-open) #hud{display:none}
   }
   /* Closing the card is a pause, not a quit: both clocks stop where they are. */
   function suspendClocks(){
-    if(timerMode!=='practice'&&stageRunning&&suspendedLeft==null){
+    if(timerMode!=='practice'&&timerMode!=='try'&&stageRunning&&suspendedLeft==null){
       if(timerRAF) cancelAnimationFrame(timerRAF); timerRAF=null;
       suspendedLeft=Math.max(0,timerEnd-performance.now());
       stageToken++;
@@ -1080,17 +1087,16 @@ body:not(.card-open) #hud{display:none}
   function registerMiss(label){
     if(!stageRunning) return;
     stageMisses++;
-    const loss=Math.round(FLOW_LOSS*multiplierFor(stageCombo));
-    stageCombo=0; stageFlow=Math.max(0,stageFlow-loss);
+    /* 29 Nov 2026, criticism-free: a miss ends the run (the tension) but takes nothing away:
+       the flow stays where it is, no minus floats up, nothing shakes */
+    stageCombo=0;
     if(label) missLog.push(label);
-    sfxMiss(); updateHUD(); spawnFloat('\u2212'+loss,'neg'); buzz(30);
-    const tr=$('flowTrack'), f=$('flowFill');
-    tr.classList.remove('knock'); void tr.offsetWidth; tr.classList.add('knock');
-    f.classList.add('sting'); setTimeout(()=>f.classList.remove('sting'),450);
+    sfxMiss(); updateHUD();
   }
   function grade(){
     const n=stageHits+stageMisses, a=n?stageHits/n:1;
-    return a>=.9?['A','Excellent']:a>=.75?['B','Very good']:a>=.6?['C','Pass']:['—','Keep going'];   /* 25 Nov 2026, criticism-free: no D */
+    /* 29 Nov 2026: the app's own words for how it went (as every results card), never a letter grade */
+    return a>=1?['Perfect','Every one at the first try.']:a>=.85?['Strong','Nearly every one at the first try.']:a>=.6?['Getting there','The not yets come back in Daily 5.']:['Keep going','Play it again: it gets easier every round.'];
   }
   function logItem(item,ok){ try{ if(window.INTUITY) INTUITY.log('writing-'+type,item,ok,{game}); }catch(e){} }
 
@@ -1104,13 +1110,20 @@ body:not(.card-open) #hud{display:none}
     el.innerHTML=[0,1,2].map(i=>starSVG('star'+(i<stars?' on':''))).join('');
     el.setAttribute('aria-label',stars+' of 3 stars');
   }
-  function loseStar(){
-    if(stars<=0) return;
-    stars--;
-    const el=$('stars').children[stars];
-    if(el){ el.classList.remove('on'); el.classList.add('break'); }
-    $('stars').setAttribute('aria-label',stars+' of 3 stars');
-    sfxStarLose();
+  /* 29 Nov 2026 (the owner, criticism-free: nothing is taken away): stars are EARNED at the end of a
+     paragraph, never lost during it. A miss, a peek or a re-read only means less help towards them:
+     no slip 3 stars, a few 2, more 1; finishing always earns one. The row shows empty stars to fill. */
+  let parSlips=0, parHits0=0;
+  function loseStar(){ parSlips++; }   /* the old name stays at every call: it no longer takes a star */
+  function earnStars(){
+    const hits=Math.max(0,stageHits-parHits0);
+    return parSlips===0?3:(parSlips<=Math.max(1,Math.round(hits/3))?2:1);
+  }
+  function freshStars(){ stars=0; parSlips=0; parHits0=stageHits; }
+  async function fillStars(){
+    stars=earnStars(); paintStars(document.body.classList.contains('just-try'));
+    const el=$('stars'); if(!el||RM) return;
+    for(let i=0;i<stars;i++){ const c=el.children[i]; if(c) c.animate([{transform:'scale(.3)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:320,delay:i*140,easing:'cubic-bezier(.2,.9,.3,1.3)'}); }
   }
 
   /* ═══ MOMENTS ═══ */
@@ -1363,7 +1376,7 @@ body:not(.card-open) #hud{display:none}
     if(typeof i==='number') si=i;
     closeSheet('sumSheet'); closeSheet('pickSheet');
     $('banner').classList.remove('on');
-    stars=3;
+    freshStars();
     if(game==='builder'){ view='stages'; run=null; renderControls(); startStage(1); renderBuilder(); return; }
     /* Storyboard has no Full text (30 Oct 2026, classroom test): recalling a whole
        essay in one sitting is not realistic. Stages only. */
@@ -1380,9 +1393,9 @@ body:not(.card-open) #hud{display:none}
     renderControls(); startStage(1); startParagraph(si);
   }
   function startParagraph(p){
-    stars=3; run.k=p;
+    run.k=p;
     const st=stages[p], n=stages.length;
-    setHead((run.full?'Paragraph ':'Stage ')+(p+1)+' of '+n,st.label);
+    setHead((run.full?'Paragraph ':'Stage ')+(p+1)+' of '+n,st.label); freshStars(); paintStars(document.body.classList.contains('just-try'));
     if(game==='story') $('stepLabel').innerHTML='Stage '+(p+1)+' of '+n+'<span class="sdots" aria-hidden="true">'+stages.map((_,k)=>'<i class="'+(k<p?'done':k===p?'now':'')+'"></i>').join('')+'</span>';
     $('cardBody').scrollTop=0;
     if(run.full) renderControls();
@@ -1392,6 +1405,7 @@ body:not(.card-open) #hud{display:none}
   }
   async function paragraphDone(){
     const ep=epoch;
+    await fillStars();
     run.starsLog.push(stars);
     cleared.add(game+':'+run.k);
     renderControls();
@@ -1474,7 +1488,7 @@ body:not(.card-open) #hud{display:none}
      Structure at the scale an examiner reads it; the opening words of each
      paragraph are the evidence, and the labels appear only once earned. */
   function renderParagraphOrder(){
-    stars=3;
+    freshStars();
     setHead('Whole text','Paragraph order');
     $('cardBody').innerHTML='<p class="hint">Each card is one paragraph. Its opening words tell you where it belongs.</p><div class="rlist" id="rlist"></div>';
     SEQ={full:true,checks:0};
@@ -1512,7 +1526,7 @@ body:not(.card-open) #hud{display:none}
       logItem(key,SEQ.checks===0);
       await wait(RM?0:420); if(ep!==epoch) return;
       if(full){
-        run.starsLog=[stars];
+        await fillStars(); run.starsLog=[stars];
         showWhole(stages,'The whole text, in order');
         confetti(90);
         await wait(RM?300:1500); if(ep!==epoch) return;
@@ -1858,7 +1872,8 @@ body:not(.card-open) #hud{display:none}
   const BD_MOVES=[{k:'reason',label:'Reason',hint:'Why it is so'},{k:'example',label:'Example',hint:'Show it happening'},
     {k:'result',label:'Result',hint:'What follows'},{k:'compare',label:'Compare',hint:'Set it beside something'},{k:'contrast',label:'Contrast',hint:'The other side'}];
   let bdData=null, bdTopic=0, bdPick={}, bdOpen='', bdLast=null, bdDecoy={}, bdSlips=0;
-  const bdStars=n=>Math.max(0,(n>=4?3:n>=3?2:n>=2?1:0)-(bdSlips?1:0));
+  /* 29 Nov 2026, criticism-free: stars come from the moves; a line from another topic is a not yet that teaches, never a star taken back */
+  const bdStars=n=>(n>=4?3:n>=3?2:n>=2?1:0);
   function renderBuilder(){
     setHead('Build a paragraph','Builder');
     if(!bdData){
@@ -1898,7 +1913,7 @@ body:not(.card-open) #hud{display:none}
         chosen.map(m=>' <span class="'+(m.k===bdLast?'add':'')+'">'+bdLight(t[m.k][bdPick[m.k]])+'</span>').join('')+'</div>'+
       '<div class="gauge"><div class="tk">'+BD_MOVES.map((m,i)=>'<i class="'+(i<chosen.length?'on':'')+(bdLast&&i===chosen.length-1?' new':'')+'"></i>').join('')+'</div>'+
         '<span>'+chosen.length+' of 5 moves</span></div>'+
-      '<p class="hint">Develop the idea. Two moves earn a star, three earn two, four or more earn all three. Each list hides a line about another topic: picking it costs a star.</p>'+
+      '<p class="hint">Develop the idea. Two moves earn a star, three earn two, four or more earn all three. Each list hides a line about another topic: spot it and leave it.</p>'+
       '<div class="group">'+BD_MOVES.map(m=>{
         const on=bdPick[m.k]!=null;
         return '<button class="row'+(on?' on':'')+'" type="button" data-m="'+m.k+'"><span class="k">'+m.label+'</span>'+
@@ -1992,19 +2007,20 @@ body:not(.card-open) #hud{display:none}
     const [letter,word]=grade();
     const gname=GAMES.find(g=>g.id===game).nm;
     const title=game==='builder'?((bdData&&bdData.topics[bdTopic].title)||'Builder'):(run&&run.full?(game==='sequence'?'Paragraph order':'The whole text'):((stages[run?run.k:si]||{}).label||''));
-    $('sumKick').textContent=win?(run&&run.full?'Text complete':'Stage cleared'):'Time!';
+    $('sumKick').textContent=win?(run&&run.full?'Text complete':'Stage cleared'):'Time';
     $('sumKick').classList.toggle('loss',!win);
     $('sumTitle').textContent=title+' · '+gname;
     $('sumStars').innerHTML=[0,1,2].map(()=>starSVG()).join('');
     $('sumStars').setAttribute('aria-label',earned+' of 3 stars');
-    $('sumGrade').textContent=win?letter:'—';
+    $('sumGrade').textContent=win?letter:'';
     $('sumStats').innerHTML=(game==='builder')
       ?'<div><b>'+BD_MOVES.filter(m=>bdPick[m.k]!=null).length+'</b><span>moves</span></div><div><b>'+stageBestCombo+'</b><span>best streak</span></div><div><b>'+earned+'/3</b><span>stars</span></div>'
       :'<div><b>'+stageHits+'</b><span>right</span></div><div><b>'+stageBestCombo+'</b><span>best streak</span></div><div><b>'+earned+'/3</b><span>stars</span></div>';
     const m=missLog.filter(Boolean), mm=$('sumMissed');
     if(m.length){ mm.hidden=false; mm.innerHTML='<h4>Worth another look</h4>'+m.slice(0,4).map(x=>'<p>'+esc(x)+'</p>').join(''); }
     else mm.hidden=true;
-    $('sumNote').textContent=win?word:'The clock won this one. Go again, or play it in Practice, with no clock.';
+    $('sumNote').textContent=document.body.classList.contains('just-try')?(win?'You rebuilt it. Try it against the clock when you feel like it.':''):(win?word:'Time ran out. Go again, or play it with no clock.');
+    if(document.body.classList.contains('just-try')&&win) $('sumKick').textContent=run&&run.full?'Text complete':'Stage done';
     if(game==='builder') sumAction='topic';
     else if(!win) sumAction='again';
     else if(run&&run.full) sumAction='text';
@@ -2142,7 +2158,7 @@ body:not(.card-open) #hud{display:none}
     ['.g-ask','#typeStrip','#sbGaps','#timerModes'].forEach(q=>{ const n=$('chGate').querySelector(q); if(n) det.appendChild(n); });
     $('chGate').appendChild(det);
     const label=()=>{ const t=det.querySelector('#typeStrip .active, #typeStrip [aria-current], #typeStrip .on'), m=det.querySelector('#timerModes .on');
-      sum.innerHTML='<span>'+((t&&t.textContent.trim())||'Essay')+' · '+((m&&m.textContent.trim())||'Practice')+'</span> <u>change</u>'; };
+      sum.innerHTML='<span>'+((t&&t.textContent.trim())||'Essay')+' · '+((m&&m.textContent.trim())||'No clock')+'</span> <u>change</u>'; };
     label(); new MutationObserver(label).observe(det,{subtree:true,attributes:true,attributeFilter:['class','aria-current']});
   }
   { const go=()=>{ if(DATASET) openGame(game||GAMES[0].id); };

@@ -132,7 +132,7 @@ var SKILLS = {
        tile keeps what belongs to no one task, and a name that is not "Practise" twice */
     /* 19 Nov 2026 (a learner: "every tile is a skill… Games is what it really is") */
     /* 21 Nov 2026 (the owner): the Games tile moved to the menu footer, a ringed pill (index.html, contHTML) */
-    {name:"Revision", glyph:"◆", hint:"Revision Round, Challenge", roof:"test"}
+    {name:"Revision", glyph:"◆", hint:"Revision Round, Challenge, Dictation", roof:"test"}
   ],
   /* SPEAKING ON WRITING'S PATTERN (22 Nov 2026): each Part is a gate with four doors
      (skills/speaking/gate.html?part=N), as each writing task is; what helps any Part sits
@@ -164,7 +164,9 @@ var ROOFS = {
   ]},
   test:{ name:"Revision", items:[
     {name:"Revision", url:"skills/writing/the-question.html"},
-    {name:"Challenge", url:"skills/challenge/challenge.html?section=writing"}
+    {name:"Challenge", url:"skills/challenge/challenge.html?section=writing"},
+    /* 29 Nov 2026 (the owner): two pupils, two phones, one Guided answer: one reads, one writes */
+    {name:"Dictation", url:"skills/writing/dictation.html"}
   ]}
 };
 /* THE TASK ROOFS (14 Nov 2026): a writing task's page has four doors; two of them

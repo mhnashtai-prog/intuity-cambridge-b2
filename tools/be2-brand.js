@@ -43,7 +43,7 @@
 /* OUTSIDE PHOTOS (29 Nov 2026): a blocked photo becomes a card that describes it (tools/photo-fallback.js) */
 (function () { try { var sc = document.createElement('script'); sc.src = '/tools/photo-fallback.js?v=2'; (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 /* THE HELP PILL (27 Nov 2026): one pill, one corner, a FiveCard on tap; only where help is written (tools/help-pill.js) */
-(function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=12'; sc.defer = true;
+(function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=13'; sc.defer = true;
   (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 
 /* The subtitle sits centred under INTUITY, a little clear of the back link (27 Nov 2026: long topic

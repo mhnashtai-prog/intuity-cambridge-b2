@@ -79,6 +79,7 @@ textarea:focus{outline:2px solid var(--caramel);outline-offset:0;border-color:tr
 /* the check */
 .cmp{font-size:1.02rem;line-height:1.65;margin:.2rem 0 0}
 .cmp .ny{background:var(--soft);color:var(--caramel-ink);border-bottom:1.5px solid var(--caramel);padding:0 .08em}
+.cmp .reg,.keyline .reg{color:var(--caramel-ink);border-bottom:1.5px dashed var(--caramel);font-style:italic}
 .cmp .half{border-bottom:1.5px dotted var(--caramel);color:var(--caramel-ink)}
 .yours{font-size:.88rem;line-height:1.5;color:var(--faint);margin:.7rem 0 0}
 .yours b{font:600 .6875rem/1 "Geist Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);display:block;margin-bottom:.25rem}
@@ -174,7 +175,7 @@ function play(){
     }else{
       var w=S.written[i]||'';
       h+='<div class="dcard'+(live?'':' past')+'" id="c'+i+'"><div class="kick"><i></i>You write<span class="r">'+(i+1)+' / '+n+'</span></div>'+
-        '<div class="plabel">'+esc(p.label)+' · '+p.s.length+' sentence'+(p.s.length>1?'s':'')+'</div>'+
+        '<div class="plabel">'+esc(regName(X.register))+' · '+esc(p.label)+' · '+p.s.length+' sentence'+(p.s.length>1?'s':'')+'</div>'+
         '<textarea data-i="'+i+'" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" aria-label="Write what '+other+' reads">'+esc(w)+'</textarea>'+
         (live?'<p class="count">'+other+' is reading. Ask for a sentence again if you need it, twice at most.</p>'+
           '<div class="acts">'+(S.i>0?'<button class="lnk" type="button" id="back">‹ Back one</button>':'')+'<button class="btn" type="button" id="nextP">'+(i===n-1?'Done ›':'Next paragraph ›')+'</button></div>':'')+
@@ -202,59 +203,74 @@ function focusLive(scroll){
   if(scroll){ var c=S.done?el.closest('.dcard'):el; var hd=document.querySelector('header.header'), y=c.getBoundingClientRect().top+scrollY-(hd?hd.getBoundingClientRect().height:0)-56; scrollTo({top:Math.max(0,y),behavior:'smooth'}); }
 }
 
+function regName(r){return r?r.charAt(0).toUpperCase()+r.slice(1):'';}
 /* ═══ 3 · THE CHECK: word by word, kindly ═══ */
-function norm(t){
-  t=String(t).toLowerCase().replace(/[’‘`´ʼ′]/g,"'").replace(/[“”"]/g,' ').replace(/[—–-]/g,' ');
-  t=t.replace(/\bwon't\b/g,'will not').replace(/\bcan't\b/g,'can not').replace(/\bcannot\b/g,'can not').replace(/\bshan't\b/g,'shall not')
-     .replace(/n't\b/g,' not').replace(/'ve\b/g,' have').replace(/'ll\b/g,' will').replace(/'re\b/g,' are').replace(/\bi'm\b/g,'i am');
-  return t;
+/* REGISTER (29 Nov 2026, the owner: "the writer should recognise the register and write accordingly"):
+   in a formal text, a contraction written for a full form (I'd for I would, don't for do not) is a
+   not yet of its own kind; in an informal, semi-formal or neutral text either form counts, I'd too. */
+var PRON={i:1,you:1,he:1,she:1,it:1,we:1,they:1,that:1,there:1,who:1,what:1,here:1,where:1,how:1};
+function exp(w){ /* one written word → its parts; c marks the part a contraction shortened (the not of don't, the would of I'd) */
+  var m, P=function(a,b){return [{w:a,c:false},{w:b,c:true}];};
+  if(w==="won't") return [{w:'will',c:true},{w:'not',c:true}]; if(w==="shan't") return [{w:'shall',c:true},{w:'not',c:true}];
+  if(w==="can't") return P('can','not'); if(w==='cannot') return [{w:'can',c:false},{w:'not',c:false}];
+  if(w==="let's") return P('let','us');
+  if((m=w.match(/^(\w+)n't$/))) return P(m[1],'not');
+  if((m=w.match(/^(\w+)'(ve|ll|re|m|d|s)$/))){
+    if(m[2]==='s'&&!PRON[m[1]]) return [{w:w,c:false}];   /* Jack's, school's: a possessive is one word */
+    return P(m[1],{ve:'have',ll:'will',re:'are',m:'am',d:'_d',s:'_s'}[m[2]]); }
+  return [{w:w,c:false}];
 }
-function toks(t){ /* keeps each original word for display, with its normalised forms */
+function eq(a,b){ if(a===b) return true;
+  var d=function(x,y){return x==='_d'&&(y==='would'||y==='had');}, z=function(x,y){return x==='_s'&&(y==='is'||y==='has');};
+  return d(a,b)||d(b,a)||z(a,b)||z(b,a); }
+function toks(t){ /* keeps each written word for display, with its parts */
   var out=[]; String(t).split(/\s+/).filter(Boolean).forEach(function(raw){
-    var parts=norm(raw).split(/\s+/).map(function(w){return w.replace(/^[^a-z0-9']+|[^a-z0-9']+$/g,'').replace(/^'+|'+$/g,'');}).filter(Boolean);
+    var parts=[]; String(raw).toLowerCase().replace(/[’‘`´ʼ′]/g,"'").replace(/[“”"]/g,' ').replace(/[—–-]/g,' ').split(/\s+/).forEach(function(w){
+      w=w.replace(/^[^a-z0-9']+|[^a-z0-9']+$/g,'').replace(/^'+|'+$/g,''); if(w) parts=parts.concat(exp(w)); });
     out.push({raw:raw,w:parts});
   }); return out;
 }
-function flat(tk){var a=[]; tk.forEach(function(t,i){t.w.forEach(function(w){a.push({w:w,o:i});});}); return a;}
+function flat(tk){var a=[]; tk.forEach(function(t,i){t.w.forEach(function(p){a.push({w:p.w,c:p.c,o:i});});}); return a;}
 function lev(a,b){ if(Math.abs(a.length-b.length)>2) return 9; var d=[],i,j; for(i=0;i<=a.length;i++){d[i]=[i];} for(j=0;j<=b.length;j++) d[0][j]=j;
   for(i=1;i<=a.length;i++) for(j=1;j<=b.length;j++) { d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
     if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1); }   /* two letters swapped is one slip */
   return d[a.length][b.length]; }
 function near(a,b){ if(a.length<4) return false; var d=lev(a,b); return d===1||(d===2&&a.length>=8); }
-function grade(orig,typed){
+function grade(orig,typed,formal){
   var O=flat(toks(orig)), W=flat(toks(typed)), n=O.length, m=W.length, i, j;
   var L=[]; for(i=0;i<=n;i++){L[i]=new Array(m+1).fill(0);}
-  for(i=n-1;i>=0;i--) for(j=m-1;j>=0;j--) L[i][j]=O[i].w===W[j].w?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
-  var st=O.map(function(){return 0;}), seen=O.map(function(){return '';}); i=0; j=0; var gapO=[], gapW=[];
+  for(i=n-1;i>=0;i--) for(j=m-1;j>=0;j--) L[i][j]=eq(O[i].w,W[j].w)?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  var reg=O.map(function(){return false;}), st=O.map(function(){return 0;}), seen=O.map(function(){return '';}); i=0; j=0; var gapO=[], gapW=[];
   function settle(){ /* inside one gap, a word one letter off counts half */
     gapO.forEach(function(oi){ for(var k=0;k<gapW.length;k++){ if(gapW[k]!=null && near(O[oi].w,W[gapW[k]].w)){ st[oi]=.5; seen[oi]=W[gapW[k]].w; gapW[k]=null; break; } } });
     gapO=[]; gapW=[]; }
-  while(i<n&&j<m){ if(O[i].w===W[j].w){ settle(); st[i]=1; i++; j++; } else if(L[i+1][j]>=L[i][j+1]){ gapO.push(i); i++; } else { gapW.push(j); j++; } }
+  while(i<n&&j<m){ if(eq(O[i].w,W[j].w)){ settle(); if(formal&&W[j].c&&!O[i].c){ st[i]=0; reg[i]=true; seen[i]=W[j].w; } else st[i]=1; i++; j++; } else if(L[i+1][j]>=L[i][j+1]){ gapO.push(i); i++; } else { gapW.push(j); j++; } }
   while(i<n){gapO.push(i++);} while(j<m){gapW.push(j++);} settle();
   /* per original word (a contraction is two parts: the word counts as its weakest part) */
-  var tk=toks(orig), mark=tk.map(function(){return 1;}), heard=tk.map(function(){return '';});
-  O.forEach(function(o,k){ mark[o.o]=Math.min(mark[o.o],st[k]); if(seen[k]) heard[o.o]=seen[k]; });
+  var tk=toks(orig), mark=tk.map(function(){return 1;}), heard=tk.map(function(){return '';}), rg=tk.map(function(){return false;});
+  O.forEach(function(o,k){ mark[o.o]=Math.min(mark[o.o],st[k]); if(seen[k]) heard[o.o]=seen[k]; if(reg[k]) rg[o.o]=true; });
   var got=0; mark.forEach(function(v){got+=v;});
-  return {tk:tk,mark:mark,heard:heard,got:got,of:tk.length};
+  return {tk:tk,mark:mark,heard:heard,reg:rg,got:got,of:tk.length};
 }
 function word(r){return r>=1?'Perfect':r>=.85?'Strong':r>=.6?'Getting there':'Keep going';}
 function check(){
   var L=P(), me=S.me, h='', G=0, OF=0, T=task(S.task), X=text(T,S.text);
   var rows=[];
   L.forEach(function(p,i){ if(reader(i)===me) return;
-    var r=grade(p.s.join(' '),S.written[i]||''); G+=r.got; OF+=r.of; rows.push({p:p,i:i,r:r}); });
+    var r=grade(p.s.join(' '),S.written[i]||'',X.register==='formal'); G+=r.got; OF+=r.of; rows.push({p:p,i:i,r:r}); });
   var g=Math.round(G*2)/2, pct=OF?Math.round(100*G/OF):0, best=saveBest(roundId(),g,OF);
   h+='<div class="dcard" role="status"><div class="kick"><i></i>Your writing<span class="r">'+esc(T.name)+'</span></div>'+
     '<div class="big">'+fmt(g)+' / '+OF+'</div><div class="word">'+word(OF?G/OF:0)+'</div>'+
     '<p class="small">'+pct+'% of the words'+(best?' · your best on this text':'')+'</p>'+
     '<p class="small">Now compare marks with your partner: the higher one wins this round.</p>'+
-    '<p class="keyline"><span class="ny">word</span> not yet, the original word shown · <span class="half">word</span> half a mark, one letter off. Capitals, punctuation and contractions such as don\'t never count.</p>'+
+    '<p class="keyline"><span class="ny">word</span> not yet, the original word shown · <span class="half">word</span> half a mark, one letter off. Capitals and punctuation never count.'+(X.register==='formal'?' <span class="reg">word</span> a short form where a formal text writes it in full (I\'d for I would).':' In '+(/^[aeiou]/.test(X.register)?'an ':'a ')+esc(X.register)+' text, short forms count: I\'d or I would, don\'t or do not.')+'</p>'+
     '<div class="acts"><button class="btn light" type="button" id="swap">Same text, swap</button><button class="btn" type="button" id="again">Another round</button></div></div>';
   rows.forEach(function(x){
     var r=x.r;
     h+='<div class="dcard past"><div class="kick"><i></i>'+esc(x.p.label)+'<span class="r pmark">'+fmt(Math.round(r.got*2)/2)+' / '+r.of+'</span></div>'+
       '<p class="cmp" style="margin-top:.8rem">'+r.tk.map(function(t,k){
         var v=r.mark[k]; if(v>=1) return esc(t.raw);
+        if(r.reg[k]) return '<span class="reg" title="you wrote a contraction">'+esc(t.raw)+'</span>';
         if(v>0) return '<span class="half" title="you wrote: '+esc(r.heard[k])+'">'+esc(t.raw)+'</span>';
         return '<span class="ny">'+esc(t.raw)+'</span>'; }).join(' ')+'</p>'+
       '<p class="yours"><b>You wrote</b>'+(esc(S.written[x.i]||'').trim()||'—')+'</p></div>';
@@ -272,7 +288,7 @@ function fmt(v){return (v%1)?String(Math.floor(v))+'½':String(v);}
 /* the line both phones show stays just under the header */
 function hh(){var h=document.querySelector('header.header'); if(h) document.documentElement.style.setProperty('--hh',h.getBoundingClientRect().height+'px');}
 addEventListener('resize',hh); [0,400,1200].forEach(function(t){setTimeout(hh,t);});
-fetch('/data/writing/dictation.json?v=1').then(function(r){return r.json();}).then(function(d){
+fetch('/data/writing/dictation.json?v=2').then(function(r){return r.json();}).then(function(d){
   DATA=d; S=load(KEY);
   if(S&&S.task){ pick={task:S.task,text:S.text,part:S.part}; play(); } else setup();
 }).catch(function(){ app.innerHTML='<div class="dcard"><p class="lead">The texts did not load. Reload to try again.</p></div>'; });

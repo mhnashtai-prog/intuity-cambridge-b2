@@ -446,8 +446,10 @@ body.playing .arena{gap:1.4rem;padding-top:calc(env(safe-area-inset-top,0px) + 1
 @media(prefers-reduced-motion:reduce){
   .combo,.banner,.work-bar-fill,.player-bar-fill,.tile{transition:none!important}
 }
+/* JUST TRY (29 Nov 2026) */
+body.just-try .hud span:has(>#score), body.just-try #combo, body.just-try #phaseTag, body.just-try #ovScore{display:none!important}
 </style>
-<script src="/tools/be2-brand.js?v=20261129d"></script>
+<script src="/tools/be2-brand.js?v=20261129e"></script>
 </head>
 <body>
 
@@ -473,7 +475,8 @@ body.playing .arena{gap:1.4rem;padding-top:calc(env(safe-area-inset-top,0px) + 1
   <span class="modes" id="modes">
     <button class="mbtn" data-m="90">90s</button>
     <button class="mbtn" data-m="120">120s</button>
-    <button class="mbtn" data-m="practice">Practice</button>
+    <button class="mbtn" data-m="practice">No clock</button>
+    <button class="mbtn" data-m="try">Just try</button>
   </span>
   <span class="phase-tag" id="phaseTag">warm</span>
   <button class="mutebtn" id="muteBtn" title="Sound on or off">🔊</button>
@@ -672,9 +675,17 @@ let autoTimer = null;
    letting them run finish()/nextQuestion() against stale or absent state. */
 let roundToken = 0;
 
-const MODES = ['90','120','practice'];
+const MODES = ['90','120','practice','try'];
 let mode = safeGet('intuity-forge-mode', null);
 if (MODES.indexOf(mode) === -1) { mode = '90'; safeSet('intuity-forge-mode', mode); }
+/* 29 Nov 2026 (as Defuse): a topic's first visit opens on Just try (no clock, no score) */
+function NOCLOCK(){ return mode === 'practice' || mode === 'try'; }
+(function(){ const k = 'be2.forge.met.' + (new URLSearchParams(location.search).get('topic') || 'tenses');
+  if (!safeGet(k, null)) { mode = 'try'; safeSet(k, '1'); } })();
+document.body.classList.toggle('just-try', mode === 'try');
+(function(){ const gm=document.getElementById('gateMode'), gs=document.getElementById('gateSecs');   /* the pendulum names the mode it will play */
+  if (gm) gm.textContent = mode === 'try' ? 'Just try' : NOCLOCK() ? 'No clock' : mode + ' seconds';
+  if (gs) gs.textContent = NOCLOCK() ? '∞' : mode; })();
 let roundEnd = 0, roundMs = 0;
 const answerLog = [];
 
@@ -1025,7 +1036,7 @@ function startRound(){
 
 function showGate(g){
   $('gateSet').textContent  = ((g && g.label) || 'Set').toUpperCase();
-  $('gateMode').textContent = mode === 'practice' ? 'No clock' : mode + ' seconds';
+  $('gateMode').textContent = mode === 'try' ? 'Just try' : NOCLOCK() ? 'No clock' : mode + ' seconds';
   const pend = document.querySelector('.pend');
   if (pend){ pend.style.animation = 'none'; void pend.offsetWidth; pend.style.animation = ''; }
   $('gate').classList.add('show');
@@ -1039,7 +1050,7 @@ function beginRound(){
   document.body.classList.add('playing');
   /* the clock is armed HERE, synchronously, so abandoning and resuming does
      not carry the original deadline forward */
-  if (mode !== 'practice'){
+  if (!NOCLOCK()){
     const secs = parseInt(mode,10);
     roundMs  = isFinite(secs) ? secs*1000 : 90000;
     roundEnd = performance.now() + roundMs;
@@ -1070,7 +1081,7 @@ function nextQuestion(){
 
 function loop(now){
   if (!running) return;
-  if (mode !== 'practice'){
+  if (!NOCLOCK()){
     const left = Math.max(0, roundEnd - now);
     const pct  = roundMs ? clamp(left/roundMs, 0, 1) : 0;
     const fill = $('qtimerFill');
@@ -1293,7 +1304,7 @@ function fireworks(){
    accuracy alone. */
 const SECONDS_PER_Q = 9.5;
 function expectedCount(){
-  if (mode === 'practice') return 0;
+  if (NOCLOCK()) return 0;
   const secs = parseInt(mode, 10);
   return isFinite(secs) ? Math.max(3, Math.round(secs / SECONDS_PER_Q)) : 0;
 }
@@ -1324,7 +1335,7 @@ function finish(outcome, reason){
   else { banner('The forge went cold','#A23B2C'); sfxDefeat(); }
 
   const total = hits+misses, acc = total ? hits/total : 0;
-  const practice = mode === 'practice';
+  const practice = NOCLOCK();
   /* FIX #1: only a timeout applies the coverage penalty. A depleted/cleared
      win, or a loss from playerHP hitting 0, is scored on accuracy alone —
      the round ending was the outcome, not a shortfall against it. */
@@ -1439,7 +1450,7 @@ function switchGroup(i){
 
 /* ── MODE / MUTE ── */
 function setMode(m){
-  mode = m; safeSet('intuity-forge-mode', m);
+  mode = m; safeSet('intuity-forge-mode', m); document.body.classList.toggle('just-try', m === 'try');
   document.querySelectorAll('.mbtn').forEach(b=>b.classList.toggle('on', b.dataset.m===m));
   /* startRound, not startRun — and only once a mix has been chosen, so this
      cannot pick Mix 1 for the learner or index GROUPS[-1] */

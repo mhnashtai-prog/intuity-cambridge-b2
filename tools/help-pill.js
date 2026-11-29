@@ -161,7 +161,10 @@
   var css =
     '.hp-pill{position:fixed;right:12px;z-index:999;font:600 .8125rem/1 Geist,system-ui,sans-serif;color:#14110E;background:#FAF8F5;' +
       'border:0;border-radius:999px;padding:.6rem .95rem;box-shadow:0 2px 10px rgba(20,17,14,.14),0 0 0 1px rgba(20,17,14,.05);cursor:pointer;' +
-      '-webkit-tap-highlight-color:transparent;transition:bottom .2s}' +
+      '-webkit-tap-highlight-color:transparent;transition:bottom .2s,opacity .2s,transform .2s}' +
+    /* 29 Nov 2026 (two experts' second walk-through: Help covered the words he was reading): it tucks away
+       while he scrolls down through a text, and comes back when he scrolls up or reaches either end */
+    '.hp-pill.hp-tuck{opacity:0;transform:translateY(14px);pointer-events:none}' +
     '.hp-pill:focus-visible{outline:2px solid #C2956E;outline-offset:2px}' +
     /* 29 Nov 2026: a round in focus mode (Defuse, Forge: body.playing) has no room for Help; it is back at the summary */
     'body.playing .hp-pill{display:none!important}' +
@@ -226,6 +229,12 @@
       pill.style.display = dlg ? 'none' : '';
     }
     place(); window.addEventListener('resize', place);
+    var lastY = window.scrollY;
+    window.addEventListener('scroll', function () {
+      var y = window.scrollY, d = y - lastY, end = y < 40 || window.innerHeight + y >= document.documentElement.scrollHeight - 40;
+      if (end || d < -6) pill.classList.remove('hp-tuck'); else if (d > 6) pill.classList.add('hp-tuck');
+      if (Math.abs(d) > 6 || end) lastY = y;
+    }, { passive: true });
     setInterval(place, 800);   /* 29 Nov 2026: a results card can open without a tap (Defuse's clock); Help checks for it all the time, cheaply */
     document.addEventListener('click', function () { setTimeout(place, 350); }, true);
   }

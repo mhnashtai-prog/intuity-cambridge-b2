@@ -532,10 +532,12 @@ body.playing .threat-meta{display:none}
 @media (hover:none){ .wire .k{display:none} }
 .tapstart.goon{opacity:1;position:static;color:var(--ink,#14110E);font-weight:600;
   background:rgba(118,118,128,.12);border-radius:999px;padding:.55rem 1rem;margin-top:.5rem}
+/* JUST TRY (29 Nov 2026): no clock, no score, no streak: the sentences and their answers */
+body.just-try .hud .grp:has(#score), body.just-try #streak, body.just-try #threatTag, body.just-try #ovScore, body.just-try .over .pace{display:none!important}
 </style>
       <link rel="stylesheet" href="/tools/intuity-pills.css?v=20261012">
   <script src="/tools/intuity-overflow.js?v=3"></script>
-<script src="/tools/be2-brand.js?v=20261129d"></script>
+<script src="/tools/be2-brand.js?v=20261129e"></script>
 </head>
 <body>
 
@@ -562,7 +564,8 @@ body.playing .threat-meta{display:none}
   <span class="modes" id="modes">
     <button class="mbtn" data-m="90">90s</button>
     <button class="mbtn" data-m="120">120s</button>
-    <button class="mbtn" data-m="practice">Practice</button>
+    <button class="mbtn" data-m="practice">No clock</button>
+    <button class="mbtn" data-m="try">Just try</button>
   </span>
   <span class="grp">
     <span class="threat-tag" id="threatTag">steady</span>
@@ -803,9 +806,18 @@ let score = 0, streak = 0, bestStreak = 0, hits = 0, misses = 0, missLog = [];
 let threatHP = THREAT_MAX, playerHP = PLAYER_MAX, overdriveReady = false, overdriveMark = 0;
 let lastTickSecond = -1;
 
-const MODES = ['90','120','practice'];
+const MODES = ['90','120','practice','try'];
 let mode = safeGet('intuity-defuse-mode', null);
 if (MODES.indexOf(mode) === -1) { mode = '90'; safeSet('intuity-defuse-mode', mode); }
+/* 29 Nov 2026 (two experts' second walk-through: speed on forms not yet learnt trains guessing):
+   a topic's first visit opens on Just try (no clock, no score); after that, the pupil's own choice */
+function NOCLOCK(){ return mode === 'practice' || mode === 'try'; }
+(function(){ const k = 'be2.defuse.met.' + (new URLSearchParams(location.search).get('vocab') || new URLSearchParams(location.search).get('topic') || 'tenses');
+  if (!safeGet(k, null)) { mode = 'try'; safeSet(k, '1'); } })();
+document.body.classList.toggle('just-try', mode === 'try');
+(function(){ const gm=document.getElementById('gateMode'), gs=document.getElementById('gateSecs');   /* the pendulum names the mode it will play */
+  if (gm) gm.textContent = mode === 'try' ? 'Just try' : NOCLOCK() ? 'No clock' : mode + ' seconds';
+  if (gs) gs.textContent = NOCLOCK() ? '∞' : mode; })();
 
 /* ── ONE clock ── the round, not the question. A chosen round length makes a
    game a fixed unit, which is what makes "next" and "play again" mean
@@ -1047,8 +1059,8 @@ function startRun(direct){
 
 function showGate(g){
   $('gateSet').textContent  = ((g && g.label) || 'Set').toUpperCase();
-  $('gateMode').textContent = mode === 'practice' ? 'No clock' : mode + ' seconds';
-  $('gateSecs').textContent = mode === 'practice' ? '∞' : mode;
+  $('gateMode').textContent = mode === 'try' ? 'Just try' : NOCLOCK() ? 'No clock' : mode + ' seconds';
+  $('gateSecs').textContent = NOCLOCK() ? '∞' : mode;
   const pend = document.querySelector('.pend');
   if (pend){ pend.style.animation = 'none'; void pend.offsetWidth; pend.style.animation = ''; }
   $('gate').classList.add('show');
@@ -1064,7 +1076,7 @@ function beginRound(){
      Leaving it to a lazy init meant that abandoning a round and resuming it
      kept the ORIGINAL deadline — real time had kept passing while paused, so
      a long pause ended the round the instant the learner came back. */
-  if (mode !== 'practice'){
+  if (!NOCLOCK()){
     const secs = parseInt(mode,10);
     roundMs  = isFinite(secs) ? secs*1000 : 90000;
     roundEnd = performance.now() + roundMs;
@@ -1092,7 +1104,7 @@ function nextBomb(){
 
   const ring = $('bombring');
   applyThreat();
-  if (mode === 'practice'){
+  if (NOCLOCK()){
     ring.classList.add('practice'); ring.classList.remove('critical');
     ring.style.setProperty('--pct', 100);
     $('ringNum').textContent = '∞';
@@ -1105,7 +1117,7 @@ function nextBomb(){
 function loop(now){
   if (!running) return;
   if (readPause){ rafId = requestAnimationFrame(loop); return; }
-  if (mode !== 'practice'){
+  if (!NOCLOCK()){
     const left = Math.max(0, roundEnd - now);
     const pct  = roundMs ? clamp(left/roundMs, 0, 1) : 0;
     const ring = $('bombring');
@@ -1330,7 +1342,7 @@ function banner(txt,col){
    and is graded on accuracy alone. */
 const SECONDS_PER_Q = 7;
 function expectedCount(){
-  if (mode === 'practice') return 0;
+  if (NOCLOCK()) return 0;
   const secs = parseInt(mode, 10);
   return isFinite(secs) ? Math.max(4, Math.round(secs / SECONDS_PER_Q)) : 0;
 }
@@ -1368,7 +1380,7 @@ function finish(outcome, reason){
   else { banner('Time','#9A6A3C'); }   /* the clock ended it; no defeat */
 
   const total = hits+misses, acc = total ? hits/total : 0;
-  const practice = mode === 'practice';
+  const practice = NOCLOCK();
   /* FIX #6: only a timeout applies the coverage penalty. A depleted/cleared
      win (or a loss from playerHP hitting 0) is scored on accuracy alone —
      the round ending was the outcome, not a shortfall against it. */
@@ -1513,7 +1525,7 @@ function switchGroup(i){
 
 /* ── MODE / MUTE ── */
 function setMode(m){
-  mode = m; safeSet('intuity-defuse-mode', m);
+  mode = m; safeSet('intuity-defuse-mode', m); document.body.classList.toggle('just-try', m === 'try');
   document.querySelectorAll('.mbtn').forEach(b=>b.classList.toggle('on', b.dataset.m===m));
   /* only restart if a mix has actually been chosen — changing the clock
      should not silently pick Mix 1 for the learner */

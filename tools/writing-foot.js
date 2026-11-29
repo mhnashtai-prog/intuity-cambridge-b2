@@ -87,6 +87,7 @@
         'background:none!important;border:0!important;border-bottom:1px solid rgba(20,17,14,.1)!important;margin:0 -12px .55rem!important;padding:.55rem 12px!important}' +
       '.wf-own{display:flex;justify-content:center}.wf-own .wf-s{padding:.5rem .6rem;font-size:.625rem;letter-spacing:.05em}' +
       'body.has-wf-two{padding-bottom:calc(var(--wf-h,120px) + 12px)!important}' +
+      '.wf-next::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#C2956E;margin-left:.35em;vertical-align:middle}' +
       '@media print{.wf-foot{display:none!important}}';
     document.head.appendChild(css);
     var f = document.createElement('nav'); f.className = 'wf-foot'; f.setAttribute('aria-label', NAME[k] + ': practise and help');
@@ -111,6 +112,22 @@
       f.insertBefore(tr, f.firstChild); f.classList.add('wf-two'); document.body.classList.add('has-wf-two'); fit();
       try { window.dispatchEvent(new Event('wf-foot')); } catch (e) {}
     };
+    /* WRITE IT WAITS (29 Nov 2026, two experts' walk-through: four steps of reading come before the one
+       that asks him to write, and a pupil short of time reads them and never writes). The Model stays the
+       entry. From his second visit to a task, until he has opened Write it for it, Write it on the track
+       wears the caramel dot Reading uses for a text that waits: the step waiting for him. */
+    var WK = 'be2.wtrack.v1', W = {};
+    try { W = JSON.parse(localStorage.getItem(WK) || '{}') || {}; } catch (e) { W = {}; }
+    var me = W[k] || {}, writing = /\/writing\/write\.html$/.test(location.pathname), waits = !!me.seen && !me.wrote && !writing;
+    if (writing) me.wrote = 1; me.seen = 1; W[k] = me;
+    try { localStorage.setItem(WK, JSON.stringify(W)); } catch (e) {}
+    var light = function () {
+      if (!waits) return;
+      [].forEach.call(document.querySelectorAll('.wr-steps .wf-s, .wr-stages .wr-stage'), function (a) {
+        if (/write it\s*$/i.test(a.textContent) && !a.classList.contains('wf-next')) { a.classList.add('wf-next'); a.setAttribute('aria-label', 'Write it, waiting for you'); }
+      });
+    };
+    var dock0 = dock; dock = function () { dock0(); light(); };
     dock();
     if (window.MutationObserver) new MutationObserver(dock).observe(document.body, { childList: true, subtree: true });
     if (window.ResizeObserver) new ResizeObserver(fit).observe(f);

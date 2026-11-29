@@ -318,11 +318,20 @@ function usedBy(gap) {
    (header links, in the page), which text (set-tabs), which question (the
    dots between the arrows). The view toggle is the fourth, and it asks a
    different question — how much of one text is on screen. */
+/* 29 Nov 2026 (two experts' walk-through: "nothing says which to do next"): a text handed in shows
+   its score on its tab, as Use of English's sets do (a perfect one, a star), so the next one stands out */
+function scoreBadge(i) {
+  if (!CFG.scoreKey) return '';
+  try { var p = (JSON.parse(localStorage.getItem(CFG.scoreKey) || '{}') || {})[i]; }
+  catch (e) { return ''; }
+  return p == null ? '' : '<span class="pct">' + (p === 100 ? '\u2605' : p + '%') + '</span>';
+}
 function paintTexts() {
   $('setTabs').innerHTML = BANKS.map(function (b, i) {
     return '<button class="vtab' + (i === bi ? ' active' : '') + (b && isDue(i) ? ' due' : '') + '" type="button" data-i="' + i + '"'
       + (b ? (isDue(i) ? ' title="Missed last time: read it again"' : '') : ' disabled aria-disabled="true" title="Not written yet"') + '>'
-      + (DRILL ? esc(SKILLS[DRILL][0]) : 'Text ' + (i + 1)) + (b && isDue(i) ? '<i class="due-dot" aria-hidden="true"></i>' : '') + '</button>';
+      + (DRILL ? esc(SKILLS[DRILL][0]) : 'Text ' + (i + 1)) + (b && isDue(i) ? '<i class="due-dot" aria-hidden="true"></i>' : '')
+      + (b && !DRILL ? scoreBadge(i) : '') + '</button>';
   }).join('');
   $('setTabs').querySelectorAll('.vtab').forEach(function (b) {
     b.onclick = function () { if (!b.disabled && +b.dataset.i !== bi) openText(+b.dataset.i); };
@@ -933,7 +942,8 @@ function setDue(pct) {
   try { var m = dueMap(); if (pct < 100) m[bi] = day(1); else delete m[bi]; localStorage.setItem(DUEKEY, JSON.stringify(m)); } catch (e) {}
 }
 (function () { try { var st = document.createElement('style');
-  st.textContent = '#setTabs .vtab .due-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#C2956E;margin-left:.4em;vertical-align:middle}' +
+  st.textContent = '#setTabs .vtab .pct{font-family:var(--f-mono,ui-monospace,monospace);font-size:.82em;opacity:.7;margin-left:.3em;letter-spacing:0}' +
+    '#setTabs .vtab .due-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#C2956E;margin-left:.4em;vertical-align:middle}' +
     '.ov-again{margin:.8rem 0 0;font-size:.82rem;color:var(--poster-body,#5C5852);text-align:center}';
   document.head.appendChild(st); } catch (e) {} })();
 
@@ -948,6 +958,7 @@ function saveScore(pct) {
     all[bi] = pct;
     localStorage.setItem(CFG.scoreKey, JSON.stringify(all));
   } catch (e) {}
+  try { paintTexts(); } catch (e) {}   /* the tab shows its score at once */
 }
 
 /* ── WIRING ─────────────────────────────────────────────────────────── */

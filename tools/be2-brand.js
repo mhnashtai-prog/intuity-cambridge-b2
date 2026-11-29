@@ -40,6 +40,8 @@
   '.parts a:not(.on),.roof a:not(.on),.mk-t:not(.on),.mg-b:not(.on),' +
   '.pl-switch button[aria-checked=false],.rd-pages button[aria-checked=false]{color:#4A4541!important}';
   (document.head || document.documentElement).appendChild(st); } catch (e) {} })();
+/* OUTSIDE PHOTOS (29 Nov 2026): a blocked photo becomes a card that describes it (tools/photo-fallback.js) */
+(function () { try { var sc = document.createElement('script'); sc.src = '/tools/photo-fallback.js?v=2'; (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 /* THE HELP PILL (27 Nov 2026): one pill, one corner, a FiveCard on tap; only where help is written (tools/help-pill.js) */
 (function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=11'; sc.defer = true;
   (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();

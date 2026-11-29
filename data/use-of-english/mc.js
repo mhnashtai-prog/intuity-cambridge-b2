@@ -276,7 +276,7 @@ function bankLabel() {
 }
 function progressLabel() {
   var qs = questions();
-  if (view === 'full') return answered() ? answered() + ' / ' + qs.length + ' answered' : qs.length + ' to do';   /* 25 Nov 2026: no zero counts */
+  if (view === 'full') return answered() ? answered() + ' / ' + qs.length + ' answered' : '';   /* 25 Nov 2026: no zero counts; 29 Nov: nor "8 to do", which Submit's "8 to go" already says */
   return (TEXTS ? 'Paragraph ' : 'Sentence ') + (qi + 1) + ' of ' + units().length;
 }
 

@@ -43,6 +43,13 @@
            match "can't" or every negative marks wrong for a learner using
            the keyboard in front of them. */
         .replace(/[\u2018\u2019\u201A\u201B\u02BC\u02B9\u02BB\u00B4\u0060\u00AB\u00BB\u2032]/g, "'")
+        /* 29 Nov 2026 (the owner: "check the games where the kids are not penalised"): one answer, any
+           spelling of its contractions, as the Challenge boards mark (GameKit.same). "would not be" counts
+           where the key says "wouldn't be". 'd and 's are left alone: 'd is had OR would, the very
+           thing being tested. */
+.replace(/\bwon't\b/g, 'will not').replace(/\bcan't\b/g, 'can not').replace(/\bcannot\b/g, 'can not')
+        .replace(/\bshan't\b/g, 'shall not').replace(/n't\b/g, ' not').replace(/'ve\b/g, ' have').replace(/'ll\b/g, ' will')
+        .replace(/'re\b/g, ' are').replace(/\bi'm\b/g, 'i am')
         .trim()
         .replace(/\s+/g, ' ');
     }

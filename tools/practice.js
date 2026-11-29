@@ -328,6 +328,10 @@ function normalize(v) {
   return String(v || '').toLowerCase()
     .replace(/[\u2018\u2019\u201A\u201B\u02BC\u02B9\u02BB\u00B4\u0060\u2032]/g, "'")
     .replace(/[.,!?]+$/, '')
+    /* 29 Nov 2026: contractions count either way ("do not get" = "don't get"), as on the boards; not 'd or 's */
+.replace(/\bwon't\b/g, 'will not').replace(/\bcan't\b/g, 'can not').replace(/\bcannot\b/g, 'can not')
+    .replace(/\bshan't\b/g, 'shall not').replace(/n't\b/g, ' not').replace(/'ve\b/g, ' have').replace(/'ll\b/g, ' will')
+    .replace(/'re\b/g, ' are').replace(/\bi'm\b/g, 'i am')
     .trim().replace(/\s+/g, ' ');
 }
 

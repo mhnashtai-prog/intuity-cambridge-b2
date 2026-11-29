@@ -26,7 +26,7 @@
     if (document.getElementById(id)) return;
     const s = document.createElement('style'); s.id = id; s.textContent = css; document.head.appendChild(s);
   };
-  K.norm = s => String(s).toLowerCase().replace(/[’']/g, "'").replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim();
+  K.norm = s => String(s).toLowerCase().replace(/[’'`´ʼ′]/g, "'").replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim();
   /* ONE ANSWER, ANY SPELLING OF ITS CONTRACTIONS. Typed answers were marked
      by exact match, so "need not have taken" failed where the key said
      "needn't", and "I'd finished" failed against "I had finished" — and a
@@ -34,7 +34,8 @@
      contraction is expanded on both sides before comparing. 'd and 's are
      NOT collapsed: 'd is had OR would, the very distinction Part 4 tests, so
      "I'd" counts only where the key itself has "had" or "would" there. */
-  const base = s => String(s).toLowerCase().replace(/[’‘`]/g, "'").replace(/[.!?,;:]/g, '').replace(/\s+/g, ' ').trim();
+  /* 29 Nov 2026: every apostrophe a phone or a Portuguese keyboard makes (´ from the key beside Enter, ʼ, ′) */
+  const base = s => String(s).toLowerCase().replace(/[’‘`´ʼ′‚‛]/g, "'").replace(/[.!?,;:]/g, '').replace(/\s+/g, ' ').trim();
   const expand = s => s.replace(/\bwon't\b/g, 'will not').replace(/\bcan't\b/g, 'can not').replace(/\bcannot\b/g, 'can not')
     .replace(/\bshan't\b/g, 'shall not').replace(/n't\b/g, ' not').replace(/'ve\b/g, ' have').replace(/'ll\b/g, ' will')
     .replace(/'re\b/g, ' are').replace(/\bi'm\b/g, 'i am').replace(/\s+/g, ' ').trim();

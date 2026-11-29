@@ -36,6 +36,7 @@ Older drafts from before November live in `bin/`.
 | skills/grammar-rules/phrasal-verbs-explore.html | Phrasal Verbs 1 and 2 |
 | skills/similar-words/quiz-bank.html | Grammar Practise (an old mixed quiz) |
 | skills/speaking/part-four.html | Speaking Part 4 (old slides) |
+| skills/speaking/part3-dialogue.html | Speaking Part 3 (old dark page): Emma and Lucas discuss a topic aloud while a live **Discourse Tracker** counts their Agreement, Disagreement, Inviting partner and Speculation phrases; a Phrases mode puts a 💡 on a phrase and offers it at two higher levels ("I think" → "In my opinion" → "From my perspective"). Archived 29 Nov 2026: its data file (part3-dialogues-complete.json) never existed, so it never loaded, and nothing linked to it. Replaced by test.html?part=3 and its Structures. The tracker and the levelled phrases are ideas worth reusing |
 | skills/writing/cue-cards.html | Ready-made (cue-cards-print) |
 | skills/writing/essays-hub.html | The Writing menu |
 | skills/writing/essays/essay-banners.html | Essay's Question step |

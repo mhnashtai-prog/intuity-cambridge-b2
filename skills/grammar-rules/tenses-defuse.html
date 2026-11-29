@@ -480,10 +480,36 @@ body.playing .bombring .num{font-size:clamp(2rem,7vh,4.4rem)}
 body.playing .close-fixed{z-index:30;top:calc(var(--card-top) + .6rem);
   right:calc(var(--card-left) + .6rem);left:auto}
      
+
+/* ══ ON A PHONE, THE ROUND READS IN ONE PLACE (29 Nov 2026, the owner: "the spacing … feels so unnatural") ══
+   The dial is a glance at the top; the sentence, its Not yet and the answers sit together at the bottom,
+   in the thumb's reach, so the eye never crosses the screen between reading and tapping. The bomb's bar
+   keeps its tension without its 1000 / 1000; keyboard numbers show only where there is a keyboard. */
+@media (max-width:640px){
+  body.playing{--wire-h:112px;--player-h:0px}   /* the You bar is gone (nothing is taken away), so is its room */
+  body.playing .arena{justify-content:space-between;gap:.4rem;padding-top:1.1rem;padding-bottom:.4rem}
+  body.playing .threat-panel{gap:.3rem}
+  body.playing .threat-name{font-size:.62rem}
+  body.playing .device{flex:none;gap:.55rem;padding:0 1.1rem;justify-content:flex-end}
+  body.playing .status-row{font-size:.62rem}
+  body.playing .bombring{width:clamp(112px,17vh,150px);height:clamp(112px,17vh,150px);flex:none}
+  body.playing .bombring .num{font-size:clamp(2rem,4.6vh,2.6rem)}
+  body.playing .bombring .mark{font-size:.85rem}
+  body.playing .bombring.practice .num{font-size:1.4rem}
+  body.playing .sentence{margin-top:.5rem;font-size:1.22rem;line-height:1.5;font-weight:500}
+  body.playing .fbnote{font-size:.9rem;line-height:1.45;min-height:2.9em;text-align:center}
+  body.playing .tapstart{margin-bottom:.2rem}
+  body.playing .wires-wrap{padding-top:.2rem}
+  body.playing .wires{align-content:flex-start}
+}
+body.playing .threat-meta{display:none}
+@media (hover:none){ .wire .k{display:none} }
+.tapstart.goon{opacity:1;position:static;color:var(--ink,#14110E);font-weight:600;
+  background:rgba(118,118,128,.12);border-radius:999px;padding:.55rem 1rem}
 </style>
       <link rel="stylesheet" href="/tools/intuity-pills.css?v=20261012">
   <script src="/tools/intuity-overflow.js?v=3"></script>
-<script src="/tools/be2-brand.js?v=20261128u"></script>
+<script src="/tools/be2-brand.js?v=20261129b"></script>
 </head>
 <body>
 
@@ -575,7 +601,7 @@ body.playing .close-fixed{z-index:30;top:calc(var(--card-top) + .6rem);
   <div class="wires" id="wires"></div>
 </div>
 
-<div class="over" id="over">
+<div class="over" id="over" role="dialog" aria-modal="true" aria-label="Round summary">
   <div class="over-card">
     <button class="close-btn closex" id="closeX" aria-label="Close">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
@@ -586,7 +612,7 @@ body.playing .close-fixed{z-index:30;top:calc(var(--card-top) + .6rem);
     <div class="setname" id="ovSet"></div>
     <div class="note" id="ovNote"></div>
     <div class="missed" id="ovMissed"></div>
-    <button class="reviewpill" id="reviewBtn">Check your answers</button>
+    <button class="reviewpill" id="reviewBtn" data-ri-slot>Check your answers</button>
     <div class="review" id="ovReview" hidden></div>
     <div class="acts">
       <button class="quiet" id="prevBtn">← Previous</button>
@@ -759,6 +785,7 @@ if (MODES.indexOf(mode) === -1) { mode = '90'; safeSet('intuity-defuse-mode', mo
    game a fixed unit, which is what makes "next" and "play again" mean
    anything. Practice keeps no clock at all. */
 let roundEnd = 0, roundMs = 0;
+let readPause = false, readPauseAt = 0;   /* 29 Nov 2026: a Not yet is read on a paused clock */
 const answerLog = [];
 
 /* FIX #1: the ONE place that maps a streak length to its score multiplier.
@@ -904,8 +931,9 @@ function setCleared(){
   return curItems.every((_,i) => (correctCount[i] || 0) >= RETIRE_AT);
 }
 function sentenceHTML(item){
+  const after = esc(item.after || '');
   let s = esc(item.cue) + (item.cue ? ' ' : '') +
-          '<span class="slot">?</span> ' + esc(item.after);
+          '<span class="slot">?</span>' + (/^[.,!?;:]/.test(after) ? '' : ' ') + after;   /* "it boils." not "it boils ." */
   (item.mark||[]).forEach(w=>{
     const re = new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i');
     s = s.replace(re, m => '<mark>'+m+'</mark>');
@@ -1049,6 +1077,7 @@ function nextBomb(){
 
 function loop(now){
   if (!running) return;
+  if (readPause){ rafId = requestAnimationFrame(loop); return; }
   if (mode !== 'practice'){
     const left = Math.max(0, roundEnd - now);
     const pct  = roundMs ? clamp(left/roundMs, 0, 1) : 0;
@@ -1160,8 +1189,32 @@ function resolveWire(chosen){
     sfxMiss();
     showNote(item, false);
     setStreak(0); updateBars(); applyThreat();
-    setTimeout(()=>{ if (stillCurrent()) nextBomb(); }, 1700);
+    holdForReading(stillCurrent);
   }
+}
+
+/* A NOT YET WAITS FOR THE PUPIL (29 Nov 2026, the owner: "the clicking leaves no time to read").
+   The answer and its rule stay, the clock stops, and a tap anywhere (or Enter) goes on. Reading the
+   correction is the moment of learning; it costs no time. The tension stays on the answering. */
+function holdForReading(stillCurrent){
+  readPause = true; readPauseAt = performance.now();
+  const hint = $('tapStart');
+  hint.textContent = 'Tap to go on'; hint.classList.remove('gone'); hint.classList.add('goon');
+  const go = e => {
+    if (!readPause) return;
+    if (e && e.type === 'keydown' && !['Enter',' ','ArrowRight'].includes(e.key)) return;
+    if (e && e.type === 'keydown') e.preventDefault();
+    readPause = false;
+    roundEnd += performance.now() - readPauseAt;
+    $('device').removeEventListener('click', go); $('wiresWrap').removeEventListener('click', go);
+    removeEventListener('keydown', go, true);
+    hint.classList.remove('goon'); hint.classList.add('gone');
+    if (stillCurrent()) nextBomb();
+  };
+  /* not the tap that answered: listen a moment later */
+  setTimeout(() => { if (!readPause) return;
+    $('device').addEventListener('click', go); $('wiresWrap').addEventListener('click', go);
+    addEventListener('keydown', go, true); }, 300);
 }
 
 /* Corrective feedback in the pause that already exists — the moment it is
@@ -1253,6 +1306,7 @@ function scale(acc){
 const grade = s => s>=185?['a','Exam-ready','\u2605']:s>=176?['b','Nearly there','\u2713']:['c','Getting there','\u2713'];   /* no D (27 Nov 2026) */
 
 function finish(outcome, reason){
+  readPause = false;
   /* FIX #2: guard against a stale/orphaned call — e.g. the player exited to
      idle (groupIdx === -1) while this timeout was in flight. running is also
      cleared by exitToEntry(), so this is a second, cheap line of defence. */
@@ -1288,8 +1342,7 @@ function finish(outcome, reason){
     saveBest(GROUPS[groupIdx].id, sc);
   }
 
-  $('ovNote').innerHTML = '<b>'+hits+'</b> defused, <b>'+misses+'</b> wrong · best streak <b>'+
-    bestStreak+'</b> · composure <b>'+Math.max(0,playerHP)+'</b>' +
+  $('ovNote').innerHTML = '<b>'+hits+'</b> defused · <b>'+misses+'</b> not yet · best run <b>'+bestStreak+'</b>' +   /* 29 Nov 2026: criticism-free, and composure (always 1000 since nothing is taken away) said nothing */
     /* FIX #7: same reason guard as the coverage penalty itself — a round
        that ended by depleting the threat bar or clearing the set had no
        "fuller round" available to answer more of, so the hint no longer
@@ -1442,7 +1495,7 @@ function exitToEntry(){
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape'){ exitToEntry(); return; }
   const i = KEYS.indexOf(e.key);
-  if (i >= 0 && running){ firstTouch(); cutWire(i); }
+  if (i >= 0 && running && !readPause){ firstTouch(); cutWire(i); }
 });
 /* Closing the summary is also an exit: dismissing it used to leave the dead
    board from the finished round on screen. */

@@ -166,11 +166,27 @@
     };
   }
 
+  var held = [], holdT = 0;
+  function holdWatch() {
+    if (holdT) return;
+    holdT = setInterval(function () {
+      if (document.body.classList.contains('playing')) return;
+      clearInterval(holdT); holdT = 0;
+      if (!held.length) return;
+      misses = held.map(function (m) { m.at = Date.now(); return m; }); held = [];
+      setTimeout(showPill, 600);   /* the summary card opens a moment after the round ends */
+    }, 400);
+  }
   /* ── hearing a miss ── */
   addEventListener('be2:miss', function (e) {
     var d = e.detail || {}, now = Date.now();
     misses = misses.filter(function (m) { return now - m.at < GROUP_MS; });
-    misses.push({ at: now, topic: d.topic, id: d.id, prompt: d.prompt, answer: d.answer, given: d.given });
+    var m = { at: now, topic: d.topic, id: d.id, prompt: d.prompt, answer: d.answer, given: d.given };
+    /* 29 Nov 2026 (the owner, on Defuse: the pill covered an option while the clock ran): during a
+       round in focus mode (body.playing) the invitation waits; when the round ends it is offered
+       once, inside the summary card, for the round's last few Not yets */
+    if (document.body && document.body.classList.contains('playing')) { held.push(m); held = held.slice(-6); holdWatch(); return; }
+    misses.push(m);
     /* a results card often opens a moment after the marking: wait for it, so the pill goes inside */
     clearTimeout(waitT); waitT = setTimeout(showPill, 450);
   });

@@ -157,6 +157,8 @@
       'border:0;border-radius:999px;padding:.6rem .95rem;box-shadow:0 2px 10px rgba(20,17,14,.14),0 0 0 1px rgba(20,17,14,.05);cursor:pointer;' +
       '-webkit-tap-highlight-color:transparent;transition:bottom .2s}' +
     '.hp-pill:focus-visible{outline:2px solid #C2956E;outline-offset:2px}' +
+    /* 29 Nov 2026: a round in focus mode (Defuse, Forge: body.playing) has no room for Help; it is back at the summary */
+    'body.playing .hp-pill{display:none!important}' +
     '.hp-ov{position:fixed;inset:0;z-index:1000;background:rgba(20,17,14,.32);display:flex;align-items:flex-end;justify-content:center}' +
     '.hp-ov[hidden]{display:none}' +
     '.hp-sheet{width:min(560px,100%);max-height:86vh;overflow:auto;background:#F3F1ED;border-radius:18px 18px 0 0;' +
@@ -218,7 +220,7 @@
       pill.style.display = dlg ? 'none' : '';
     }
     place(); window.addEventListener('resize', place);
-    var n = 0, t = setInterval(function () { place(); if (++n > 12) clearInterval(t); }, 500);
+    setInterval(place, 800);   /* 29 Nov 2026: a results card can open without a tap (Defuse's clock); Help checks for it all the time, cheaply */
     document.addEventListener('click', function () { setTimeout(place, 350); }, true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

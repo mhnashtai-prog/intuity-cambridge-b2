@@ -114,7 +114,7 @@
     var rb = this.ringBefore = {}; this.qs.forEach(function (q) { rb[q.id] = held(q.id); });
     this.render();
   };
-  Kit.prototype.nextLabel = function () { return this.test === 'fix' ? 'Back to the tests' : 'Next test'; };
+  Kit.prototype.nextLabel = function () { return this.test === 'fix' ? 'Back to the sets' : 'Next set'; };
   Kit.prototype.goNext = function () { this.deal(this.test === 'fix' ? undefined : this.firstOpen(this.test + 1)); };
 
   Kit.prototype.testsHTML = function () {

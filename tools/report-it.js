@@ -38,7 +38,7 @@
       'min-height:36px;padding:0 .9rem;border:0;border-radius:999px;background:#14110E;color:#FAF8F5;font:600 12px/1 "Geist",system-ui,sans-serif;letter-spacing:.01em;' +
       'box-shadow:0 0 0 2px #FAF8F5,0 6px 18px rgba(20,17,14,.22);cursor:pointer;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}' +
     '.ri-pill.on{opacity:1;transform:none}' +
-    '.ri-pill.ri-in{position:static!important;top:auto;bottom:auto;right:auto;display:flex;width:max-content;margin:0 auto 12px;box-shadow:none;transition:none}' +
+    '.ri-pill.ri-in{position:relative!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;display:flex;width:max-content;margin:0 auto 12px;box-shadow:none;transition:none}' +
     '.ri-pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#B0865C;flex:none}' +
     '.ri-veil{position:fixed;inset:0;z-index:9001;background:rgba(20,17,14,.45);display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(env(safe-area-inset-bottom,0px) + 12px)}' +
     '.ri-veil .fc-card{width:100%;max-width:30rem;max-height:86vh;overflow:auto;padding:16px 16px 14px;box-shadow:0 18px 40px rgba(20,17,14,.3)}' +

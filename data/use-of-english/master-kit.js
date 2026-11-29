@@ -407,23 +407,29 @@
     var lines = [];
     if (missed.length) lines.push('<b>' + missed.length + '</b> ' + (missed.length === 1 ? 'comes' : 'come') + ' back first in your next set');
     if (fixed) lines.push('<b>' + fixed + '</b> from before, now yours');
-    this.ov.innerHTML = '<div class="mk-ov-card">' +
+    /* 29 Nov 2026 (the owner, on a phone: "the score card has no close sign to go back"): one ✕,
+       top-right, as on every card (tools/intuity-cards.css); it goes back to the set, answers showing */
+    this.ov.innerHTML = '<div class="mk-ov-card" role="dialog" aria-modal="true" aria-label="Your score">' +
+      '<button class="mk-ov-x" type="button" data-o="close" aria-label="Close">\u2715</button>' +
       '<div class="mk-ov-title">' + (pct === 100 ? 'Perfect' : pct >= 75 ? 'Strong' : pct >= 50 ? 'Getting there' : 'Keep going') + '</div>' +
       '<div class="mk-ov-sc">' + sc.got + ' / ' + sc.max + (max > 1 ? ' marks' : ' correct') + ' · ' + pct + '%</div>' +
       '<div class="mk-ov-bars">' + this.qs.map(function (q) { var m = self.marks[q.id] || 0; return '<i class="' + (m >= max ? 'ok' : m > 0 ? 'half' : 'no') + '"></i>'; }).join('') + '</div>' +
       (lines.length ? '<p class="mk-ov-ring">' + lines.join(' · ') + '.</p>' : '') +
-      (missed.length ? '<div class="mk-ov-miss"><div class="mk-ov-h">Worth another look</div>' + missed.map(function (q) {
+      (missed.length ? '<div class="mk-ov-miss" data-ri-slot><div class="mk-ov-h">Worth another look</div>' + missed.map(function (q) {
         var i = self.qs.indexOf(q);
         return '<div class="mk-ov-i">' + String(i + 1).padStart(2, '0') + ' · <s>' + esc(self.answers[q.id] || '—') + '</s> → <b>' + esc(q.ans) + '</b>' +
           (q.why ? '<span class="mk-ov-w">' + esc(q.why) + '</span>' : '') + '</div>';
       }).join('') + '</div>' : '') +
-      '<div class="mk-ov-btns"><button class="mk-ov-btn primary" type="button" data-o="more">' + esc(this.nextLabel()) + ' &rsaquo;</button>' +
+      '<div class="mk-ov-btns"' + (missed.length ? '' : ' data-ri-slot') + '><button class="mk-ov-btn primary" type="button" data-o="more">' + esc(this.nextLabel()) + ' &rsaquo;</button>' +
       '<button class="mk-ov-btn ghost" type="button" data-o="review">See the answers</button></div>' +
       /* the bridge: single sentences are the drill, the exam is a text */
       (cfg.exam ? '<a class="mk-ov-exam" href="' + esc(cfg.exam.href) + '">' + esc(cfg.exam.label) + ' &rsaquo;</a>' : '') + '</div>';
     this.ov.querySelector('[data-o="more"]').onclick = function () { self.ov.classList.remove('show'); self.goNext(); window.scrollTo(0, 0); };
     this.ov.querySelector('[data-o="review"]').onclick = function () { self.ov.classList.remove('show'); window.scrollTo(0, 0); };
+    this.ov.querySelector('[data-o="close"]').onclick = function () { self.ov.classList.remove('show'); window.scrollTo(0, 0); };
     this.ov.onclick = function (e) { if (e.target === self.ov) self.ov.classList.remove('show'); };
+    if (!this.escBound) { this.escBound = true;
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && self.ov.classList.contains('show')) self.ov.classList.remove('show'); }); }
     sfx(pct === 100 ? 'fanfare' : 'bowlLow');
     this.ov.classList.add('show');
     var b = this.ov.querySelector('[data-o="more"]'); if (b) b.focus({ preventScroll: true });

@@ -65,11 +65,12 @@ var SKILLS = {
        pupil finds the tests in the same place on either menu. The Full tests pill became the top
        section. The rings carry a drawn sign, not numbers (the owner: "the numbers look odd"):
        a full disc for the whole paper, its left and right halves for the two halves. */
-    {group:"The whole paper · 75 minutes", tests:true},
-    {name:"Full tests", pie:"full", url:"skills/full-test/full-test.html?from=english"},
-    {group:"Half a paper", rule:true, tests:true},
-    {name:"Full Use of English", pie:"l", url:"skills/full-test/full-test.html?paper=english&from=english"},
-    {name:"Full Reading", pie:"r", url:"skills/full-test/full-test.html?paper=reading&from=english"},
+    /* ONE SECTION, EACH MENU ITS OWN HALF (30 Nov 2026, the owner: "this is also confusing… a tile
+       that says Full reading" on the Use of English menu): Timed tests holds the whole paper and this
+       menu's half only, each ring saying what it holds; the other half lives on its own menu. */
+    {group:"Timed tests", tests:true},
+    {name:"Whole paper", pie:"full", hint:"All 7 Parts · 75 min", url:"skills/full-test/full-test.html?from=english"},
+    {name:"Use of English", pie:"l", hint:"Parts 1–4 · 30 min", url:"skills/full-test/full-test.html?paper=english&from=english"},
     {group:"The four Parts", rule:true},
     {name:"Multiple choice", part:1, url:"skills/use-of-english/multiple-choice/multiple-choice-texts.html"},
     {name:"Open cloze", part:2, url:"skills/use-of-english/gap-fill/gap-fill.html"},
@@ -83,11 +84,9 @@ var SKILLS = {
        pupil finds the tests in the same place on either menu. The Full tests pill became the top
        section. The rings carry a drawn sign, not numbers (the owner: "the numbers look odd"):
        a full disc for the whole paper, its left and right halves for the two halves. */
-    {group:"The whole paper · 75 minutes", tests:true},
-    {name:"Full tests", pie:"full", url:"skills/full-test/full-test.html?from=reading"},
-    {group:"Half a paper", rule:true, tests:true},
-    {name:"Full Use of English", pie:"l", url:"skills/full-test/full-test.html?paper=english&from=reading"},
-    {name:"Full Reading", pie:"r", url:"skills/full-test/full-test.html?paper=reading&from=reading"},
+    {group:"Timed tests", tests:true},   /* 30 Nov 2026: see the Use of English menu */
+    {name:"Whole paper", pie:"full", hint:"All 7 Parts · 75 min", url:"skills/full-test/full-test.html?from=reading"},
+    {name:"Reading", pie:"r", hint:"Parts 5–7 · 45 min", url:"skills/full-test/full-test.html?paper=reading&from=reading"},
     {group:"The three Parts", rule:true},
     {name:"Multiple choice", part:5, url:"skills/reading/multiple-choice-menu/reading-part5.html"},
     {name:"Gapped text", part:6, url:"skills/reading/gapped-texts-menu/reading-part6.html"},

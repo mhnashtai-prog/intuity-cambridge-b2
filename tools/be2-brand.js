@@ -42,6 +42,45 @@
   (document.head || document.documentElement).appendChild(st); } catch (e) {} })();
 /* OUTSIDE PHOTOS (29 Nov 2026): a blocked photo becomes a card that describes it (tools/photo-fallback.js) */
 (function () { try { var sc = document.createElement('script'); sc.src = '/tools/photo-fallback.js?v=2'; (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
+/* THE PENDULUM SAYS WHAT IT IS (30 Nov 2026, the owner in class: "many kids fail to click on the pendulum…
+   should the word Start plus a click sign go inside the ring?"). On every pendulum that is a button:
+   - "Start" in small capitals inside the ring, under its sign, as Daily 5's dial already says it;
+   - the sign in the light caramel, not a dark one lost on the dark core;
+   - the line under it ("Tap to play Storyboard", "Pick a set above…") answers a tap too, because that
+     is where pupils tapped; it forwards to the pendulum, which does what it always did;
+   - the swing holds still under a finger. */
+(function () { try {
+  var st = document.createElement('style');
+  st.textContent =
+    '.pend-hang[role=button]{cursor:pointer}' +
+    '.pend-hang[role=button]:active,.pend-hang[role=button]:hover{animation-play-state:paused}' +
+    '.pend-hang[role=button] .pend-dial>span:not(.pend-cue){color:#E9C98F!important}' +
+    '.pend-hang[role=button] .pend-cue{position:absolute;left:0;right:0;bottom:24%;z-index:3;text-align:center;pointer-events:none;' +
+      'font:600 9px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#E9C98F;opacity:.85}' +
+    '.pend-hang[role=button] .pend-dial>span:not(.pend-cue){transform:translateY(-4px)}' +
+    '.pend-tap{cursor:pointer}';
+  (document.head || document.documentElement).appendChild(st);
+  function arm() {
+    var ps = document.querySelectorAll('.pend-hang[role=button]');
+    for (var i = 0; i < ps.length; i++) (function (p) {
+      var d = p.querySelector('.pend-dial');
+      if (d && !d.querySelector('.pend-cue') && !/start/i.test(d.textContent || '') && (p.offsetWidth || 96) >= 80) {
+        var c = document.createElement('span'); c.className = 'pend-cue'; c.setAttribute('aria-hidden', 'true'); c.textContent = 'Start'; d.appendChild(c); }
+      var s = p.nextElementSibling, n = 0;
+      while (s && n < 2) {
+        if (!s.hasAttribute('data-pend-tap') && !s.matches('a,button,input,select,textarea,[role=button]') &&
+            !s.querySelector('a,button,input,select,textarea,[role=button],[role=tab]')) {
+          s.setAttribute('data-pend-tap', '1'); s.classList.add('pend-tap');
+          s.addEventListener('click', function () { p.click(); });
+        }
+        s = s.nextElementSibling; n++;
+      }
+    })(ps[i]);
+  }
+  var t = null, kick = function () { clearTimeout(t); t = setTimeout(arm, 120); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
+  try { new MutationObserver(kick).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+} catch (e) {} })();
 /* ON THE HOME SCREEN (29 Nov 2026): every page names the app's manifest and icon, so "Add to Home
    Screen" from any page gives the INTUITY ring, not a screenshot of the page. The home page also has
    them in its own <head>; nothing is added twice. */

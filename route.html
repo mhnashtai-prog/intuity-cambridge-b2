@@ -53,6 +53,9 @@ h1{font:800 1.5rem/1.15 Geist,system-ui,sans-serif;letter-spacing:-.02em;margin:
 .st .ch{grid-column:2}
 .ch button[data-v="c"][aria-pressed="true"]{background:#9A6B4B}
 .none{color:var(--quiet);padding:1rem 0}
+.vis{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 .6rem}
+.vis button{border:0;background:none;border-radius:999px;padding:8px 12px;font:600 .8rem/1 Geist,system-ui,sans-serif;color:#4A4541;cursor:pointer}
+.vis button.on{background:rgba(118,118,128,.12);color:#14110E}
 </style>
 <script src="/tools/be2-brand.js?v=20261130b"></script>
 </head>
@@ -78,9 +81,15 @@ h1{font:800 1.5rem/1.15 Geist,system-ui,sans-serif;letter-spacing:-.02em;margin:
 <script>
 (function () {
   var all = []; try { all = JSON.parse(localStorage.getItem('intuity.route.v1')) || []; } catch (e) {}
-  /* the latest visit: back from the last stop until a gap of more than an hour */
-  var i = all.length - 1; while (i > 0 && all[i][0] - all[i - 1][0] < 3600e3) i--;
-  var R = all.slice(Math.max(0, i)), M = {};
+  /* the visits: a gap of more than an hour starts a new one. Shown: the longest visit of the last
+     two days (30 Nov 2026: pupils sent home to send their class route open the app first, and that
+     short visit must not hide the lesson's); the others are one tap away above the list. */
+  var V = [], cur = [];
+  all.forEach(function (r, j) { if (j && r[0] - all[j - 1][0] >= 3600e3) { V.push(cur); cur = []; } cur.push(r); });
+  if (cur.length) V.push(cur);
+  V = V.filter(function (v) { return Date.now() - v[0][0] < 3 * 864e5; });
+  var pick = 0; V.forEach(function (v, j) { if (v.length >= V[pick].length) pick = j; });
+  var R = V[pick] || [], M = {};
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function secs(j) { return j < R.length - 1 ? Math.round((R[j + 1][0] - R[j][0]) / 1000) : null; }
   function long(s) { return s == null ? 'last page' : s < 60 ? 'under a minute' : Math.round(s / 60) + ' min'; }
@@ -89,12 +98,18 @@ h1{font:800 1.5rem/1.15 Geist,system-ui,sans-serif;letter-spacing:-.02em;margin:
     list.innerHTML = '<p class="none">No route on this phone yet. Open a few pages of the app, then come back here.</p>';
     document.getElementById('bar').style.display = 'none'; return;
   }
-  var d = new Date(R[0][0]), today = new Date().toDateString() === d.toDateString();
-  document.getElementById('when').textContent = (today ? 'Today' : d.toLocaleDateString()) + ' · ' + R.length + ' page' + (R.length > 1 ? 's' : '');
-  list.innerHTML = R.map(function (r, j) {
+  function label(v) { var d = new Date(v[0][0]), t = d.toTimeString().slice(0, 5),
+    day = new Date().toDateString() === d.toDateString() ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' });
+    return day + ' ' + t; }
+  function paintList() {
+  document.getElementById('when').textContent = label(R) + ' · ' + R.length + ' page' + (R.length > 1 ? 's' : '');
+  var rows = V.length > 1 ? '<div class="vis" role="tablist">' + V.map(function (v, j) {
+      return '<button type="button" data-v="' + j + '"' + (v === R ? ' class="on" aria-selected="true"' : '') + '>' + label(v) + '</button>'; }).join('') + '</div>' : '';
+  list.innerHTML = rows + R.map(function (r, j) {
     return '<div class="st"><span class="n">' + (j + 1) + '</span><div><b>' + esc(r[2] || r[1]) + '</b><div class="t">' + long(secs(j)) + '</div>' +
       '<div class="ch" data-j="' + j + '"><button type="button" data-v="u" aria-pressed="false">Useful</button><button type="button" data-v="c" aria-pressed="false">Confusing</button></div></div></div>';
   }).join('');
+  list.querySelectorAll('.vis button').forEach(function (b) { b.onclick = function () { R = V[+b.dataset.v]; M = {}; paintList(); }; });
   list.querySelectorAll('.ch button').forEach(function (b) {
     b.onclick = function () {
       var box = b.parentNode, j = box.dataset.j, on = M[j] !== b.dataset.v;
@@ -102,6 +117,8 @@ h1{font:800 1.5rem/1.15 Geist,system-ui,sans-serif;letter-spacing:-.02em;margin:
       if (on) { M[j] = b.dataset.v; b.setAttribute('aria-pressed', 'true'); } else delete M[j];
     };
   });
+  }
+  paintList();
   var busy = false;
   document.getElementById('send').onclick = function () {
     if (busy) return; busy = true; this.textContent = 'Sending…';

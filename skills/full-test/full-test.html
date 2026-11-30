@@ -372,6 +372,11 @@ const answered=p=>p.qs.filter(q=>S.a[q.num]!=null&&S.a[q.num]!=='').length;
 const testUrl=id=>{ const q=new URLSearchParams(location.search); q.set('test',id); return '?'+q.toString(); };
 function bestOf(id){
   const h=store.get(HIST,[]).filter(x=>x.test===id); if(!h.length) return null;
+  /* a half paper's best is its percentage (30 Nov 2026: it once halved the Use of English scale score,
+     "Test 1 84"); the whole paper keeps the average of its two scale scores */
+  if(MODE){ const mx=(typeof PARTS!=='undefined'&&PARTS.length)?PARTS.reduce((s,p)=>s+p.qs.length*p.info.per,0):0;
+    const v=Math.max(...h.map(x=>x.p!=null?x.p:(mx?Math.round(((x.rr||0)+(x.ur||0))/mx*100):0)));
+    return v+'%'; }
   return Math.max(...h.map(x=>Math.round(((x.r||0)+(x.u||0))/2)));
 }
 function testTabs(){
@@ -607,6 +612,12 @@ const grade=s=>M.scale.grades.find(g=>s!=null&&s>=g[0])||M.scale.grades[M.scale.
 function tally(){
   const parts=PARTS.map(p=>({n:p.n,got:p.qs.reduce((s,q)=>s+markQ(p,q),0),max:p.qs.length*p.info.per,skill:p.info.skill}));
   const rr=parts.filter(x=>x.skill==='r').reduce((s,x)=>s+x.got,0), ur=parts.filter(x=>x.skill==='u').reduce((s,x)=>s+x.got,0);
+  /* HALF PAPERS SCORE OUT OF 100% (30 Nov 2026, the owner, after two pupils' 167 and 173 puzzled the class:
+     "for full tests, use Cambridge marking; for individual activities, the international marking out of 100%").
+     A half paper counts every Part it set, Part 1 too, as a percentage; the Cambridge Scale score, where Part 1
+     belongs to Reading, stays with the whole paper. */
+  const got=parts.reduce((s,x)=>s+x.got,0), max=parts.reduce((s,x)=>s+x.max,0), pct=max?Math.round(got/max*100):0;
+  if(MODE) return {parts,rr,ur,r:null,u:null,got,max,pct};
   if(MODE==='english') return {parts,rr,ur,r:null,u:scale(ur,M.scale.useOfEnglish)};
   if(MODE==='reading'){ const mx=parts.reduce((s,x)=>s+x.max,0); return {parts,rr,ur,r:scale(Math.round(rr*42/mx),M.scale.reading),u:null}; }
   return {parts,rr,ur,r:scale(rr,M.scale.reading),u:scale(ur,M.scale.useOfEnglish)};
@@ -615,12 +626,13 @@ function submit(timeUp){
   stop(); S.done=true; S.end=Math.min(Date.now(),S.start+MIN()*60000); S.timeUp=!!timeUp; store.set(KEY,S);
   const t=tally();
   const hist=store.get(HIST,[]); const prev=hist.filter(h=>h.test===TEST_ID);
-  const pb=prev.length?Math.max(...prev.map(h=>(h.r||0)+(h.u||0))):null;
+  const hp=h=>h.p!=null?h.p:(t.max?Math.round(((h.rr||0)+(h.ur||0))/t.max*100):0);   /* older half-paper entries: their marks as a percentage */
+  const pb=prev.length?(MODE?Math.max(...prev.map(hp)):Math.max(...prev.map(h=>(h.r||0)+(h.u||0)))):null;
   /* a paper handed in blank (or left until the clock ran out untouched) is not
      an attempt: it would only add a false "below B1" to the history */
   if(Object.values(S.a).some(v=>v!=null&&v!=='')){
-    hist.push({test:TEST_ID,date:new Date().toISOString().slice(0,10),rr:t.rr,ur:t.ur,r:t.r||0,u:t.u||0,mins:Math.round((S.end-S.start)/60000)});
-    store.set(HIST,hist); } S.pb=pb!=null&&(t.r||0)+(t.u||0)>pb; store.set(KEY,S);
+    hist.push({test:TEST_ID,date:new Date().toISOString().slice(0,10),rr:t.rr,ur:t.ur,r:t.r||0,u:t.u||0,p:MODE?t.pct:undefined,mins:Math.round((S.end-S.start)/60000)});
+    store.set(HIST,hist); } S.pb=pb!=null&&(MODE?t.pct>pb:(t.r||0)+(t.u||0)>pb); store.set(KEY,S);
   /* the paper feeds practice: Part 4 items share ids with Master Part 4, so a
      miss here is "to fix" there tomorrow; every answer is logged for the report */
   try{ PARTS.forEach(p=>p.qs.forEach(q=>{ const ok=markQ(p,q)===p.info.per;
@@ -651,6 +663,34 @@ function nextRow(n){
     ['Game','/skills/challenge/challenge.html?board=1&section=vocabulary&topic='+UOE_NEXT[n][2]]]:[['Practise',PART_INFO[n].practice]];
   return `<nav class="nx" aria-label="Practise Part ${n}">${L.map(([t,u],i)=>`<a class="${i?'':'on'}" href="${u}">${t}</a>`).join('')}</nav>`;
 }
+/* A half paper's results: one disc out of 100%, every Part it set counted (Part 1 too), the app's own word
+   (as tools/uoe-result.js: Perfect, Strong, Getting there, Keep going), the Parts, what to win back, history
+   in percentages. The Cambridge Scale is the whole paper's: one line says so and links to it. */
+function halfResults(t,weak,hist,animate){
+  const word=t.pct===100?'Perfect':t.pct>=75?'Strong':t.pct>=50?'Getting there':'Keep going';
+  const range=MODE==='english'?'Parts 1\u20134':'Parts 5\u20137', name=MODE==='english'?'Use of English':'Reading';
+  const hp=h=>h.p!=null?h.p:(t.max?Math.round(((h.rr||0)+(h.ur||0))/t.max*100):0);
+  $('main').innerHTML=`<div class="paper wide">
+    <p class="kick">${esc(T.title)} · Results<span class="r">${S.timeUp?'Time ran out':((m=>m+(m===1?' minute':' minutes'))(Math.max(1,Math.round(((S.end||Date.now())-S.start)/60000))))}</span></p>
+    ${S.pb?'<span class="pb">New personal best</span>':''}
+    <div class="duo"><div class="score" id="sP"><div class="disc" id="dP"><span id="nP">0%</span></div><div class="lab">${name} · ${range}</div><div class="grade">${word}</div><div class="raw">${t.got} / ${t.max} marks</div></div></div>
+    <p class="estimate">Every Part counts here, Part 1 too. The Cambridge Scale score comes with the whole paper, where Cambridge counts Part 1 towards Reading: <a href="${(()=>{ const q=new URLSearchParams(location.search); q.delete('paper'); q.set('test',TEST_ID); return '?'+q.toString(); })()}">Full test</a>.</p>
+    <div class="parts">${t.parts.map(x=>`<div class="prow${x.n===weak.n&&weak.lost>0?' weak':''}"><span class="nm">Part ${x.n}<small>${esc(PART_INFO[x.n].name)}</small></span><span class="tr"><i data-w="${x.max?x.got/x.max*100:0}"></i></span><span class="sc">${x.got}/${x.max}</span></div>`).join('')}</div>
+    ${weak.lost>0?`<p class="lesson">Most marks to win back: <b>Part ${weak.n} · ${esc(PART_INFO[weak.n].name)}</b>, ${weak.lost} ${weak.lost===1?'mark':'marks'}.${weak.n===4?' The transformations still to learn wait in Drill, under <b>to fix</b>.':''}</p>${nextRow(weak.n)}`:'<p class="lesson"><b>Full marks.</b> Every part, every question.</p>'}
+    ${hist.length>1?`<div class="hist">${hist.slice(-8).map(h=>`<span>${h.date} · ${name} ${hp(h)}%${h.mins!=null?' · '+(h.mins||'<1')+' min':''}</span>`).join('')}</div>`:''}
+    <div class="go-row"><button class="pill dark" type="button" id="rev">Review my answers</button><button class="pill" type="button" id="again">Take it again</button>${(n=>n?`<a class="pill" href="${testUrl(n.id)}">Try ${esc(n.title)} &rsaquo;</a>`:'')(M.tests[M.tests.indexOf(T)+1])}<a class="pill" href="/index.html?openModal=${FROM}">Back to ${FROM==='reading'?'Reading':'Use of English'}</a></div>
+  </div>`;
+  $('rev').onclick=()=>{ reviewing=true; $('bar').classList.remove('hidden'); $('finish').textContent='Scores'; show(ONLY[0]); };
+  $('again').onclick=()=>{ S=fresh(); store.set(KEY,null); openPaper(); };
+  const fill=()=>document.querySelectorAll('.prow .tr i').forEach(i=>i.style.width=i.dataset.w+'%');
+  const el=$('nP'), disc=$('dP'), box=$('sP'), end=t.pct;
+  if(!animate||reduce){ el.textContent=end+'%'; disc.style.setProperty('--p',end); box.classList.add('shown'); fill(); return; }
+  setTimeout(()=>{ const t0=performance.now(), dur=1300;
+    const f=now=>{ const k=Math.min(1,(now-t0)/dur), v=Math.round(end*(1-Math.pow(1-k,3)));
+      el.textContent=v+'%'; disc.style.setProperty('--p',v); if(k<1) requestAnimationFrame(f); else { box.classList.add('shown'); setTimeout(fill,100); } };
+    requestAnimationFrame(f); },250);
+  if(animate&&window.SFX&&SFX.fanfare&&t.pct>=50) setTimeout(()=>{ try{SFX.fanfare();}catch(e){} },1800);
+}
 function results(animate){
   stop(); reviewing=false; view='paper'; $('bar').classList.add('hidden'); $('sw').hidden=true; syncHeader();
   const t=tally(); $('clock').textContent='Done'; $('clock').classList.remove('low');
@@ -661,6 +701,7 @@ function results(animate){
   const weak=t.parts.map(x=>({...x,lost:x.max-x.got})).sort((a,b)=>b.lost-a.lost||b.max-a.max)[0];
   const hist=store.get(HIST,[]).filter(h=>h.test===TEST_ID);
   const label=s=>s==null?'<122':s;
+  if(MODE) return halfResults(t,weak,hist,animate);
   $('main').innerHTML=`<div class="paper wide">
     <p class="kick">${esc(T.title)} · Results<span class="r">${S.timeUp?'Time ran out':((m=>m+(m===1?' minute':' minutes'))(Math.max(1,Math.round(((S.end||Date.now())-S.start)/60000))))}</span></p>
     ${S.pb?'<span class="pb">New personal best</span>':''}

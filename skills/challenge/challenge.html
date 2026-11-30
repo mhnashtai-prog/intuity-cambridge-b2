@@ -543,6 +543,7 @@ async function choose(id){
   }catch(e){ $('pick').textContent='That topic didn’t load — pick it again'; return; }
   $('gate').hidden=true; $('trackCard').hidden=false; drawTopics(); drawModes();
   reset(); drawBoard(); scrollTo(0,0);
+  restoreRun();
 }
 
 /* ══ THE DRAW — fourteen cells, a surprise each ══
@@ -757,7 +758,7 @@ function drawBoard(){
    answered — there's no separate finish tile to tap. */
 let doneSet=new Set(), triesAt={}, revealed=false;
 let aimShown=false;
-function reset(){ aimShown=false; stop(); doneSet=new Set(); triesAt={}; revealed=false; lives=3; score=0; playing=false; log=[]; cur=null;
+function reset(){ aimShown=false; stop(); if(typeof seeResultBtn==='function') seeResultBtn(false); doneSet=new Set(); triesAt={}; revealed=false; lives=3; score=0; playing=false; log=[]; cur=null;
   practice=false; practiceAt=0; practiceRight=0; ringRun={came:0,fixed:0,half:0};
   const waiting=dueCount();
   $('clock').textContent='0:00'; $('answered').textContent='0 / '+N; $('hint').hidden=false;
@@ -781,6 +782,49 @@ function remember(r,ok){
   try{ if(window.INTUITY) INTUITY.log(topic.id, r.id, ok, {game:(BOARD?'board':'challenge')+'-'+mode}); }catch(e){}
 }
 function stop(){ clearInterval(tick); tick=null; }
+/* A RUN SURVIVES LEAVING THE PAGE (30 Nov 2026, the owner, after two pupils lost a Challenge by
+   leaving the page by accident: "the data has to be kept at least till it is submitted").
+   Every change to a run is saved on the phone (the fourteen rounds by id, the answers, tries,
+   lives, score and the clock); opening the same topic and mode again brings it back where it was.
+   It is cleared when the run ends (its result shown) or the pupil starts again. */
+/* and a finished run stays too (30 Nov 2026: a pupil closed his result and could not see it again):
+   the board keeps its ticks and a "See your result" button until he starts again */
+let lastWon=null, lastSecs=null;
+function seeResultBtn(on){
+  let b=$('seeRes');
+  if(on&&!b){ b=document.createElement('button'); b.id='seeRes'; b.type='button'; b.className=$('again').className; b.textContent='See your result';
+    b.style.marginRight='8px'; $('again').parentNode.insertBefore(b,$('again')); b.onclick=()=>finish(lastWon!==false,true); }
+  if(b) b.hidden=!on;
+}
+const RUNKEY=()=>'intuity.board.run.'+(topic&&topic.id)+'.'+mode+(BOARD?'.board':'');
+function saveRun(fin){
+  if(!(playing||fin)||!topic||!plan.length||!plan.every(r=>r&&r.id)) return;
+  try{ localStorage.setItem(RUNKEY(),JSON.stringify({v:1,setk:SETK,plan:plan.map(r=>r.id),
+    log:log.map(x=>({i:x.i,ok:x.ok,given:x.given})),done:[...doneSet],triesAt,lives,score,practice,practiceAt,practiceRight,ringRun,
+    secs:fin&&lastSecs!=null?lastSecs:Math.floor((performance.now()-t0)/1000),finished:!!fin,won:lastWon,at:Date.now()})); }catch(e){}
+}
+function dropRun(){ try{ localStorage.removeItem(RUNKEY()); }catch(e){} }
+function restoreRun(){
+  let d=null; try{ d=JSON.parse(localStorage.getItem(RUNKEY())||'null'); }catch(e){}
+  if(!d||d.v!==1||!Array.isArray(d.plan)||Date.now()-(d.at||0)>14*864e5) return false;
+  if(BOARD&&mode!=='exam'&&d.setk!==SETK&&SETS.length&&d.setk>=0&&d.setk<=SETS.length){ SETK=d.setk; usePool(); drawSets(); }
+  const all=new Map(); [].concat(FULL||[],pool||[]).forEach(r=>{ if(r&&r.id&&!all.has(r.id)) all.set(r.id,r); });
+  const rounds=d.plan.map(id=>all.get(id));
+  if(rounds.length!==N||rounds.some(r=>!r||!G[r.game])){ dropRun(); return false; }
+  reset(); plan=rounds; playing=true;
+  log=(d.log||[]).filter(x=>x.i>=0&&x.i<N).map(x=>({i:x.i,r:plan[x.i],g:G[plan[x.i].game],ok:x.ok,given:x.given}));
+  doneSet=new Set(d.done||[]); triesAt=d.triesAt||{}; lives=d.lives==null?3:d.lives; score=d.score||0;
+  practice=!!d.practice; practiceAt=d.practiceAt||0; practiceRight=d.practiceRight||0; ringRun=d.ringRun||ringRun;
+  t0=performance.now()-(d.secs||0)*1000; $('clock').textContent=Math.floor((d.secs||0)/60)+':'+String((d.secs||0)%60).padStart(2,'0');
+  tick=setInterval(()=>{ const s=Math.floor((performance.now()-t0)/1000); $('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); },500);
+  paint(); $('hint').hidden=false; $('hint').textContent='Welcome back: your run is where you left it · '+doneSet.size+' of '+N+' done';
+  if(d.finished){ stop(); playing=false; lastWon=d.won; lastSecs=d.secs||0; revealed=true; paint();
+    $('hint').textContent='Your last result is kept until you start again'; $('again').hidden=false; seeResultBtn(true); return true; }
+  if(allDone()) setTimeout(()=>finish(true),400);
+  return true;
+}
+addEventListener('pagehide',()=>saveRun());
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveRun(); });
 function allDone(){ return doneSet.size>=N; }
 function paint(){
   document.querySelectorAll('.cell,.num').forEach(t=>{
@@ -804,6 +848,7 @@ function paint(){
   $('score').textContent=score; $('answered').textContent=doneSet.size+' / '+N; if(doneSet.size) $('mDone').style.visibility='';
   if(practice) $('lives').innerHTML='<span class="practice">Practice</span>'; else
   $('lives').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 24 24" class="${i<lives?'':'gone'}"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>`).join('');
+  if(playing) saveRun();
   if(playing) $('hint').textContent=(allDone()?'All done':(doneSet.size?'Pick any tile, in any order · tap a finished one to look again':'Pick any tile, in any order'))+sharedNote();
 }
 function begin(){ reset(); plan=draw(); playing=true;
@@ -994,6 +1039,12 @@ function showNext(fn,label,ms){
 }
 
 /* ══ 3 · THE RESULT ══ */
+/* a solution that is a list (Sort it, Put it in order) reads one item a line, not "world., It is…"
+   (30 Nov 2026, a pupil's results card) */
+function solHTML(x){ let s=''; try{ s=x.g.solution(x.r); }catch(e){}
+  if(Array.isArray(s)) return s.map(esc).join('<br>');
+  s=String(s==null?'':s);
+  return esc(s).replace(/([.!?])\s*,\s+(?=[A-Z])/g,'$1<br>').replace(/\s+·\s+(?=[A-Z][a-z]+:)/g,'<br><br>'); }
 function ladder(){
   if(!TYPED[cur.r.game]||tries<3) return '';
   let sol=''; try{ sol=String(cur.g.solution(cur.r)||''); }catch(e){}
@@ -1087,8 +1138,9 @@ function markSet(v){
   try{ localStorage.setItem(SKEY(),JSON.stringify(d)); }catch(e){}
   drawSets();
 }
-function finish(won){
-  playing=false; stop(); cur=null; revealed=true; paint(); $('hint').hidden=true; $('again').hidden=false;
+function finish(won,again){
+  if(!again){ lastWon=won; lastSecs=Math.floor((performance.now()-t0)/1000); }
+  playing=false; stop(); saveRun(true); seeResultBtn(true); cur=null; revealed=true; paint(); $('hint').hidden=true; $('again').hidden=false;
   const t=$('clock').textContent;
   if(mode==='exam'){
     const right=log.filter(x=>x.ok).length, pct=Math.round(right/N*100);
@@ -1101,12 +1153,12 @@ function finish(won){
       <div class="big">${pct}%</div><div class="grade">${grade} · ${right} of ${N} right · ${t}</div>
       ${!ownUltimate?'<p class="ring-line">These questions are also on the Board, so part of this score may be memory. The real test is a question you have not seen.</p>':''}
       <ul class="review">${log.slice().sort((a,b)=>a.i-b.i).map(x=>`<li><div class="rh"><span>Cell ${String(x.i+1).padStart(2,'0')} · ${esc(x.g.title)}${x.r.tag&&x.r.tag!==x.g.title?' · '+esc(x.r.tag):''}</span><span class="${x.ok?'ok':'no'}">${x.ok?'Right':CALM?'To learn':'Wrong'}</span></div>
-        ${x.ok?'':`Your answer: ${esc(x.given)}<br>`}<b>${esc(x.g.solution(x.r))}</b>${x.r.note?' — '+esc(x.r.note):''}</li>`).join('')}</ul>
+        ${x.ok?'':`Your answer: ${esc(x.given)}<br>`}<b>${solHTML(x)}</b>${x.r.note?' — '+esc(x.r.note):''}</li>`).join('')}</ul>
       ${ringLine()}<div class="cta"><button class="btn fill" type="button" id="rAgain">Try again</button></div>`);
   }else{
     const clean=won&&log.length===N&&log.every(x=>x.ok)&&!Object.values(triesAt).some(v=>v>0);
     if(won) markSet(clean?'cup':'done');
-    owed=null; sfx(clean?'fanfare':won?'bowlLow':'');
+    owed=null; if(!again) sfx(clean?'fanfare':won?'bowlLow':'');
     const CUP=`<svg class="cup" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="43" fill="var(--ring-core)"/><circle class="rim" cx="46" cy="46" r="40"/>
       <path d="M31 27h30v9c0 9-6.5 16-15 16s-15-7-15-16z M31 31h-7c0 8 4 12 9 12 M61 31h7c0 8-4 12-9 12 M46 52v9 M36 66h20" fill="none" stroke="#E9C98F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     const said=practice?`All ${N} tiles in <b>${t}</b>: <b>${practiceAt+1}</b> played for points, ${N-practiceAt-1} as practice${practiceRight?` — and <b>${practiceRight}</b> of those right`:''}.`
@@ -1115,9 +1167,9 @@ function finish(won){
       <div class="big">${score}</div><p class="cg-prompt">${said}</p>${ringLine()}
       <div class="cta"><button class="btn fill" type="button" id="rAgain">Try again</button></div>`);
   }
-  $('rAgain').onclick=()=>{ closeCard(); reset(); paint(); };
+  $('rAgain').onclick=()=>{ dropRun(); seeResultBtn(false); closeCard(); reset(); paint(); };
 }
-$('again').onclick=()=>{ reset(); paint(); };
+$('again').onclick=()=>{ dropRun(); seeResultBtn(false); reset(); paint(); };
 $('scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') closeCard(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('scrim').hidden) closeCard(); });
 

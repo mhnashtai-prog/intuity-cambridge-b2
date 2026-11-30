@@ -201,6 +201,8 @@ Promise.all(wanted.map(function (n) {
   /* a text that is due comes first */
   var due = BANKS.findIndex(function (b, i) { return b && isDue(i); });
   if (due > -1) first = due;
+  /* a text left half-done comes back first */
+  try { var last = +localStorage.getItem(DRAFTPRE + 'last'); if (localStorage.getItem(DRAFTPRE + 'last') != null && BANKS[last] && draftLoad(last)) first = last; } catch (e) {}
   paintTexts();
   openText(first);
 }).catch(function (err) {
@@ -344,9 +346,24 @@ function paintTexts() {
   syncHeader();
 }
 
+/* A TEXT IN PROGRESS IS KEPT (30 Nov 2026, the owner, after pupils lost work by leaving a page: "the data
+   has to be kept at least till it is submitted"). Answers not yet handed in are saved on the phone, per
+   text; opening the Part again goes back to that text with them in place. Submit clears the draft. */
+var DRAFTPRE = 'intuity.reading.draft.p' + (CFG.part || 0) + '.';
+function draftSave() {
+  if (DRILL || marked || retrying || !Object.keys(answers).length) return;
+  try { localStorage.setItem(DRAFTPRE + bi, JSON.stringify({ a: answers, s: shown, at: Date.now() })); localStorage.setItem(DRAFTPRE + 'last', String(bi)); } catch (e) {}
+}
+function draftLoad(i) {
+  try { var d = JSON.parse(localStorage.getItem(DRAFTPRE + i) || 'null');
+    if (d && d.a && Date.now() - (d.at || 0) < 14 * 864e5) return d; } catch (e) {}
+  return null;
+}
+function draftDrop(i) { try { localStorage.removeItem(DRAFTPRE + i); if (localStorage.getItem(DRAFTPRE + 'last') === String(i)) localStorage.removeItem(DRAFTPRE + 'last'); } catch (e) {} }
 function openText(i) {
   if (!BANKS[i]) return;
   bi = i; qi = 0; answers = {}; shown = {}; marked = false; retrying = false;
+  if (!DRILL) { var dr = draftLoad(i); if (dr) { answers = dr.a || {}; shown = dr.s || {}; } }
   paintTexts(); render();
 }
 
@@ -606,6 +623,7 @@ document.addEventListener('click', function (e) {
 
 function render() {
   var t = T(), done = Object.keys(answers).length;
+  draftSave();
 
   if (MATCH) {
     var head = rubricHTML();
@@ -849,7 +867,7 @@ function submit() {
   var n = count();
   var idx = []; for (var z = 0; z < n; z++) idx.push(z);
   if (marked || !idx.every(function (i) { return answers[i] !== undefined; })) return;
-  marked = true;
+  marked = true; draftDrop(bi);
   var second = retrying; retrying = false; SECOND = second;
   if (!second && !DRILL && CFG.path) seenMark(CFG.path(bi + 1), '');
   var got = idx.filter(isRight).length;

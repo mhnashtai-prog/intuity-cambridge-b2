@@ -74,7 +74,12 @@ var answers = {}; /* question index -> option index */
    words that match the statement in Part 7 (data: evidence). A shown question scores
    no mark, so the score stays honest. After marking, every miss shows its link too. */
 var shown = {};
-function isRight(i) { return answers[i] === rightFor(i) && !shown[i]; }
+/* CHECK, NOT SHOW (30 Nov 2026, a class of 17: pupils tapped "Show answer" on every question to check
+   their own, and a whole text came back 0 / 12, right answers included). The button is Check now:
+   a right answer stays the pupil's and keeps its mark (checked[i]); a not-yet one shows the answer and
+   its evidence, scores no mark, and keeps what he chose (tried[i]) for the results. */
+var checked = {}, tried = {};
+function isRight(i) { return answers[i] === rightFor(i) && (!shown[i] || !!checked[i]); }
 /* 25 Nov 2026 (the owner): after marking, EVERY answer shows its link to the text, right ones
    too: a lucky guess and a found answer look alike until the pupil sees the evidence */
 function lit(i) { return !!shown[i] || marked; }
@@ -143,8 +148,10 @@ function fill(html, phrases, cls) {
 function showAnswer(i) {
   if (marked || shown[i]) return;
   var k = rightFor(i);
+  if (answers[i] === k) { checked[i] = true; shown[i] = true; sfx('tick'); closeSheet(); render(); return; }
+  if (answers[i] !== undefined) tried[i] = answers[i];
   if (GAPPED) for (var g in answers) if (answers[g] === k) delete answers[g];
-  answers[i] = k; shown[i] = true; sfx('tick'); closeSheet(); render();
+  answers[i] = k; shown[i] = true; closeSheet(); render();
   setTimeout(function () { var e = document.querySelector('[data-lit="' + i + '"] .rd-evi, [data-lit="' + i + '"].rd-evi, .rd-evi[data-for="' + i + '"]') || document.querySelector('[data-lit="' + i + '"]');
     if (e) try { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }, 60);
 }
@@ -352,7 +359,7 @@ function paintTexts() {
 var DRAFTPRE = 'intuity.reading.draft.p' + (CFG.part || 0) + '.';
 function draftSave() {
   if (DRILL || marked || retrying || !Object.keys(answers).length) return;
-  try { localStorage.setItem(DRAFTPRE + bi, JSON.stringify({ a: answers, s: shown, at: Date.now() })); localStorage.setItem(DRAFTPRE + 'last', String(bi)); } catch (e) {}
+  try { localStorage.setItem(DRAFTPRE + bi, JSON.stringify({ a: answers, s: shown, c: checked, t: tried, at: Date.now() })); localStorage.setItem(DRAFTPRE + 'last', String(bi)); } catch (e) {}
 }
 function draftLoad(i) {
   try { var d = JSON.parse(localStorage.getItem(DRAFTPRE + i) || 'null');
@@ -362,8 +369,8 @@ function draftLoad(i) {
 function draftDrop(i) { try { localStorage.removeItem(DRAFTPRE + i); if (localStorage.getItem(DRAFTPRE + 'last') === String(i)) localStorage.removeItem(DRAFTPRE + 'last'); } catch (e) {} }
 function openText(i) {
   if (!BANKS[i]) return;
-  bi = i; qi = 0; answers = {}; shown = {}; marked = false; retrying = false;
-  if (!DRILL) { var dr = draftLoad(i); if (dr) { answers = dr.a || {}; shown = dr.s || {}; } }
+  bi = i; qi = 0; answers = {}; shown = {}; checked = {}; tried = {}; marked = false; retrying = false;
+  if (!DRILL) { var dr = draftLoad(i); if (dr) { answers = dr.a || {}; shown = dr.s || {}; checked = dr.c || {}; tried = dr.t || {}; } }
   paintTexts(); render();
 }
 
@@ -440,7 +447,7 @@ function slotHTML(card, i) {
   return '<button class="rd-slot' + (has ? ' filled' : '') + (ok && !shown[i] ? ' ok' : '') + (shown[i] ? ' shown' : '') +
          (bad ? ' no' : '') + '" type="button" data-i="' + i + '"' +
          (marked || shown[i] ? ' disabled' : '') + '>' + body + '</button>' +
-         (!marked && !shown[i] && answers[i] !== undefined ? '<button class="rd-show" type="button" data-s="' + i + '">Show answer</button>' : '') +
+         (!marked && !shown[i] && answers[i] !== undefined ? '<button class="rd-show" type="button" data-s="' + i + '">Check</button>' : '') +
          (bad ? '<div class="rd-fix"><span class="let">' + LETTER[card.answer] +
                 '</span><span>' + esc(card.choices[card.answer]) + '</span></div>' : '');
 }
@@ -546,12 +553,13 @@ function statementHTML(q, i) {
     '<div class="rd-picks">' + letters().map(function (L) {
       var cls = 'rd-pick' + (a === L ? ' chosen' : '');
       if (shown[i] && a === L) cls += ' shown';
+      else if (shown[i] && tried[i] === L) cls += ' no';   /* his choice before Check: a not yet */
       else if (marked && a === L) cls += ok ? ' ok' : ' no';
       if (marked && !ok && L === rightFor(i)) cls += ' key';
       return '<button class="' + cls + '" type="button" data-i="' + i +
              '" data-l="' + L + '"' + (marked || shown[i] ? ' disabled' : '') + '>' + L + '</button>';
     }).join('') + '</div>' +
-    (!marked && !shown[i] && answers[i] !== undefined ? '<button class="rd-show" type="button" data-s="' + i + '">Show answer</button>' : '') +
+    (!marked && !shown[i] && answers[i] !== undefined ? '<button class="rd-show" type="button" data-s="' + i + '">Check</button>' : '') +
     (bad ? '<div class="rd-st-fix">The answer is ' + esc(rightFor(i)) + '</div>' : '') +
     (lit(i) ? excerpt(q, i) : '') +
   '</div>';
@@ -706,11 +714,11 @@ function q5HTML(c, i) {
     '<div class="rd-qt">' + esc(c.question) + '</div>' +
     '<div class="rd-o5s">' + c.choices.map(function (o, k) {
       var cls = 'rd-o5' + (a === k ? ' chosen' : '');
-      if (marked || shown[i]) { if (k === c.answer) cls += ' ok'; else if (a === k) cls += ' no'; }
+      if (marked || shown[i]) { if (k === c.answer) cls += ' ok'; else if (a === k || tried[i] === k) cls += ' no'; }
       return '<button class="' + cls + '" type="button" data-i="' + i + '" data-k="' + k + '"' + (marked || shown[i] ? ' disabled' : '') + '>' +
         '<span class="let">' + LETTER[k] + '</span><span>' + esc(o) + '</span></button>';
     }).join('') + '</div>' +
-    (!marked && !shown[i] && has ? '<button class="rd-show" type="button" data-s="' + i + '">Show answer</button>' : '') +
+    (!marked && !shown[i] && has ? '<button class="rd-show" type="button" data-s="' + i + '">Check</button>' : '') +
     (lit(i) && c.highlight ? '<div class="rd-link"><b>In the text</b>‘' + esc(c.highlight) + '’</div>' : '') +
   '</div>';
 }
@@ -743,7 +751,7 @@ function paintCarry() {
     var before = para.split('{' + (cur7 + 1) + '}')[0].replace(/\{\d+\}/g, '').trim();
     var tail = before.length > 90 ? '\u2026' + before.slice(-90).replace(/^\S*\s/, '') : before;
     box.innerHTML = '<div class="rd-carry-q"><b>Gap ' + (cur7 + 1) + '</b>' + (tail ? esc(tail) + ' <span class="rd-carry-gap">___</span>' : 'Which sentence fits?') + '</div>' +
-      (answers[cur7] !== undefined && !shown[cur7] ? '<button class="rd-show" type="button" data-s="' + cur7 + '">Show answer</button>' : '');
+      (answers[cur7] !== undefined && !shown[cur7] ? '<button class="rd-show" type="button" data-s="' + cur7 + '">Check</button>' : '');
   } else {
     var c = cards()[cur7]; if (!c || !sawQs) { box.hidden = true; box.innerHTML = ''; fitPins(); return; }
     box.innerHTML = '<div class="rd-carry-q"><b>Question ' + (cur7 + 1) + '</b>' + esc(c.question) + '</div>';
@@ -827,8 +835,8 @@ function openBank(i) {
   $('rdOpts').querySelectorAll('.rd-opt:not([disabled])').forEach(function (b) {
     b.onclick = function () { choose(i, +b.dataset.k); };
   });
-  var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'rd-show'; sb.textContent = 'Show answer';
-  sb.onclick = function () { showAnswer(i); }; $('rdOpts').appendChild(sb);
+  var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'rd-show'; sb.textContent = 'Check';
+  sb.onclick = function () { showAnswer(i); }; if (answers[i] !== undefined) $('rdOpts').appendChild(sb);   /* never before a first try */
   $('rdSheet').classList.add('show');
 }
 
@@ -902,7 +910,7 @@ function submit() {
       ? '<div class="ov-miss-h">Worth another look</div>' + missed.map(function (i) {
           var q = T().questions[i];
           return '<div class="ov-miss-i">' + (q.number != null ? q.number : i + 1) +
-            ' \u00b7 ' + (shown[i] ? 'shown' : '<span class="ov-was">' + esc(answers[i]) + '</span>') + ' \u2192 <b>' + esc(rightFor(i)) + '</b>' +
+            ' \u00b7 ' + (shown[i] ? (tried[i] !== undefined ? '<span class="ov-was">' + esc(tried[i]) + '</span> checked' : 'shown') : '<span class="ov-was">' + esc(answers[i]) + '</span>') + ' \u2192 <b>' + esc(rightFor(i)) + '</b>' +
             '<span class="ov-miss-w">' + esc(q.question) + '</span>' +
             /* the evidence was in all 150 questions' data and never shown (3 Nov 2026) */
             (q.why ? '<span class="ov-miss-w">Evidence: ' + esc(q.why) + '</span>' : '') + '</div>';
@@ -914,7 +922,7 @@ function submit() {
   $('ovMiss').innerHTML = missed.length
     ? '<div class="ov-miss-h">Worth another look</div>' + missed.map(function (i) {
         var o = { i:i, c: GAPPED ? {} : cards()[i] };
-        return '<div class="ov-miss-i">' + String(i + 1).padStart(2, '0') + ' \u00b7 ' + (shown[i] ? 'shown' : '<span class="ov-was">' +
+        return '<div class="ov-miss-i">' + String(i + 1).padStart(2, '0') + ' \u00b7 ' + (shown[i] ? (tried[i] !== undefined ? '<span class="ov-was">' + esc(opts(i)[tried[i]]) + '</span> checked' : 'shown') : '<span class="ov-was">' +
           esc(opts(i)[answers[i]]) + '</span>') + ' \u2192 <b>' + esc(opts(i)[rightFor(i)]) + '</b>' +
           /* Neutral label, because half of these are glosses rather than
              quotations and "the text says" would be false for those. */
@@ -996,7 +1004,7 @@ addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet();
 
 $('ovClose').onclick = function () { $('ov').classList.remove('show'); };
 $('ovAgain').onclick = function () {
-  for (var q = 0; q < count(); q++) if (!isRight(q)) { delete answers[q]; delete shown[q]; }
+  for (var q = 0; q < count(); q++) if (!isRight(q)) { delete answers[q]; delete shown[q]; delete checked[q]; delete tried[q]; }
   $('ov').classList.remove('show'); marked = false; retrying = true; qi = 0; render();
 };
 $('ovNext').onclick = function () {

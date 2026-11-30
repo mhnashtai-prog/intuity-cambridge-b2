@@ -249,7 +249,12 @@ function skPanel() {
     if (a.length >= 3 && pct < 100 && (!target || pct < target.pct)) target = { k: k, pct: pct };
   });
   if (!rows.length) return '';
-  return '<div class="sk"><div class="sk-h">Your reading skills</div>' + rows.map(function (r) {
+  /* 30 Nov 2026 (the class's first texts): with no skill at three questions yet, six empty bars reading
+     "1 of 3" were all a pupil saw; one quiet line says when the profile comes instead */
+  if (!rows.some(function (r) { return r.n >= 3; }))
+    return '<div class="sk"><div class="sk-h">Your reading skills</div><div class="sk-go">Your skill profile appears after a couple more texts: each skill needs three questions of its kind.</div></div>';
+  /* and it says the bars are every text so far, not this one (a 12 / 12 above bars at 75% puzzled a pupil) */
+  return '<div class="sk"><div class="sk-h">Your reading skills \u00b7 all your texts so far</div>' + rows.map(function (r) {
       return '<div class="sk-r' + (target && target.k === r.k ? ' t' : '') + '"><span class="sk-n">' + esc(SKILLS[r.k][0]) + '<small>' + esc(SKILLS[r.k][1]) + '</small></span>' +
         /* 28 Nov 2026 (a pupil's-eye audit: "I'm 0% at detail? It was one question"): a skill
            shows a score only after three questions of its kind; before that, how far it has got */

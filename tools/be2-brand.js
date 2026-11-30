@@ -93,6 +93,8 @@
   if (!document.querySelector('meta[name="apple-mobile-web-app-title"]')) {
     var m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; m.content = 'INTUITY'; h.appendChild(m); }
 } catch (e) {} })();
+/* THE ROUTE (30 Nov 2026 – 5 Jan 2027): each page opened is noted on the phone for /route.html (tools/route.js) */
+(function () { try { if (window.top !== window) return; var sc = document.createElement('script'); sc.src = '/tools/route.js?v=1'; (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 /* THE HELP PILL (27 Nov 2026): one pill, one corner, a FiveCard on tap; only where help is written (tools/help-pill.js) */
 (function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=14'; sc.defer = true;
   (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();

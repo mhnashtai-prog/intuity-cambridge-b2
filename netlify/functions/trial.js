@@ -20,7 +20,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { ok: false, reason: 'post-only' });
   if (Date.now() > END) return json(410, { ok: false, reason: 'closed' });
-  if ((event.body || '').length > 8000) return json(413, { ok: false, reason: 'too-long' });
+  if ((event.body || '').length > 16000) return json(413, { ok: false, reason: 'too-long' });
 
   let input;
   try { input = JSON.parse(event.body || '{}'); } catch (e) { return json(400, { ok: false, reason: 'bad-json' }); }
@@ -34,12 +34,20 @@ exports.handler = async (event) => {
     const t = s.replace(/\s+/g, ' ').trim().slice(0, 400);
     if (t) answers[k] = t;
   }
-  if (!Object.keys(answers).length) return json(400, { ok: false, reason: 'empty' });
+  /* the route (30 Nov 2026, /route.html): the pages opened in order, seconds on each, Useful (u) or Confusing (c) */
+  let route = null;
+  if (input.route && Array.isArray(input.route.stops) && input.route.stops.length) {
+    route = { day: String(input.route.day || '').slice(0, 10), stops: input.route.stops.slice(0, 80).map((x) => {
+      const o = { n: String(x.n || '').slice(0, 60), k: String(x.k || '').slice(0, 90), s: Math.max(0, Math.min(36000, Math.round(+x.s || 0))) };
+      if (x.m === 'u' || x.m === 'c') o.m = x.m;
+      return o; }) };
+  }
+  if (!Object.keys(answers).length && !route) return json(400, { ok: false, reason: 'empty' });
 
   const token = process.env.GITHUB_TOKEN;
   if (!token) return json(503, { ok: false, reason: 'no-token' });
 
-  const line = JSON.stringify({ at: new Date().toISOString().slice(0, 16) + 'Z', ...answers }) + '\n';
+  const line = JSON.stringify({ at: new Date().toISOString().slice(0, 16) + 'Z', ...answers, ...(route ? { route } : {}) }) + '\n';
   const url = `https://api.github.com/repos/${REPO}/contents/${PATH}`;
   const H = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'intuity-trial', 'X-GitHub-Api-Version': '2022-11-28' };
 

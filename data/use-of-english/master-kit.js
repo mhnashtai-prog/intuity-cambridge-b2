@@ -44,6 +44,21 @@
   var filled = function (v) { return v !== undefined && v !== null && String(v).trim() !== ''; };
   var LETTER = ['A', 'B', 'C', 'D', 'E'];
 
+  /* A CLUE BEFORE THE ANSWER (30 Nov 2026, a trial for the owner; ?clue=1 turns it on, ?clue=0 off).
+     One at a time only, and only for items that carry a clue (q.clue). A first miss does not show
+     the answer: it says "Not yet", gives one clue that points at the rule without naming the word,
+     greys the option already tried, and lets the pupil try once more. Then the answer and the reason
+     show as always. Research on corrective feedback (Lyster & Ranta, 1997) finds that a clue which
+     makes the learner find the form leads to more self-repair than being handed it.
+     The first try stays the score (as with "Try the not yet"); a second-try success still goes to
+     Daily 5, because the first try missed. */
+  var CLUE = false;
+  try {
+    var cq = /[?&]clue=([01])\b/.exec(location.search);
+    if (cq) sessionStorage.setItem('be2.clue', cq[1]);
+    CLUE = sessionStorage.getItem('be2.clue') === '1';
+  } catch (e) { CLUE = /[?&]clue=1\b/.test(location.search); }
+
   /* "I think mine is right": kept on this device, for the teacher to see.
      The list is read by MasterKit.disputes(), so a teacher page can show it. */
   var DISPUTES = 'intuity.master.disputes';
@@ -131,7 +146,7 @@
       pills + '</div></div>';
   };
 
-  Kit.prototype.reset = function () { this.answers = {}; this.marks = {}; this.checked = {}; this.marked = false; this.qi = 0; this.warn = {}; this.disputed = {}; };
+  Kit.prototype.reset = function () { this.answers = {}; this.marks = {}; this.checked = {}; this.marked = false; this.qi = 0; this.warn = {}; this.disputed = {}; this.clued = {}; this.second = {}; };
 
   Kit.prototype.answered = function () { var a = this.answers; return this.qs.filter(function (q) { return filled(a[q.id]); }).length; };
   Kit.prototype.nChecked = function () { var c = this.checked; return this.qs.filter(function (q) { return c[q.id]; }).length; };
@@ -158,9 +173,13 @@
     var key = q.key ? '<span class="mk-key">' + esc(q.key) + '</span>' : '';
     var body = esc(q.pre) + this.gapHTML(q, k) + esc(q.post);
     var warn = !done && this.warn[q.id] ? '<span class="mk-warn">' + esc(this.warn[q.id]) + '</span>' : '';
+    if (!done && this.clued && this.clued[q.id] != null)
+      warn += '<span class="mk-clue" role="status"><b>Not yet.</b> ' + esc(q.clue) +
+        '<span class="mk-clue-try">Try once more: <i>' + esc(this.clued[q.id]) + '</i> is out.</span></span>';
     var why = '';
     if (done && m < max) {
-      why = '<span class="mk-why">' + (m > 0 ? '<b>One mark</b> — half of it is right. ' : '') + esc(q.why || '') +
+      why = '<span class="mk-why' + (this.second && this.second[q.id] ? ' second' : '') + '">' + (m > 0 ? '<b>One mark</b> — half of it is right. ' : '') +
+        (this.second && this.second[q.id] ? '<b>Right on the second try.</b> ' : '') + esc(q.why || '') +
         (q.also ? '<span class="mk-also">Also right: ' + esc(q.also) + '</span>' : '') +
         (this.cfg.dispute ? (this.disputed[q.id]
           ? '<span class="mk-disp done">Saved. Show it to your teacher.</span>'
@@ -207,7 +226,7 @@
     var rubric = cfg.rubric && (!one || this.qi === 0) && !this.marked ? '<p class="mk-rubric">' + esc(cfg.rubric) + '</p>' : '';
     var dots = qs.map(function (q, i) {
       var c = 'qdot';
-      if (self.checked[q.id]) { var m = self.marks[q.id] || 0; c += m >= (cfg.max || 1) ? ' ok' : m > 0 ? ' half' : ' no'; }
+      if (self.checked[q.id]) { var m = self.marks[q.id] || 0; c += m >= (cfg.max || 1) ? ' ok' : (m > 0 || (self.second && self.second[q.id])) ? ' half' : ' no'; }
       else if (filled(self.answers[q.id])) c += ' filled';
       if (one && i === self.qi) c += ' cur';
       return '<button class="mk-dot ' + c + '" type="button" data-i="' + i + '" aria-label="Sentence ' + (i + 1) + '"></button>';
@@ -334,6 +353,11 @@
   Kit.prototype.mark = function (q) {
     var max = this.cfg.max || 1, v = String(this.answers[q.id] || '').trim();
     var m = q.validate && q.validate(v) ? 0 : +q.check(v) || 0;
+    if (this.clued && this.clued[q.id] != null) {          /* the second try: right or not, the first try is the score */
+      this.second[q.id] = m >= max; this.marks[q.id] = 0; this.checked[q.id] = 1;
+      try { this.cfg.remember(q, false); } catch (e) {}
+      return m >= max;
+    }
     this.marks[q.id] = Math.min(max, m); this.checked[q.id] = 1;
     try { this.cfg.remember(q, m >= max); } catch (e) {}
     return m >= max;
@@ -347,6 +371,13 @@
     var q = this.qs[k]; if (!q || this.checked[q.id] || !filled(this.answers[q.id])) return;
     var inp = this.el.querySelector('input.mk-gap[data-k="' + k + '"]');
     if (inp && this.check1(q, inp)) { inp.select(); return; }
+    if (CLUE && q.clue && this.clued[q.id] == null) {
+      var v1 = String(this.answers[q.id] || '').trim(), max1 = this.cfg.max || 1;
+      if ((+q.check(v1) || 0) < max1) {                   /* a first miss: a clue, not the answer */
+        this.clued[q.id] = v1; this.answers[q.id] = ''; sfx('tick');
+        this.render(); return;
+      }
+    }
     var ok = this.mark(q); sfx(ok ? 'correct' : 'wrong');
     this.render();
     var nb = this.el.querySelector('[data-b="next"],[data-b="finish"]');
@@ -360,10 +391,12 @@
     document.querySelectorAll('.mk-gap.open').forEach(function (b) { b.classList.remove('open'); });
     btn.classList.add('open');
     tip.innerHTML = '<div class="mk-tip-head">Choose one</div>' + q._o.map(function (o, i) {
-      return '<button class="mk-tip-opt' + (self.answers[q.id] === o ? ' chosen' : '') + '" type="button" data-o="' + esc(o) + '"><span class="let">' + LETTER[i] + '</span>' + esc(o) + '</button>';
+      var out = self.clued && self.clued[q.id] === o;
+      return '<button class="mk-tip-opt' + (self.answers[q.id] === o ? ' chosen' : '') + (out ? ' tried' : '') + '" type="button" data-o="' + esc(o) + '"' + (out ? ' disabled aria-disabled="true"' : '') + '><span class="let">' + LETTER[i] + '</span>' + esc(o) + '</button>';
     }).join('');
     tip.querySelectorAll('.mk-tip-opt').forEach(function (o) {
       o.onclick = function (e) {
+        if (o.disabled) { e.stopPropagation(); return; }
         e.stopPropagation();
         self.answers[q.id] = o.dataset.o; sfx('tick'); self.closeTip();
         if (self.view === 'one') self.checkOne(k); else self.render();

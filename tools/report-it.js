@@ -41,7 +41,12 @@
     '.ri-pill.ri-in{position:relative!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;display:flex;width:max-content;margin:0 auto 12px;box-shadow:none;transition:none}' +
     '.ri-pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#B0865C;flex:none}' +
     '.ri-veil{position:fixed;inset:0;z-index:9001;background:rgba(20,17,14,.45);display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(env(safe-area-inset-bottom,0px) + 12px)}' +
-    '.ri-veil .fc-card{width:100%;max-width:30rem;max-height:86vh;overflow:auto;padding:16px 16px 14px;box-shadow:0 18px 40px rgba(20,17,14,.3)}' +
+    '.ri-veil .fc-card{position:relative;width:100%;max-width:30rem;max-height:86vh;overflow:auto;padding:16px 16px 14px;box-shadow:0 18px 40px rgba(20,17,14,.3)}' +
+    '.ri-close{all:unset;position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;font:400 20px/1 "Geist",system-ui,sans-serif;color:#14110E;border-radius:50%}' +
+    '.ri-close:focus-visible{outline:2px solid #B0865C}' +
+    '.ri-vs{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;padding:12px 0;border-top:1px solid #E2DBD1;border-bottom:1px solid #E2DBD1;font:400 15px/1.35 "Geist",system-ui,sans-serif;color:#14110E}' +
+    '.ri-vs b{font:600 10px/1.9 "Geist Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#6B655C}' +
+    '.ri-row .ri-x.big{min-height:44px;padding:0 18px;display:inline-flex;align-items:center;border-radius:999px;border:1.5px solid #C9C1B4;color:#14110E;font-weight:600}' +
     '.ri-sub{display:block;font-size:13px;line-height:1.45;color:#6B655C;margin:10px 0 0}' +
     '.ri-list{display:flex;flex-direction:column;gap:6px;margin:12px 0 0}' +
     '.ri-it{all:unset;box-sizing:border-box;display:block;width:100%;padding:9px 11px;border:1.5px solid rgba(20,17,14,.14);border-radius:6px;font:400 13px/1.4 "Geist",system-ui,sans-serif;color:#14110E;cursor:pointer;background:#fff}' +
@@ -124,31 +129,41 @@
   function hidePill() { if (pill && pill.classList.contains('ri-in')) return; if (!pill) return; pill.classList.remove('on'); setTimeout(function () { if (pill && !pill.classList.contains('on')) pill.hidden = true; }, 260); }
 
   /* ── the card ── */
-  var WHY = [['count', 'My answer should count'], ['key', 'The right answer is wrong'], ['unclear', 'The question is unclear'], ['other', 'Something else']];
+  /* ONE QUESTION, ONE WAY OUT (1 Dec 2026, the owner, from a pupil's phone: "the user gets stuck here; no way of closing
+     the card; it is difficult to even think what is expected"): the signature card's ✕ on the label line (and Esc, and a
+     tap outside); one plain question, "Is yours right too?", his answer beside the app's; Send is ready at once (the
+     reason is "my answer should count" unless he picks another, which is optional); Close beside it, never a small word */
+  var WHY = [['count', 'Mine is right too'], ['key', 'The app’s answer is not right'], ['unclear', 'The question is unclear'], ['other', 'Something else']];
   function openCard() {
     hidePill(); if (!misses.length) return; open = true;
-    var list = misses.slice(-8).reverse(), pick = list.length === 1 ? 0 : -1, why = '';
+    var list = misses.slice(-8).reverse(), pick = 0, why = 'count';
     var v = document.createElement('div'); v.className = 'ri-veil';
     v.innerHTML = '<div class="fc-card" role="dialog" aria-modal="true" aria-label="Tell us">' +
-      '<span class="fc-k">Tell us</span><span class="fc-t">' + (CALM ? 'Yours works too?' : 'Marked wrong?') + '</span><span class="fc-bar" aria-hidden="true"></span>' +
-      '<span class="ri-sub">If you think the app got it wrong, say so. Your teacher reads every one. Your name isn’t sent.</span>' +
-      (list.length > 1 ? '<span class="ri-lab">Which one?</span>' : '') +
-      '<div class="ri-list">' + list.map(function (m, k) {
+      '<button type="button" class="ri-close" aria-label="Close">✕</button>' +
+      '<span class="fc-k">Tell us</span><span class="fc-t">Is yours right too?</span><span class="fc-bar" aria-hidden="true"></span>' +
+      '<span class="ri-sub">If your answer is right too, send it. Your teacher checks every one. Your name isn’t sent.</span>' +
+      (list.length > 1 ? '<span class="ri-lab">Which one? (the last is chosen)</span>' : '') +
+      '<div class="ri-list"' + (list.length > 1 ? '' : ' style="display:none"') + '>' + list.map(function (m, k) {
         return '<button type="button" class="ri-it' + (k === pick ? ' on' : '') + '" data-k="' + k + '">' + esc(cut(m.prompt || m.id || 'This question', 110)) +
           ((m.given || m.answer) ? '<small>' + (m.given ? 'You: ' + esc(cut(m.given, 50)) : '') + (m.given && m.answer ? ' · ' : '') + (m.answer ? 'App: ' + esc(cut(m.answer, 50)) : '') + '</small>' : '') + '</button>';
       }).join('') + '</div>' +
-      '<span class="ri-lab">What’s wrong?</span><div class="ri-why">' + WHY.map(function (w) { return '<button type="button" data-w="' + w[0] + '">' + esc(w[1]) + '</button>'; }).join('') + '</div>' +
+      (list.length === 1 ? '<div class="ri-vs"><b>Question</b><span>' + esc(cut(list[0].prompt || 'This question', 110)) + '</span>' +
+        (list[0].given ? '<b>You</b><span>' + esc(cut(list[0].given, 60)) + '</span>' : '') + (list[0].answer ? '<b>App</b><span>' + esc(cut(list[0].answer, 60)) + '</span>' : '') + '</div>' : '') +
+      '<span class="ri-lab">Or is it something else? (optional)</span><div class="ri-why">' + WHY.slice(1).map(function (w) { return '<button type="button" data-w="' + w[0] + '">' + esc(w[1]) + '</button>'; }).join('') + '</div>' +
       '<textarea class="ri-note" rows="2" maxlength="400" placeholder="Anything to add? (optional)"></textarea>' +
-      '<div class="ri-row"><button type="button" class="ri-x">Cancel</button><button type="button" class="ri-go" aria-disabled="true">Send</button></div></div>';
+      '<div class="ri-row"><button type="button" class="ri-x big">Close</button><button type="button" class="ri-go">Send</button></div></div>';
     document.body.appendChild(v);
     var go = v.querySelector('.ri-go');
     function ready() { go.setAttribute('aria-disabled', !(pick >= 0 && why)); }
     [].forEach.call(v.querySelectorAll('.ri-it'), function (b) { b.onclick = function () { pick = +b.dataset.k;
       [].forEach.call(v.querySelectorAll('.ri-it'), function (x) { x.classList.toggle('on', x === b); }); ready(); }; });
-    [].forEach.call(v.querySelectorAll('.ri-why button'), function (b) { b.onclick = function () { why = b.dataset.w;
-      [].forEach.call(v.querySelectorAll('.ri-why button'), function (x) { x.classList.toggle('on', x === b); }); ready(); }; });
-    function close() { v.remove(); open = false; }
-    v.querySelector('.ri-x').onclick = close;
+    [].forEach.call(v.querySelectorAll('.ri-why button'), function (b) { b.onclick = function () { why = b.classList.contains('on') ? 'count' : b.dataset.w;   /* a second tap takes it back */
+      [].forEach.call(v.querySelectorAll('.ri-why button'), function (x) { x.classList.toggle('on', x === b && why !== 'count'); }); ready(); }; });
+    function esc_(e) { if (e.key === 'Escape') close(); }
+    function close() { v.remove(); open = false; removeEventListener('keydown', esc_); }
+    addEventListener('keydown', esc_);
+    v.querySelector('.ri-x').onclick = close; v.querySelector('.ri-close').onclick = close;
+    setTimeout(function () { try { v.querySelector('.ri-close').focus(); } catch (e) {} }, 30);
     v.addEventListener('click', function (e) { if (e.target === v) close(); });
     go.onclick = function () {
       if (go.getAttribute('aria-disabled') === 'true') return;
@@ -158,10 +173,10 @@
         note: v.querySelector('.ri-note').value.trim().slice(0, 400), when: new Date().toISOString(),
         device: (navigator.userAgent.match(/iPhone|iPad|Android|Mac|Windows|Linux/) || ['other'])[0] });
       misses = misses.filter(function (x) { return x !== m; });
-      v.querySelector('.fc-card').innerHTML = '<span class="fc-k">Tell us</span><span class="fc-t">Thank you</span><span class="fc-bar" aria-hidden="true"></span>' +
+      v.querySelector('.fc-card').innerHTML = '<button type="button" class="ri-close" aria-label="Close">✕</button><span class="fc-k">Tell us</span><span class="fc-t">Thank you</span><span class="fc-bar" aria-hidden="true"></span>' +
         '<span class="ri-done">Sent. Your teacher will check it, and if the app was wrong, it gets fixed for everyone.</span>' +
         '<div class="ri-row" style="justify-content:flex-end"><button type="button" class="ri-go">OK</button></div>';
-      v.querySelector('.ri-go').onclick = close;
+      v.querySelector('.ri-go').onclick = close; v.querySelector('.ri-close').onclick = close;
       if (window.Cheer) { try { Cheer.tick(v.querySelector('.fc-t')); } catch (e) {} }
     };
   }

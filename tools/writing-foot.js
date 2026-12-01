@@ -56,20 +56,15 @@
 
   function draw() {
     var k = taskOf(); if (!k || document.querySelector('.wf-foot')) return !!k;
-    /* THE CYCLE, ON TRIAL (1 Dec 2026): a task with a cycle needs no track and no footer; the cycle is
-       its map (skills/writing/cycle.html), and back leads there */
-    try { if (localStorage.getItem('intuity.cycle') !== '0' && sessionStorage.getItem('intuity.cycle.task') === k) {
-      if (!document.getElementById('wf-cycle')) { var cs = document.createElement('style'); cs.id = 'wf-cycle';
-        cs.textContent = '.wr-foot,.wf-foot{display:none!important}body.has-wr-foot,body.has-wf-foot{padding-bottom:24px!important}'; document.head.appendChild(cs); }
-      var cb = document.getElementById('back') || document.querySelector('.back-link');
-      if (cb) { cb.href = '/skills/writing/cycle.html?task=' + k; cb.textContent = '\u2190 ' + ({ essays: 'Essays', emails: 'Emails', articles: 'Articles', reviews: 'Reviews', story: 'Stories', reports: 'Reports' })[k]; cb.removeAttribute('onclick'); }
-      /* pages that set their back link later still lead to the cycle: the tap decides (once per page) */
-      if (!window.__wfCycleTap) { window.__wfCycleTap = 1; window.addEventListener('click', function (e) {
-        var a = e.target && e.target.closest && e.target.closest('#back, .back-link, a.back'); if (!a) return;
-        if (/openModal=writing/.test(a.getAttribute('href') || '') || (a.getAttribute('href') || '').indexOf(MODEL[k]) >= 0) {
-          e.preventDefault(); e.stopImmediatePropagation(); (window.top || window).location.href = '/skills/writing/cycle.html?task=' + k; } }, true); }
-      return true;
-    } } catch (e) {}
+    /* THE CYCLE (1 Dec 2026): a page opened from its task's cycle keeps its own header, track and footer
+       (the owner: "they retain their original headers"); only back leads to the cycle */
+    var CYC = false;
+    try { CYC = localStorage.getItem('intuity.cycle') !== '0' && sessionStorage.getItem('intuity.cycle.task') === k; } catch (e) {}
+    var CYCURL = '/skills/writing/cycle.html?task=' + k, CYCNAME = '\u2190 ' + ({ essays: 'Essays', emails: 'Emails', articles: 'Articles', reviews: 'Reviews', story: 'Stories', reports: 'Reports' })[k];
+    if (CYC && !window.__wfCycleTap) { window.__wfCycleTap = 1; window.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest && e.target.closest('#back, .back-link, a.back'); if (!a) return;
+      var h = a.getAttribute('href') || '';
+      if (/openModal=writing/.test(h) || h.indexOf(MODEL[k]) >= 0) { e.preventDefault(); e.stopImmediatePropagation(); (window.top || window).location.href = CYCURL; } }, true); }
     var P = new URLSearchParams(location.search);
     if (/\/challenge\/challenge\.html$/.test(location.pathname) && P.get('section') !== 'writing') return true;
     var here = hereOf();
@@ -152,6 +147,8 @@
       var bl = document.getElementById('back') || document.querySelector('.back-link');
       if (bl) { bl.href = MODEL[k]; bl.textContent = '← ' + NAME[k]; }
     }
+    if (CYC) { var cb = document.getElementById('back') || document.querySelector('.back-link');
+      if (cb && (/openModal=writing/.test(cb.getAttribute('href') || '') || (cb.getAttribute('href') || '').indexOf(MODEL[k]) >= 0)) { cb.href = CYCURL; cb.textContent = CYCNAME; } }
     return true;
   }
   function go() { var n = 0; (function t() { if (!draw() && ++n < 30) setTimeout(t, 100); })(); }

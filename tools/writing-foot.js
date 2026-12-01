@@ -108,7 +108,7 @@
     var fit = function () { document.documentElement.style.setProperty('--wf-h', f.offsetHeight + 'px'); };
     /* Write it is the track's fifth step but has no writing-chrome: it gets the same track here,
        Write it lit, so both rows stand on every step of every task (25 Nov 2026, the owner) */
-    var ownAt = /\/writing\/write\.html$/.test(location.pathname) ? 'write' : (CYC && /\/writing\/samples\.html$/.test(location.pathname)) ? 'sample' : '';
+    var ownAt = CYC ? '' : /\/writing\/write\.html$/.test(location.pathname) ? 'write' : '';   /* the cycle: no track (the ring is the map) */
     if (ownAt && !document.querySelector('.wr-foot.wr-steps') && STEPS[k]) {
       /* in a cycle the track is the ring's words and order: Question, Plan, Models, Samples (the gallery), Write it */
       var steps = !CYC ? STEPS[k] : ['question', 'plan', 'model', 'sample', 'write'].map(function (s) {

@@ -83,7 +83,7 @@ emails:   { label:'Email',   part:'Part 2', back:'/index.html?openModal=writing'
 var G = GENRES[GENRE];
 if (!G) return;
 /* 25 Nov 2026: the task's footer (Practise · Basics · Exercises · Game) under the step track */
-(function () { if (document.querySelector('script[src*="writing-foot.js"]')) return; var sc = document.createElement('script'); sc.src = '/tools/writing-foot.js?v=13'; document.head.appendChild(sc); })();
+(function () { if (document.querySelector('script[src*="writing-foot.js"]')) return; var sc = document.createElement('script'); sc.src = '/tools/writing-foot.js?v=14'; document.head.appendChild(sc); })();
 
 /* THE LEAN HEADER (7 Nov 2026), Essay first as the blueprint. A study
    screen, not a newspaper: one line for where you are (back · task and
@@ -105,11 +105,9 @@ var NAMES = { question:'Question', plan:'Plan', model:'Model', generate:'Generat
 /* 25 Nov 2026 (the owner): Write it is the track's last step, not a door of its own */
 Object.keys(GENRES).forEach(function (k) { GENRES[k].stages.write = '/skills/writing/write.html?task=' + k;
   GENRES[k].back = GENRES[k].stages.model; });   /* 25 Nov 2026 (the owner): a task's home is its Model; back leads there */
-/* THE CYCLE'S TRACK (1 Dec 2026, the owner, on the Model page opened from the ring: "the leftovers…
-   pages that no longer are linked"; the row he keeps: "Question · Plan · Models · Samples · Write it").
-   A page opened from its task's cycle loses the Watch ring (01 Watch is on the ring) and the footer
-   (writing-foot.js); its track reads Question, Plan, Models, Samples, Write it, in the ring's own words,
-   and Samples is the gallery. */
+/* THE CYCLE (1 Dec 2026, the owner, on the Model page opened from the ring: "the leftovers… pages that
+   no longer are linked"): a page opened from its task's cycle loses the Watch ring (01 Watch is on the
+   ring), the footer (writing-foot.js) and the track (leanFoot); the question and the Plan live in Write it. */
 var CYC = false;
 try { CYC = localStorage.getItem('intuity.cycle') !== '0' && sessionStorage.getItem('intuity.cycle.task') === GENRE; } catch (e) {}
 if (CYC) {
@@ -486,6 +484,15 @@ function leanFoot() {
     '@media(max-width:430px){html body .wr-steps .wr-stages.wr-stages > .wr-stage{padding:8px 7px!important;letter-spacing:.05em!important}}' +
     '@media(max-width:400px){.wr-steps .wr-stage{padding:.45rem .5rem;letter-spacing:.04em}.wr-steps .wr-stage i{display:none}.wr-steps .wr-stage::before{content:attr(data-n);font-family:"Geist Mono",ui-monospace,monospace;font-weight:500;opacity:.6;margin-right:3px}}';
   document.head.appendChild(css);
+  /* THE CYCLE, ONE MAP (1 Dec 2026, the owner: "why confuse a student by keeping the footer options"):
+     the ring is the only map, so a page opened from it has no track; the Plan alone keeps one step on,
+     Write it, since a plan is made to be written */
+  if (CYC) {
+    if (STAGE !== 'plan') { var none = el('div', 'wr-foot'); none.style.display = 'none'; return none; }
+    var fp = el('div', 'wr-foot wr-steps'), pp = el('div', 'wr-stages'); pp.setAttribute('role', 'group'); pp.setAttribute('aria-label', 'Next');
+    var wa = el('a', 'wr-stage be2-nohit', 'Write it \u203A'); wa.href = G.stages.write; pp.appendChild(wa);
+    var rw = el('div', 'wr-row'); rw.appendChild(pp); fp.appendChild(rw); return fp;
+  }
   var f = el('div', 'wr-foot wr-steps');
   var pill = el('div', 'wr-stages'); pill.setAttribute('role', 'group'); pill.setAttribute('aria-label', 'Stages');
   var seen = seenStages(), list = ORDER.filter(function (k) { return G.stages[k]; }), n = 0;

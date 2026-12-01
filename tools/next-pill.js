@@ -39,6 +39,8 @@
   function puzzle(k) { return ['Rebuild it', 'Puzzle', '/skills/writing/games/essay-games-staged.html?game=puzzle' + (GAMES_TYPES[k] ? '&type=' + k : '')]; }
   function recall(k) { return ['Check your memory', 'Recall', '/skills/writing/recall.html?task=' + k]; }
   function write(k) { return ['Write your own', 'Write it', '/skills/writing/write.html?task=' + k]; }
+  /* 1 Dec 2026 (the owner): Formal or informal?, the register swipe, for the formal tasks */
+  function register(k) { return ['Spot the register', 'Formal or informal?', '/skills/writing/phrases-ladder.html?task=' + k + '&mode=register']; }
   var DICTATION = ['Do it with a friend', 'Dictation', '/skills/writing/dictation.html'];
   var DAILY = ['Remember it', 'Daily 5', '/review.html'];
   function defuse(t) { return ['Speed it up', 'Defuse', '/skills/grammar-rules/tenses-defuse.html' + (t && t !== 'tenses' ? '?topic=' + t : '')]; }
@@ -55,8 +57,8 @@
     var k = writingTask(), t, n, m;
     /* WRITING */
     if (/\/skills\/writing\/[a-z]+\/[a-z]+-sample\.html$/.test(path) && k) return [storyboard(k), DICTATION, write(k)];
-    if (/\/skills\/writing\/write\.html$/.test(path) && k) return [recall(k), storyboard(k), DICTATION];
-    if (/\/skills\/writing\/(recall|practice)\.html$/.test(path) && k) return [write(k), storyboard(k), DICTATION];
+    if (/\/skills\/writing\/write\.html$/.test(path) && k) return (k === 'essays' || k === 'reports') ? [recall(k), register(k), storyboard(k), DICTATION] : [recall(k), storyboard(k), DICTATION];
+    if (/\/skills\/writing\/(recall|practice)\.html$/.test(path) && k) return (k === 'essays' || k === 'reports') ? [register(k), write(k), storyboard(k), DICTATION] : [write(k), storyboard(k), DICTATION];
     if (/\/skills\/writing\/games\/essay-games-staged\.html$/.test(path)) { var ty = TASKS[Q.get('type')] || 'essays';
       return [DICTATION, write(ty), recall(ty)]; }
     if (/\/skills\/writing\/dictation\.html$/.test(path)) { var dk = (function () { try { return TASKS[JSON.parse(sessionStorage.getItem('be2.dictation.last') || '""')] || 'essays'; } catch (e) { return 'essays'; } })();

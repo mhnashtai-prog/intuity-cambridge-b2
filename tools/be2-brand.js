@@ -102,15 +102,17 @@
   var NAME = { essays: 'Essays', emails: 'Emails', articles: 'Articles', reviews: 'Reviews', story: 'Stories', reports: 'Reports' };
   var MODEL = { essays: /\/essays\/essay-model\.html/, emails: /\/emails\/email-model\.html/, articles: /\/articles\/article-model\.html/,
     reviews: /\/reviews\/reviews-cards\.html/, story: /\/narrative\/narrative-cards\.html/, reports: /\/reports\/reports-cards\.html/ };
-  function home(h) { return /openModal=writing/.test(h) || (MODEL[t] && MODEL[t].test(h)); }
+  function home(h) { return /openModal=writing/.test(h) || /\/writing\/gate\.html/.test(h) || (MODEL[t] && MODEL[t].test(h)); }
   function fix() { [].forEach.call(document.querySelectorAll('#back, .back-link, a.back'), function (a) {
     var h = a.getAttribute('href') || '';
-    if (home(h) && !(MODEL[t] && MODEL[t].test(location.pathname))) { a.href = '/skills/writing/cycle.html?task=' + t; a.textContent = '\u2190 ' + (NAME[t] || 'Back'); a.removeAttribute('onclick'); } }); }
+    if (home(h) && !(MODEL[t] && MODEL[t].test(location.pathname))) { a.href = '/skills/writing/cycle.html?task=' + t; a.textContent = '\u2190 ' + (NAME[t] || 'Back'); a.removeAttribute('onclick'); } });
+    /* 1 Dec 2026 (the owner: "a kid will get lost"): the old gate is never a way out of a cycle (How to answer's ✕, Challenge 2's back) */
+    [].forEach.call(document.querySelectorAll('a[href*="/writing/gate.html"]'), function (a) { a.href = '/skills/writing/cycle.html?task=' + t; if (/^\s*\u2190/.test(a.textContent)) a.textContent = '\u2190 ' + (NAME[t] || 'Back'); }); }
   if (document.readyState !== 'loading') fix(); else document.addEventListener('DOMContentLoaded', fix);
-  addEventListener('load', fix);
+  addEventListener('load', function () { fix(); setTimeout(fix, 400); setTimeout(fix, 1500); });
   /* the task's own scripts (writing-roof.js, writing-chrome.js) may set their back link later: the tap decides */
   document.addEventListener('click', function (e) {
-    var a = e.target && e.target.closest && e.target.closest('#back, .back-link, a.back'); if (!a) return;
+    var a = e.target && e.target.closest && e.target.closest('#back, .back-link, a.back, a[href*="/writing/gate.html"]'); if (!a) return;
     var h = a.getAttribute('href') || '';
     if (home(h)) {
       e.preventDefault(); e.stopPropagation(); (window.top || window).location.href = '/skills/writing/cycle.html?task=' + t; }

@@ -6,6 +6,9 @@
    pages feels like one page. Each page keeps its own two header rows, which
    is why the tabs live in the title line and not in a third row.
    Include on a page:  <script src="/tools/writing-roof.js?v=1" defer></script> */
+/* THE CYCLE (1 Dec 2026, the owner: "a kid will get lost"): a page opened from its task's ring leads back to the ring */
+var PLURAL = { essays: 'Essays', emails: 'Emails', articles: 'Articles', reviews: 'Reviews', story: 'Stories', reports: 'Reports' };
+function CYC(k) { try { return localStorage.getItem('intuity.cycle') !== '0' && sessionStorage.getItem('intuity.cycle.task') === k; } catch (e) { return false; } }
 (function () {
   'use strict';
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
@@ -93,7 +96,7 @@
         var native = document.querySelector('.topbar, .cc-top, header.ihead');
         if (!native) return false;   /* drawn late */
         var hd = document.createElement('header'); hd.className = 'rf-head';
-        var HOME = MODEL[hit.task], HWORD = '← ' + NAME[hit.task].replace(' / Letter', '');
+        var HOME = CYC(hit.task) ? '/skills/writing/cycle.html?task=' + hit.task : MODEL[hit.task], HWORD = CYC(hit.task) ? '← ' + PLURAL[hit.task] : '← ' + NAME[hit.task].replace(' / Letter', '');
         hd.innerHTML = '<div class="rf-top header-top"><a class="back-link" href="' + HOME + '" target="_top">' + HWORD + '</a>' +
           '<div class="rf-title"><div class="rf-word">INTUITY</div><div class="rf-pick rf-sub" style="cursor:default">' + label + '</div></div>' +
           '<button type="button" class="rf-snd" aria-label="Sound"></button></div>';
@@ -106,7 +109,7 @@
         var bl = own.querySelector('.back-link');
         if (bl) {
           /* 25 Nov 2026: Basics is the task's home (its tabs go back to the menu); every other page goes back to Basics */
-          var home = MODEL[hit.task], word = '← ' + NAME[hit.task].replace(' / Letter', '');   /* 25 Nov 2026: the task's home is its Model */
+          var home = CYC(hit.task) ? '/skills/writing/cycle.html?task=' + hit.task : MODEL[hit.task], word = CYC(hit.task) ? '← ' + PLURAL[hit.task] : '← ' + NAME[hit.task].replace(' / Letter', '');   /* 1 Dec 2026: from a cycle, back is the ring */   /* 25 Nov 2026: the task's home is its Model */
           var hold = function () { if (bl.getAttribute('href') !== home) bl.setAttribute('href', home); if (bl.textContent !== word) bl.textContent = word; };
           bl.onclick = null; hold();
           /* some pages set their own back link after loading (Recall): the task stays home */

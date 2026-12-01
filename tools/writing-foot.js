@@ -112,7 +112,7 @@
     if (ownAt && !document.querySelector('.wr-foot.wr-steps') && STEPS[k]) {
       /* in a cycle the track is the ring's words and order: Question, Plan, Models, Samples (the gallery), Write it */
       var steps = !CYC ? STEPS[k] : ['question', 'plan', 'model', 'sample', 'write'].map(function (s) {
-        var x = STEPS[k].filter(function (y) { return y[0] === s; })[0]; return x && (s === 'sample' ? ['sample', '/skills/writing/samples.html?task=' + k] : x); }).filter(Boolean);
+        var x = STEPS[k].filter(function (y) { return y[0] === s; })[0]; return x && (s === 'sample' ? ['sample', '/skills/writing/samples.html?task=' + k] : s === 'write' ? ['write', '/skills/writing/write.html?task=' + k] : x); }).filter(Boolean);
       var nm = function (s) { return s === 'write' ? 'Write it' : s === 'sample' ? (CYC ? 'Samples' : 'Full answer') : s === 'model' ? (CYC ? 'Models' : 'Model') : s.charAt(0).toUpperCase() + s.slice(1); };
       var tk = document.createElement('div'); tk.className = 'wr-foot wr-steps wf-own';
       tk.innerHTML = '<div class="wr-row"><div class="wr-stages wf-st" role="group" aria-label="Stages">' + steps.map(function (x) {

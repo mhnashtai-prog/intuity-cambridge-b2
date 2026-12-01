@@ -456,16 +456,34 @@ function updateStrip() {
    want to know, and forcing them through two more cards first is the page
    deciding when they are ready. Checking marks the whole test and drops
    back to ALL, so every answer is on screen with its correction. */
+/* 1 Dec 2026 (the owner: the Samples gallery's arrows "under the modal cards so that the feel is more
+   intuitive"): in One set the arrows sit just under the card (tools/card-nav.css); the bar keeps Clear and Check */
+var CNAV = null;
+function cardNav() {
+  if (CNAV) return CNAV;
+  if (!document.querySelector('link[href*="card-nav.css"]')) {
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/tools/card-nav.css?v=1'; document.head.appendChild(l);
+  }
+  var ch = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
+  CNAV = document.createElement('nav'); CNAV.className = 'inav'; CNAV.setAttribute('aria-label', 'Cards'); CNAV.hidden = true;
+  CNAV.innerHTML = '<button type="button" class="inav-arw" id="cPrev" aria-label="Previous card">' + ch('M15 5l-7 7 7 7') + '</button>' +
+    '<button type="button" class="inav-mid" id="cMid"></button>' +
+    '<button type="button" class="inav-arw" id="cNext" aria-label="Next card">' + ch('M9 5l7 7-7 7') + '</button>';
+  $('board').insertAdjacentElement('afterend', CNAV);
+  $('cPrev').onclick = function () { goCard(hereCard - 1); };
+  $('cNext').onclick = $('cMid').onclick = function () { goCard(hereCard + 1); };
+  return CNAV;
+}
 function navButtons() {
   var prev = $('prevBtn'), next = $('nextBtn');
-  if (!prev || !next) return;
-  var on = view === 'one' && !isChecked;
-  prev.hidden = next.hidden = !on;
+  if (prev) prev.hidden = true;
+  if (next) next.hidden = true;
+  var nav = cardNav(), on = view === 'one' && !isChecked, n = tests[currentTest].length;
+  nav.hidden = !on; nav.style.display = on ? '' : 'none';
   if (!on) return;
-  prev.disabled = hereCard === 0;
-  next.disabled = hereCard === tests[currentTest].length - 1;
-  next.textContent = 'Card ' + (hereCard + 2 > tests[currentTest].length ? '' : hereCard + 2) + ' →';
-  if (next.disabled) next.textContent = 'Next →';
+  $('cPrev').disabled = hereCard === 0;
+  $('cNext').disabled = $('cMid').disabled = hereCard === n - 1;
+  $('cMid').textContent = (hereCard + 1) + ' / ' + n;
 }
 
 function retryNote(n) {

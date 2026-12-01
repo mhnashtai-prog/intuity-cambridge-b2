@@ -177,6 +177,10 @@ var TASKROOFS = {
      needed (its Sort and Write rounds repeated the Game and Recall); Essentials is
      read and kept, so it joins Learn it; the doing goes behind Practise it. */
   learn:{ name:"Learn it", items:[
+    /* 1 Dec 2026 (the owner: "when the user clicks Models, the default is our old gallery view of the
+       models"; the four tabs: Models, The five, Build your own, Ready-made): the gallery of finished
+       models, ‹ 1 / 13 ›, is the first tab and the ring's 03 Models */
+    {name:"Models", url:"skills/writing/build.html?type={k}&view=models&embed=1"},
     /* 19 Nov 2026 (the owner): "Basics" on trial; a class poll against "5 Sentences" decides */
     {name:"The five", url:"skills/writing/five.html?task={k}"},
     /* 22 Nov 2026 (the owner): the Guided essay straight after Basics, essays only: the core
@@ -268,7 +272,9 @@ var PILLS = {
     Object.keys(TASKROOFS).forEach(function (r) {
       var items = TASKROOFS[r].items.filter(function (x) { return !x.only || x.only.indexOf(k) >= 0; })
         .map(function (x) { return { name: x.name, url: fill(x.url) }; });
-      items.forEach(function (x, i) { if (!found && new URL('/' + x.url, location.origin).pathname === u.pathname) found = { key: r, task: k, roof: { name: TASKROOFS[r].name, items: items }, i: i }; });
+      /* the same page may stand twice (build.html: the Models gallery with embed=1, Build your own without) */
+      items.forEach(function (x, i) { var xu = new URL('/' + x.url, location.origin);
+        if (!found && xu.pathname === u.pathname && (xu.searchParams.get('embed') === '1') === (u.searchParams.get('embed') === '1')) found = { key: r, task: k, roof: { name: TASKROOFS[r].name, items: items }, i: i }; });
     });
     return found;
   }

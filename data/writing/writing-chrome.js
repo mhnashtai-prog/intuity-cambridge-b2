@@ -564,6 +564,22 @@ var newTop = header();
 if (oldTop && oldTop.parentNode) oldTop.parentNode.replaceChild(newTop, oldTop);
 else shell.insertBefore(newTop, shell.firstChild);
 
+/* THE MODEL'S FAMILY (1 Dec 2026, the owner: "two important favourite features have been lost, the cards
+   and the ready-made models"): in a cycle the footer's Learn is gone, so the Model (03 Models) carries
+   its two neighbours under the card: Build your own (the frame he builds) and Ready-made (the study
+   cards); their own tabs lead on to The five */
+if (CYC && STAGE === 'model') {
+  var PRINT = { essays: 'fa,op,ps,ce,st', emails: 'ef-app,ef-req,ei-news,ei-advice', articles: 'ar', reviews: 'rv', reports: 'rp', story: 'sy' };
+  var more = el('nav', 'wr-more'); more.setAttribute('aria-label', 'More on the model');
+  var b1 = el('a', 'wr-more-p', 'Build your own'); b1.href = '/skills/writing/build.html?type=' + GENRE + '&view=models';
+  var b2 = el('a', 'wr-more-p', 'Ready-made'); b2.href = '/skills/writing/cue-cards-print.html?type=' + PRINT[GENRE];
+  more.appendChild(b1); more.appendChild(b2);
+  var mcss = el('style'); mcss.textContent = '.wr-more{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:22px auto calc(28px + env(safe-area-inset-bottom,0px));padding:0 16px}' +
+    '.wr-more-p{display:inline-flex;align-items:center;min-height:38px;padding:0 18px 0 calc(18px + .16em);box-sizing:border-box;border-radius:999px;border:1px solid #C9C1B4;background:rgba(250,248,245,.92);text-decoration:none;color:#3A3530;font:700 .7rem/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;-webkit-tap-highlight-color:transparent}' +
+    '.wr-more-p:focus-visible{outline:2px solid #C2956E;outline-offset:3px}';
+  document.head.appendChild(mcss);
+  shell.appendChild(more);
+}
 var oldFoot = firstIn(shell, ['.foot', '.bottom-nav', '.control-bar']);
 /* the generator stands alone: no stage bar into the task journey */
 var newFoot = null;

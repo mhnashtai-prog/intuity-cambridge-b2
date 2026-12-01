@@ -24,11 +24,10 @@
   .rv-k i{width:18px;height:6px;background:#C2956E;flex:none}
   .rv h1{font:400 clamp(1.9rem,8.4vw,2.5rem)/.95 Anton,Impact,sans-serif;text-transform:uppercase;margin:10px 0 12px}
   /* which round: words, the chosen one on the flat grey pill (rule 1) */
-  .rv-rows{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px 2px}
-  .rv-rows::-webkit-scrollbar{display:none}
-  .rv-rows button{flex:none;height:34px;padding:0 12px;border:0;border-radius:999px;background:transparent;font:500 .82rem Geist,system-ui,sans-serif;color:#4A4541;cursor:pointer;white-space:nowrap}
-  .rv-rows button[aria-pressed="true"]{background:rgba(118,118,128,.12);color:#14110E;font-weight:650}
-  .rv-rows button .d{display:inline-block;margin-left:5px;font:600 .62rem 'Geist Mono',monospace;color:#5E7A70}
+  /* which view: Swipe here, the Revision Round board beside it (owner, 1 Dec 2026: "they complement each other"); the Play | List pill */
+  .rv-sw{display:inline-flex;align-self:flex-start;gap:2px;padding:3px;border-radius:999px;background:rgba(118,118,128,.12);margin:2px 0 0}
+  .rv-sw span,.rv-sw a{display:inline-flex;align-items:center;height:32px;padding:0 16px;border-radius:999px;font:700 .66rem/1 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#4A4541;text-decoration:none}
+  .rv-sw .on{background:#FBF8F3;color:#14110E;box-shadow:0 1px 2px rgba(20,17,14,.1)}
   .rv-meta{display:flex;justify-content:space-between;align-items:center;min-height:18px;margin:14px 0 0;font:500 10px/1 'Geist Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#8A837A}
   .rv-meta b{color:#14110E;font-weight:600}
 
@@ -89,12 +88,12 @@
 <main class="rv" id="rv">
   <div class="rv-k"><i></i><span id="kick">Revision</span></div>
   <h1 id="title">Revision</h1>
-  <div class="rv-rows" id="rows" role="group" aria-label="Rounds"></div>
+  <div class="rv-sw" id="sw" role="group" aria-label="Revision"><span class="on" aria-current="page">Swipe</span><a href="/skills/writing/the-question.html">Round</a></div>
   <div class="rv-meta" id="meta" aria-live="polite"></div>
   <div class="deck" id="deck"><span class="side l" id="sl"></span><span class="side r" id="sr"></span></div>
   <div class="rv-btns"><button type="button" class="rb" id="bL"></button><button type="button" class="rb" id="bR"></button></div>
   <p class="rv-ask" id="ask">Swipe the card or tap a side</p>
-  <p class="rv-tog">With a friend: <a href="/skills/writing/dictation.html">Dictation</a> · <a href="/skills/writing/the-question.html">Revision Round</a></p>
+  <p class="rv-tog">With a friend: <a href="/skills/writing/dictation.html">Dictation</a></p>
 </main>
 <div class="end" id="end" role="dialog" aria-modal="true" aria-labelledby="endW">
   <div class="end-c">
@@ -125,7 +124,7 @@
 
   /* back: to the task's cycle (the way in), else the Writing menu */
   var cyc = false; try { cyc = localStorage.getItem('intuity.cycle') !== '0'; } catch (e) {}
-  if (SPK) { $('back').href = '/index.html?openModal=speaking'; $('back').textContent = '← Speaking'; document.querySelector('.rv-tog').hidden = true; }
+  if (SPK) { $('back').href = '/index.html?openModal=speaking'; $('back').textContent = '← Speaking'; document.querySelector('.rv-tog').hidden = true; $('sw').hidden = true; }
   else if (cyc) { $('back').href = '/skills/writing/cycle.html?task=' + task; $('back').textContent = '← ' + TASKS[task]; $('back').removeAttribute('target'); }
 
   /* WHY a card is what it is: shown on a Not yet, in plain words */
@@ -266,51 +265,49 @@
     });
   }
 
-  /* ---------- the round, kept on the phone until it ends (Work is kept until it is handed in) ---------- */
-  var KEY = 'intuity.rev.' + task, cur = null, RK = null;
-  function bestOf(rk) { try { return +(localStorage.getItem(KEY + '.' + rk + '.best') || 0); } catch (e) { return 0; } }
-  function save() { try { if (cur) localStorage.setItem(KEY + '.run', JSON.stringify({ rk: RK, c: cur })); else localStorage.removeItem(KEY + '.run'); } catch (e) {} }
-  function rows() {
-    $('rows').innerHTML = ROUNDS.map(function (k) { var b = bestOf(k);
-      return '<button type="button" data-k="' + k + '" aria-pressed="' + (k === RK) + '">' + esc(R[k].name) + (b ? '<span class="d">' + (b === 8 ? '★' : b + '/8') + '</span>' : '') + '</button>'; }).join('');
-    [].forEach.call($('rows').querySelectorAll('button'), function (b) { b.onclick = function () { if (b.dataset.k === RK && cur && cur.at === 0) return; sfx('pop'); start(b.dataset.k); }; });
-    var on = $('rows').querySelector('[aria-pressed="true"]'); if (on) on.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  /* ---------- ONE MIXED DECK (1 Dec 2026, the owner: "should the student be spoon-fed with the selector
+     mode in the header? The fun is not to know"): no row of rounds; eight cards drawn from all the task's
+     rounds at once, each card with its own two buttons, so every card asks which choice it is before
+     which answer. Kept on the phone until it ends (Work is kept until it is handed in). ---------- */
+  var KEY = 'intuity.rev.' + task, cur = null;
+  function best() { try { return +(localStorage.getItem(KEY + '.mix.best') || 0); } catch (e) { return 0; } }
+  function save() { try { if (cur) localStorage.setItem(KEY + '.mix.run', JSON.stringify(cur)); else localStorage.removeItem(KEY + '.mix.run'); } catch (e) {} }
+  function mix() {
+    return Promise.all(ROUNDS.map(function (rk) { return build(rk).then(function (cs) { return shuf(cs).map(function (c) { c.rk = rk; return c; }); }); })).then(function (lists) {
+      var out = [], k = 0, order = shuf(lists.map(function (_, x) { return x; }));
+      while (out.length < 8 && lists.some(function (l) { return l.length; })) { var l = lists[order[k % order.length]]; if (l.length) out.push(l.shift()); k++; }
+      return shuf(out);
+    });
   }
-  function start(rk, keep) {
-    RK = rk; var r = R[rk];
-    $('title').textContent = r.name; $('bL').textContent = '‹ ' + r.L; $('bR').textContent = r.R + ' ›';
-    $('sl').textContent = '‹ ' + r.L; $('sr').textContent = r.R + ' ›';
-    try { localStorage.setItem(KEY + '.last', rk); } catch (e) {}
-    rows();
+  function start(keep) {
+    $('title').textContent = 'Which is it?';
     if (keep) { cur = keep; deal(); return; }
-    build(rk).then(function (cards) { cur = { cards: cards, at: 0, right: 0, run: 0, top: 0 }; save(); deal(); });
+    mix().then(function (cards) { cur = { cards: cards, at: 0, right: 0, run: 0, top: 0 }; save(); deal(); });
   }
+  function labels(c) { var r = R[c.rk]; $('bL').textContent = '‹ ' + r.L; $('bR').textContent = r.R + ' ›'; $('sl').textContent = '‹ ' + r.L; $('sr').textContent = r.R + ' ›'; }
 
   /* the fan behind the card in play: where each of the four cards behind it sits (as in the Watch mode) */
   var FAN = [[-22, 14, -4.2], [20, 8, 3.4], [-40, 26, -8.4], [30, 18, 6.6]];
   function deal() {
     var d = $('deck'); [].forEach.call(d.querySelectorAll('.fc'), function (n) { n.remove(); });
     if (!cur || cur.at >= cur.cards.length) return end();
-    var r = R[RK], left = cur.cards.length - cur.at;
-    var behind = 4; /* the deck always looks like a deck */
-    for (var j = behind; j >= 0; j--) {
+    for (var j = 4; j >= 0; j--) {
       var c = cur.cards[cur.at + j] || cur.cards[(cur.at + j) % cur.cards.length], n = document.createElement('div');
       n.className = 'fc' + (j ? ' back' : ' top');
       n.innerHTML = '<i></i><small>' + 'Card ' + ('0' + ((cur.at + j) % cur.cards.length + 1)).slice(-2) + '</small><p>' + html(c.t) + '</p><div class="why" hidden></div>';
-      var f = j ? FAN[j - 1] : [0, 0, 0];
+      var f = j ? FAN[j - 1] : FAN[0];
       n.style.transform = 'translate(' + f[0] + 'px,calc(-50% + ' + f[1] + 'px)) rotate(' + f[2] + 'deg)';
       n.style.zIndex = 10 - j;
-      if (j === 0) { n.style.transform = 'translate(' + FAN[0][0] + 'px,calc(-50% + ' + FAN[0][1] + 'px)) rotate(' + FAN[0][2] + 'deg)'; }
       d.appendChild(n);
     }
     var top = d.querySelector('.fc.top');
     requestAnimationFrame(function () { requestAnimationFrame(function () { top.style.transform = 'translate(0,-50%) rotate(0deg)'; }); });
-    grab(top);
+    grab(top); labels(cur.cards[cur.at]);
     meta(); $('bL').disabled = $('bR').disabled = false;
   }
   function meta() {
     if (!cur || !cur.at && !cur.done1) { $('meta').innerHTML = ''; return; }
-    $('meta').innerHTML = '<span>' + (Math.min(cur.at + 1, cur.cards.length)) + ' / ' + cur.cards.length + '</span><span>Run <b>' + cur.run + '</b> · Best <b>' + Math.max(bestOf(RK), cur.right) + '</b></span>';
+    $('meta').innerHTML = '<span>' + (Math.min(cur.at + 1, cur.cards.length)) + ' / ' + cur.cards.length + '</span><span>Run <b>' + cur.run + '</b> · Best <b>' + Math.max(best(), cur.right) + '</b></span>';
   }
   function grab(n) {
     var x0 = null, dx = 0;
@@ -326,7 +323,7 @@
   function fly(n, side) { n.style.transform = 'translate(' + (side ? 130 : -130) + '%,-46%) rotate(' + (side ? 22 : -22) + 'deg)'; n.style.opacity = 0; }
   function answer(a) {
     if (busy || !cur) return; busy = true; $('bL').disabled = $('bR').disabled = true;
-    var c = cur.cards[cur.at], n = $('deck').querySelector('.fc.top'), r = R[RK], ok = a === c.side;
+    var c = cur.cards[cur.at], n = $('deck').querySelector('.fc.top'), r = R[c.rk], ok = a === c.side;
     cur.done1 = true;
     var on = function () { busy = false; cur.at++; save(); deal(); };
     if (ok) {
@@ -356,28 +353,26 @@
 
   /* ---------- the end: the marks, the app's word, the best; the first try is the score ---------- */
   function end() {
-    var n = cur.cards.length, m = cur.right, b = bestOf(RK), nb = m > b;
-    if (nb) try { localStorage.setItem(KEY + '.' + RK + '.best', m); } catch (e) {}
+    var n = cur.cards.length, m = cur.right, b = best(), nb = m > b;
+    if (nb) try { localStorage.setItem(KEY + '.mix.best', m); } catch (e) {}
     var word = m === n ? 'Perfect' : m >= n * .75 ? 'Strong' : m >= n * .5 ? 'Getting there' : 'Keep going';
+    var kinds = []; cur.cards.forEach(function (c) { if (kinds.indexOf(c.rk) < 0) kinds.push(c.rk); });
     $('endK').textContent = TASKS[task] + ' · Revision';
     $('endW').textContent = word; $('endN').textContent = m + ' / ' + n;
     $('endS').textContent = Math.round(m / n * 100) + '% · best run ' + cur.top + (nb ? ' · new best' : ' · best ' + Math.max(b, m) + ' / ' + n);
-    var r = R[RK]; $('endL').innerHTML = WHY[r.l] + ' ' + WHY[r.r];
-    var i = ROUNDS.indexOf(RK), nx = ROUNDS[(i + 1) % ROUNDS.length];
-    $('next').textContent = R[nx].name + ' →'; $('next').onclick = function () { shut(); start(nx); };
-    $('again').onclick = function () { shut(); start(RK); };
-    cur = null; save(); rows();
+    $('endL').innerHTML = 'Today’s choices: ' + kinds.map(function (k) { return '<b>' + esc(R[k].name) + '</b>'; }).join(' · ') + '. Another eight mixes them again.';
+    $('next').textContent = 'Another 8 →'; $('next').onclick = function () { shut(); start(); };
+    $('again').hidden = true;
+    cur = null; save();
     $('end').classList.add('open'); $('next').focus();
     if (m >= n / 2 || nb) cheer('done', $('endN'));
   }
   function shut() { $('end').classList.remove('open'); }
-  $('endX').onclick = function () { shut(); $('meta').innerHTML = ''; start(RK); };
+  $('endX').onclick = function () { shut(); $('meta').innerHTML = ''; start(); };
 
-  /* open at once: an unfinished round comes back; else ?round=, else the last one played, else the first */
-  var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY + '.run') || 'null'); } catch (e) {}
-  var want = Q.get('round'); var last = null; try { last = localStorage.getItem(KEY + '.last'); } catch (e) {}
-  if (saved && saved.c && ROUNDS.indexOf(saved.rk) > -1 && (!want || want === saved.rk)) start(saved.rk, saved.c);
-  else start(ROUNDS.indexOf(want) > -1 ? want : ROUNDS.indexOf(last) > -1 ? last : ROUNDS[0]);
+  /* open at once: an unfinished deck comes back */
+  var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY + '.mix.run') || 'null'); } catch (e) {}
+  start(saved && saved.cards && saved.cards.every(function (c) { return R[c.rk]; }) ? saved : null);
   var h = document.querySelector('header'); function room() { $('rv').style.paddingTop = ((h ? h.getBoundingClientRect().bottom : 64) + 14) + 'px'; }
   room(); addEventListener('resize', room);
 })();

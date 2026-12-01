@@ -57,6 +57,14 @@
   .sg-card a b{font:600 .7rem 'Geist Mono',monospace;color:#6B645C;min-width:22px}
   .sg-card a small{margin-left:auto;font-size:.75rem;color:#6B645C}
   .sg-card a.on{font-weight:650}
+  /* THE QUESTION ON THE SIGNATURE CARD (1 Dec 2026, the owner: "the questions should come on a signature INTUITY
+     modal card and be closed; currently it is cluttering the screen"): the Question pill opens it, ✕, a tap
+     outside or Esc closes it, and it starts closed on every text */
+  .sg-qc .ctx{font-size:.9rem;line-height:1.5;color:#5C5852;margin:0 0 10px}
+  .sg-qc .qq{font-size:1.06rem;font-weight:600;line-height:1.45;margin:0 0 4px}
+  .sg-qc .cov{margin:14px 0 4px;font:600 .66rem 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#6B645C}
+  .sg-qc ul{list-style:none;margin:0 0 12px;padding:0}
+  .sg-qc li{padding:10px 0;border-top:1px solid #E2DBD1;font-size:.95rem;line-height:1.4}
   .sg-cmp{display:block;margin:1.1rem 0 0;padding:0;border:0;background:none;text-align:left;font:600 .66rem/1.5 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#8A5A2E;cursor:pointer}
 </style>
 </head>
@@ -72,11 +80,10 @@
   <div class="sg-k"><i></i><span id="kick"></span></div>
   <h1 id="title"></h1>
   <div class="sg-bar">
-    <button class="sg-q" id="qBtn" type="button" aria-expanded="false" aria-controls="qBox">Question</button>
+    <button class="sg-q" id="qBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="qCard">Question</button>
     <button class="sg-q" id="xBtn" type="button" aria-pressed="true">Key phrases</button>
     <div class="sg-v" id="vers" role="group" aria-label="Version"></div>
   </div>
-  <div class="sg-qbox" id="qBox" hidden></div>
   <div class="sg-text" id="text"></div>
 </main>
 <nav class="sg-foot" aria-label="Texts">
@@ -84,6 +91,13 @@
   <button type="button" id="all">All texts</button>
   <button type="button" class="arr" id="next" aria-label="Next text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </nav>
+<div class="sg-list" id="qCard" role="dialog" aria-modal="true" aria-labelledby="qT">
+  <div class="sg-card sg-qc">
+    <div class="sg-k"><i></i><span id="qK"></span><button type="button" id="qX" aria-label="Close">✕</button></div>
+    <h2 id="qT">The question</h2>
+    <div id="qBox"></div>
+  </div>
+</div>
 <div class="sg-list" id="list" role="dialog" aria-modal="true" aria-labelledby="listT">
   <div class="sg-card">
     <div class="sg-k"><i></i><span id="listK"></span><button type="button" id="listX" aria-label="Close">✕</button></div>
@@ -126,8 +140,9 @@
     var q = '';
     if (t.context) q += '<p class="ctx">' + esc(t.context) + '</p>';
     q += '<p class="qq">' + esc(t.question) + '</p>';
-    if (t.points && t.points.length) q += '<ul>' + t.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>';
-    $('qBox').innerHTML = q; $('qBox').hidden = !qOpen; $('qBtn').setAttribute('aria-expanded', qOpen ? 'true' : 'false');
+    if (t.points && t.points.length) q += '<p class="cov">Notes</p><ul>' + t.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>';
+    $('qBox').innerHTML = q; $('qK').textContent = 'Text ' + (i + 1) + ' · ' + t.title;
+    $('qCard').classList.toggle('open', qOpen); $('qBtn').setAttribute('aria-expanded', qOpen ? 'true' : 'false');
     var x = t.versions[v] || t.versions[0], words = 0;
     $('text').innerHTML = x.paras.map(function (p) { words += p[1].replace(/[«»]/g, '').split(/\s+/).length;
       return (p[0] ? '<h4>' + esc(p[0]) + '</h4>' : '') + '<p>' + marked(p[1]) + '</p>' + (p[2] ? '<p class="note">' + esc(p[2]) + '</p>' : ''); }).join('') +
@@ -141,7 +156,10 @@
     save();
   }
   function go(n) { i = Math.max(0, Math.min(texts.length - 1, n)); v = 0; paint(); scrollTo(0, 0); }
-  $('qBtn').onclick = function () { qOpen = !qOpen; paint(); };
+  function qShut() { qOpen = false; $('qCard').classList.remove('open'); $('qBtn').setAttribute('aria-expanded', 'false'); $('qBtn').focus(); }
+  $('qBtn').onclick = function () { qOpen = true; paint(); $('qX').focus(); };
+  $('qX').onclick = qShut;
+  $('qCard').addEventListener('click', function (e) { if (e.target === $('qCard')) qShut(); });
   $('xBtn').onclick = function () { xr = !xr; paint(); };
   $('prev').onclick = function () { go(i - 1); };
   $('next').onclick = function () { go(i + 1); };
@@ -155,9 +173,9 @@
   $('listX').onclick = function () { list.classList.remove('open'); };
   list.addEventListener('click', function (e) { if (e.target === list) list.classList.remove('open'); });
   addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') list.classList.remove('open');
-    else if (!list.classList.contains('open') && e.key === 'ArrowRight') go(i + 1);
-    else if (!list.classList.contains('open') && e.key === 'ArrowLeft') go(i - 1);
+    if (e.key === 'Escape') { list.classList.remove('open'); if (qOpen) qShut(); }
+    else if (!list.classList.contains('open') && !qOpen && e.key === 'ArrowRight') go(i + 1);
+    else if (!list.classList.contains('open') && !qOpen && e.key === 'ArrowLeft') go(i - 1);
   });
   fetch('/data/writing/samples/' + task + '.json?v=2').then(function (r) { return r.json(); }).then(function (d) {
     texts = d.texts || []; if (i >= texts.length) i = 0; paint();

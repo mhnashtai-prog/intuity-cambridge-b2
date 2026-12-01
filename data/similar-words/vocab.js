@@ -119,7 +119,7 @@ function loadMeanings() {
 function meetHTML(set) {
   var m = MEANINGS && MEANINGS[String(set.setNumber)];
   if (!m) return '';
-  var rows = set.words.map(function (w) {
+  var rows = mixed(set).map(function (wi) { var w = set.words[wi];
     return m[w] ? '<div class="meet-row"><b>' + esc(w) + '</b><span>' + esc(m[w]) + '</span></div>' : '';
   }).join('');
   return '<button class="meet-pill" type="button" aria-expanded="false">Meanings</button>' +
@@ -214,12 +214,30 @@ function gapSplit(t) {
   return m ? [s.slice(0, m.index), s.slice(m.index + m[0].length)] : [s, ''];
 }
 
+/* MIXED WORDS (1 Dec 2026, the owner: "the topic vocabulary answers are sequential; they have to be mixed"):
+   most sets list their words in the order of the sentences, so the pool showed the answers 1, 2, 3, 4, 5.
+   Each set's words are now shown in an order of their own, drawn once a visit (the same in All sets and
+   One set, and never the sentences' order); a word keeps its own index, so checking is unchanged. */
+var ORDER = {};
+function mixed(set) {
+  var key = set.setNumber + ':' + set.words.join('|');
+  if (ORDER[key]) return ORDER[key];
+  var n = set.words.length, o = [], k;
+  for (k = 0; k < n; k++) o.push(k);
+  for (var tries = 0; tries < 8; tries++) {
+    for (k = n - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), t = o[k]; o[k] = o[j]; o[j] = t; }
+    var same = 0; for (k = 0; k < n; k++) if (o[k] === k) same++;
+    if (n < 3 || same <= 1) break;
+  }
+  return (ORDER[key] = o);
+}
 function cardHTML(set, si) {
   var kick = 'SET ' + set.setNumber;
   var head = set.label
     ? '<h2 class="poster-head">' + esc(set.label) + '</h2>'
     : '';
-  var pool = set.words.map(function (w, wi) {
+  var pool = mixed(set).map(function (wi) {
+    var w = set.words[wi];
     return '<button class="poster-pill word" type="button" data-s="' + si + '" data-w="' + wi +
            '">' + esc(w) + '</button>';
   }).join('');

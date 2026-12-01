@@ -1,0 +1,103 @@
+/* THE RING'S NEXT STOP (1 Dec 2026, the owner: "fix them", after a pupil's-eye walk of the Writing cycle:
+   stops 01–06 ended with nowhere to go but back, and a 15-year-old alone asked "what now?").
+   On a page opened from a task's cycle, one quiet pill at the bottom left, Help's twin, names the ring's
+   next stop ("Next stop · 04 Useful expressions ›": "stop", so it is never taken for a page's own Next, as Exercises' next line) and opens it, noting the visit as the ring does
+   (intuity.cycle.<task>). The ring itself stays as it is: no Next on it. Nothing on 07 Write (the last stop),
+   nothing outside a cycle, nothing in a frame. The stops come from the ring (cycle.html writes them to
+   sessionStorage 'intuity.cycle.stops' when it opens), so the two never disagree.
+   Like Help: it sits just above the page's bottom bars, tucks away while he scrolls down through a text,
+   and steps aside while a results card or other dialog is open, or in a round's focus mode. */
+(function () {
+  'use strict';
+  if (window.top !== window) return;
+  var task, stops;
+  try {
+    if (localStorage.getItem('intuity.cycle') === '0') return;
+    task = sessionStorage.getItem('intuity.cycle.task');
+    stops = JSON.parse(sessionStorage.getItem('intuity.cycle.stops') || 'null');
+  } catch (e) { return; }
+  if (!task || !stops || stops.task !== task || !stops.list) return;
+
+  /* the page must be this task's: its ?task=, ?type= or the board's topic, when it names one */
+  var P = new URLSearchParams(location.search);
+  var TOPIC = { essay: 'essays', email: 'emails', article: 'articles', review: 'reviews', story: 'story', report: 'reports' };
+  var mine = P.get('task') || P.get('type') || '';
+  var tm = /^writing-(\w+)/.exec(P.get('topic') || ''); if (!mine && tm) mine = TOPIC[tm[1]] || '';
+  if (mine === 'narrative') mine = 'story';
+  if (mine && mine !== task) return;
+
+  var here = -1;
+  stops.list.forEach(function (s, i) {
+    if (here >= 0) return;
+    try { if (new URL(s[1], location.origin).pathname === location.pathname) here = i; } catch (e) {}
+  });
+  if (here < 0 || here >= stops.list.length - 1) return;
+  var nx = here + 1, next = stops.list[nx];
+
+  function start() {
+    var css = document.createElement('style');
+    css.textContent =
+      '.cn-pill{position:fixed;left:12px;bottom:12px;z-index:998;display:inline-flex;align-items:center;gap:.45em;max-width:calc(100vw - 120px);' +
+        'font:600 .8125rem/1 Geist,system-ui,sans-serif;color:#14110E;background:#FAF8F5;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' +
+        'border-radius:999px;padding:.6rem .85rem;box-shadow:0 2px 10px rgba(20,17,14,.14),0 0 0 1px rgba(20,17,14,.05);' +
+        '-webkit-tap-highlight-color:transparent;transition:bottom .2s,opacity .2s,transform .2s}' +
+      '.cn-pill i{font:600 .625rem/1 "Geist Mono",ui-monospace,monospace;font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#8A8378}' +
+      '.cn-pill b{font-weight:700;color:#5E7A70}' +
+      '.cn-pill.cn-tuck{opacity:0;transform:translateY(14px);pointer-events:none}' +
+      '.cn-pill:focus-visible{outline:2px solid #C2956E;outline-offset:2px}' +
+      'body.playing .cn-pill{display:none!important}' +
+      '@media print{.cn-pill{display:none!important}}';
+    document.head.appendChild(css);
+    var a = document.createElement('a');
+    a.className = 'cn-pill'; a.href = next[1]; a.target = '_top';
+    a.setAttribute('aria-label', 'Next stop: ' + (nx + 1) + ' ' + next[0]);
+    a.innerHTML = '<i>Next stop</i><b></b><span></span><span aria-hidden="true">›</span>';
+    a.querySelector('b').textContent = ('0' + (nx + 1)).slice(-2);
+    a.querySelector('span').textContent = next[0];
+    a.addEventListener('click', function () {
+      var SK = 'intuity.cycle.' + task, st;
+      try { st = JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { st = {}; }
+      var done = st.done || []; if (done.indexOf(nx) < 0) done.push(nx);
+      try { localStorage.setItem(SK, JSON.stringify({ cur: nx, done: done })); } catch (e) {}
+    });
+    document.body.appendChild(a);
+    /* a page that scrolls gets room at its end, so its last button (Exercises' Check) can always come clear of the pill */
+    var roomed = false;
+    function room() {
+      if (roomed || document.documentElement.scrollHeight <= window.innerHeight + 2) return;
+      roomed = true;
+      var pb = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+      document.body.style.setProperty('padding-bottom', (pb + 56) + 'px', 'important');
+    }
+
+    function place() {
+      var vh = window.innerHeight, top = vh;
+      [].forEach.call(document.body.querySelectorAll('body *'), function (el) {
+        if (el === a || el.closest('.hp-ov') || el.classList.contains('hp-pill')) return;
+        var cs = getComputedStyle(el);
+        if (cs.position !== 'fixed' && cs.position !== 'sticky') return;
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        var r = el.getBoundingClientRect();
+        if (r.width < 160 || r.height < 20 || r.height > vh * 0.45) return;
+        if (r.top > vh * 0.5 && r.bottom > vh * 0.6 && r.top < top) top = r.top;
+      });
+      a.style.bottom = Math.max(12, vh - top + 10) + 'px';
+      var dlg = [].some.call(document.querySelectorAll('[role=dialog],[aria-modal=true]'), function (d) {
+        if (d.closest('.hp-ov') || d.closest('.ri-veil')) return false;
+        var cs = getComputedStyle(d); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.1) return false;
+        var r = d.getBoundingClientRect(); return r.width > 200 && r.height > vh * 0.4;
+      });
+      a.style.display = dlg ? 'none' : '';
+    }
+    place(); room(); window.addEventListener('resize', place);
+    var lastY = window.scrollY;
+    window.addEventListener('scroll', function () {
+      var y = window.scrollY, d = y - lastY, end = y < 40 || window.innerHeight + y >= document.documentElement.scrollHeight - 40;
+      if (end || d < -6) a.classList.remove('cn-tuck'); else if (d > 6) a.classList.add('cn-tuck');
+      if (Math.abs(d) > 6 || end) lastY = y;
+    }, { passive: true });
+    setInterval(function () { place(); room(); }, 800);
+    document.addEventListener('click', function () { setTimeout(place, 350); }, true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

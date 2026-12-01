@@ -43,7 +43,7 @@
         '-webkit-tap-highlight-color:transparent;transition:bottom .2s,opacity .2s,transform .2s}' +
       '.cn-pill i{font:600 .625rem/1 "Geist Mono",ui-monospace,monospace;font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#8A8378}' +
       '.cn-pill b{font-weight:700;color:#5E7A70}' +
-      '.cn-pill.cn-tuck{opacity:0;transform:translateY(14px);pointer-events:none}' +
+      '.cn-pill.cn-tuck,.cn-pill.cn-cover{opacity:0;transform:translateY(14px);pointer-events:none}' +
       '.cn-pill:focus-visible{outline:2px solid #C2956E;outline-offset:2px}' +
       'body.playing .cn-pill{display:none!important}' +
       '@media print{.cn-pill{display:none!important}}';
@@ -88,6 +88,28 @@
         var r = d.getBoundingClientRect(); return r.width > 200 && r.height > vh * 0.4;
       });
       a.style.display = dlg ? 'none' : '';
+      /* 1 Dec 2026 (a pupil's-eye check: at rest it covered Exercises' Check, Watch's chips and the Models' ‹ arrow):
+         the pill never sits on a button, link or field of the page. It lifts just above what it would cover, while it
+         stays in the lowest third of the screen; past that it steps aside until the page moves clear of it (the room at
+         the page's end does that). A whole-card or whole-video tap area does not count. */
+      var vh2 = window.innerHeight, bottom = Math.max(12, vh - top + 10), hit = false;
+      var over = function (b) {
+        var bt = vh2 - b, pr = { left: 12, right: 12 + a.offsetWidth, bottom: bt, top: bt - a.offsetHeight }, hi = null;
+        [].forEach.call(document.querySelectorAll('button,a,input,textarea,select,[role=button]'), function (el) {
+          if (el === a || a.contains(el) || el.closest('.hp-pill,.hp-ov,.cn-pill') || el.offsetParent === null) return;
+          var r = el.getBoundingClientRect(); if (!r.width || !r.height || r.width * r.height > vh2 * window.innerWidth * 0.2) return;
+          if (!(r.right <= pr.left || r.left >= pr.right || r.bottom <= pr.top || r.top >= pr.bottom)) hi = hi === null ? r.top : Math.min(hi, r.top);
+        });
+        return hi;
+      };
+      for (var k = 0; k < 4; k++) {
+        var t = over(bottom); if (t === null) { hit = false; break; }
+        hit = true; bottom = vh2 - t + 8;
+        if (bottom + a.offsetHeight > vh2 / 3) break;
+      }
+      if (hit && over(bottom) === null && bottom + a.offsetHeight <= vh2 / 3) hit = false;
+      a.style.bottom = bottom + 'px';
+      a.classList.toggle('cn-cover', hit);
     }
     place(); room(); window.addEventListener('resize', place);
     var lastY = window.scrollY;
@@ -95,6 +117,7 @@
       var y = window.scrollY, d = y - lastY, end = y < 40 || window.innerHeight + y >= document.documentElement.scrollHeight - 40;
       if (end || d < -6) a.classList.remove('cn-tuck'); else if (d > 6) a.classList.add('cn-tuck');
       if (Math.abs(d) > 6 || end) lastY = y;
+      place();
     }, { passive: true });
     setInterval(function () { place(); room(); }, 800);
     document.addEventListener('click', function () { setTimeout(place, 350); }, true);

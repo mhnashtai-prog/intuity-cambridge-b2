@@ -131,6 +131,9 @@ function CYC(k) { try { return localStorage.getItem('intuity.cycle') !== '0' && 
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     var nav = document.createElement('nav'); nav.className = 'roof'; nav.setAttribute('aria-label', hit.roof.name);
     if (hit.roof.items.length < 2) nav.hidden = true;   /* one page is not a row of tabs */
+    /* 1 Dec 2026 (owner: "hide them for every screen if it ever happens"): opened from a ring, the Revision roof's
+       tabs (Revision · Challenge · Dictation) lead off the ring, so they are not drawn, at any width; the ring is the only map */
+    try { if (hit.roof.name === 'Revision' && localStorage.getItem('intuity.cycle') !== '0' && sessionStorage.getItem('intuity.cycle.task')) nav.hidden = true; } catch (e) {}
     nav.innerHTML = hit.roof.items.map(function (x, i) {
       return '<a href="/' + x.url + '"' + (i === hit.i ? ' class="on" aria-current="page"' : '') + ' target="_top">' + x.name + '</a>';
     }).join('');

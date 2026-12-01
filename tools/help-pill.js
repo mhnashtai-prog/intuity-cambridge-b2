@@ -12,6 +12,12 @@
   if (/\/full-test\//.test(P) || /\/index\.html$|^\/$/.test(P)) return;
 
   var HELP = [
+    [/\/writing\/revision\.html/, { label: 'Revision', task: 'Swipe rounds for one task',
+      open: 'Eight sentences from real answers, one at a time: send each card to its side.',
+      how: ['Swipe the card left or right, or tap the side under it.',
+            'A Not yet stays on the card with the reason: read it, then tap to go on.',
+            'Pick another round in the row under the title.'],
+      tip: 'Before you swipe, find the words that gave it away: they are in bold.' }],
     [/\/writing\/samples\.html/, { label: 'Samples', task: 'Every text, one at a time',
       open: 'Whole answers to read: the Guided one first, then the options under it.',
       how: ['Read the Guided answer first, then an option: what do they do the same way?',

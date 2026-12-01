@@ -12,6 +12,12 @@
   if (/\/full-test\//.test(P) || /\/index\.html$|^\/$/.test(P)) return;
 
   var HELP = [
+    [/\/writing\/ready\.html/, { label: 'Am I ready?', task: 'A test of every part of the text',
+      open: 'Hooks, your view, topic sentences, linkers, the conclusion and word choice: a few questions on each, scored at the end.',
+      how: ['Answer every question; nothing is shown until you Submit.',
+            'Read your result: each part says how many you got, and Fix next opens the stop that practises it.',
+            'Go through the review: every option says what it does, so a not yet teaches you something.'],
+      tip: 'Take it before 07 Write. Ready means you know the parts; writing puts them together.' }],
     [/\/writing\/revision\.html/, { label: 'Revision', task: 'Swipe rounds for one task',
       open: 'Eight sentences from real answers, one at a time: send each card to its side.',
       how: ['Swipe the card left or right, or tap the side under it.',

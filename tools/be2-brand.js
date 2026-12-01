@@ -94,6 +94,25 @@
     var m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; m.content = 'INTUITY'; h.appendChild(m); }
 } catch (e) {} })();
 /* THE ROUTE (30 Nov 2026 – 5 Jan 2027): each page opened is noted on the phone for /route.html (tools/route.js) */
+/* THE CYCLE, ON TRIAL (1 Dec 2026): a page opened from a task's cycle (skills/writing/cycle.html) leads back
+   to the cycle, not to the Writing menu; the menu forgets the cycle when it opens */
+(function () { try {
+  if (localStorage.getItem('intuity.cycle') !== '1') return;
+  var t = sessionStorage.getItem('intuity.cycle.task'); if (!t) return;
+  var NAME = { essays: 'Essays' };
+  function fix() { [].forEach.call(document.querySelectorAll('#back, .back-link, a.back'), function (a) {
+    var h = a.getAttribute('href') || '';
+    if (/openModal=writing/.test(h) || (t === 'essays' && /\/essays\/essay-model\.html/.test(h) && !/essay-model\.html$/.test(location.pathname))) { a.href = '/skills/writing/cycle.html?task=' + t; a.textContent = '\u2190 ' + (NAME[t] || 'Back'); a.removeAttribute('onclick'); } }); }
+  if (document.readyState !== 'loading') fix(); else document.addEventListener('DOMContentLoaded', fix);
+  addEventListener('load', fix);
+  /* the task's own scripts (writing-roof.js, writing-chrome.js) may set their back link later: the tap decides */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('#back, .back-link, a.back'); if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (/openModal=writing/.test(h) || (t === 'essays' && /\/essays\/essay-model\.html/.test(h))) {
+      e.preventDefault(); e.stopPropagation(); (window.top || window).location.href = '/skills/writing/cycle.html?task=' + t; }
+  }, true);
+} catch (e) {} })();
 (function () { try { if (window.top !== window) return; var sc = document.createElement('script'); sc.src = '/tools/route.js?v=1'; (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 /* THE HELP PILL (27 Nov 2026): one pill, one corner, a FiveCard on tap; only where help is written (tools/help-pill.js) */
 (function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=14'; sc.defer = true;

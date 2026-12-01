@@ -177,8 +177,10 @@
   need('link', 'href', '/tools/five-card.css?v=7');
 
   var css =
-    '.hp-pill{position:fixed;right:12px;z-index:999;font:600 .8125rem/1 Geist,system-ui,sans-serif;color:#14110E;background:#FAF8F5;' +
-      'border:0;border-radius:999px;padding:.6rem .95rem;box-shadow:0 2px 10px rgba(20,17,14,.14),0 0 0 1px rgba(20,17,14,.05);cursor:pointer;' +
+    /* 1 Dec 2026 (owner: "please", after a pupil's-eye check: the plain cream pill sat among the answer chips and read as one more answer):
+       a small dark ? badge before the word marks it as a control, never an option */
+    '.hp-pill{position:fixed;right:12px;z-index:999;display:inline-flex;align-items:center;gap:.45em;font:600 .8125rem/1 Geist,system-ui,sans-serif;color:#14110E;background:#FAF8F5;' +
+      'border:0;border-radius:999px;padding:.5rem .9rem .5rem .5rem;box-shadow:0 2px 10px rgba(20,17,14,.14),0 0 0 1px rgba(20,17,14,.05);cursor:pointer;' +
       '-webkit-tap-highlight-color:transparent;transition:bottom .2s,opacity .2s,transform .2s}' +
     /* 29 Nov 2026 (two experts' second walk-through: Help covered the words he was reading): it tucks away
        while he scrolls down through a text, and comes back when he scrolls up or reaches either end */
@@ -186,6 +188,7 @@
     '.hp-pill:focus-visible{outline:2px solid #C2956E;outline-offset:2px}' +
     /* 29 Nov 2026: a round in focus mode (Defuse, Forge: body.playing) has no room for Help; it is back at the summary */
     'body.playing .hp-pill{display:none!important}' +
+    '.hp-q{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#14110E;color:#FAF8F5;font:700 11px/1 Geist,system-ui,sans-serif}' +
     '.hp-ov{position:fixed;inset:0;z-index:1000;background:rgba(20,17,14,.32);display:flex;align-items:flex-end;justify-content:center}' +
     '.hp-ov[hidden]{display:none}' +
     '.hp-sheet{width:min(560px,100%);max-height:86vh;overflow:auto;background:#F3F1ED;border-radius:18px 18px 0 0;' +
@@ -208,7 +211,7 @@
   function start() {
     /* a page's own Help button (Open cloze, Key word transformation) gives way to this one */
     [].forEach.call(document.querySelectorAll('.help-link'), function (b) { b.style.display = 'none'; });
-    var pill = document.createElement('button'); pill.type = 'button'; pill.className = 'hp-pill'; pill.textContent = 'Help';
+    var pill = document.createElement('button'); pill.type = 'button'; pill.className = 'hp-pill'; pill.innerHTML = '<span class="hp-q" aria-hidden="true">?</span>Help'; pill.setAttribute('aria-label', 'Help');
     pill.setAttribute('aria-haspopup', 'dialog');
     var ov = document.createElement('div'); ov.className = 'hp-ov'; ov.hidden = true;
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Help: ' + H.task);

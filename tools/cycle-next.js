@@ -108,6 +108,16 @@
         if (bottom + a.offsetHeight > vh2 / 3) break;
       }
       if (hit && over(bottom) === null && bottom + a.offsetHeight <= vh2 / 3) hit = false;
+      /* lifted, it must not sit on the page's words either (Exercises' "Tap the phrase in order"): else it steps aside */
+      if (!hit && bottom > Math.max(12, vh - top + 10)) {
+        var bt2 = vh2 - bottom, R = { left: 12, right: 12 + a.offsetWidth, bottom: bt2, top: bt2 - a.offsetHeight };
+        var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), nd, rg = document.createRange();
+        while ((nd = tw.nextNode())) {
+          if (!nd.nodeValue.trim() || !nd.parentElement || nd.parentElement.closest('.cn-pill,.hp-pill,.hp-ov') || nd.parentElement.offsetParent === null) continue;
+          rg.selectNodeContents(nd); var rr = rg.getBoundingClientRect();
+          if (rr.width && !(rr.right <= R.left || rr.left >= R.right || rr.bottom <= R.top || rr.top >= R.bottom)) { hit = true; break; }
+        }
+      }
       a.style.bottom = bottom + 'px';
       a.classList.toggle('cn-cover', hit);
     }

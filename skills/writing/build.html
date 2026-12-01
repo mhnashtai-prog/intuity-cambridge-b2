@@ -332,6 +332,13 @@ body.cin-open .cin{opacity:1;visibility:visible;transition:opacity .26s ease,vis
 #cMain .bnx svg{width:9px;height:14px}
 @media (hover:hover){ #cMain .bnx:hover{color:#14110E;background:rgba(20,17,14,.05)} }
 #cMain .bnx:active{background:rgba(176,134,92,.16);color:#14110E}
+/* BUILD STARTS EMPTY (1 Dec 2026, the owner: Build your own "engages them in the process of making and deciding";
+   it opened looking like a finished model, so pupils thought the tab did nothing): each part waits as an empty
+   slot until the pupil chooses it; the first tap shows a first version, › then brings the others */
+#cMain .fc-sec.empty .fc-in>:not(.bempty),#cMain .fc-sec.empty>.bnx{display:none}
+#cMain .bempty{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:12px 14px;margin:2px 0;border:1.5px dashed rgba(20,17,14,.22);border-radius:10px;font:500 .9rem/1.35 Geist,system-ui,sans-serif;color:#5C5852}
+#cMain .bempty:focus-visible{outline:2px solid #C2956E;outline-offset:2px}
+@media (hover:hover){ #cMain .bempty:hover{border-color:rgba(20,17,14,.4);color:#14110E} }
 #cMain .bnx:focus-visible{outline:2px solid #B0865C;outline-offset:1px}
 @media (prefers-reduced-motion:reduce){ #cMain .bt{transition:none} }
 /* the Spin | Ready pill: one quiet switch at the right of the card title */
@@ -1302,8 +1309,16 @@ function addArrows(m){
     if(si===1&&!el.querySelector('.ps-pill')){ const id=psId(m); if(id) el.insertAdjacentHTML('beforeend',
       `<a class="ps-pill" href="/skills/writing/sheet.html?task=${m.type==='reviews'?'reviews':'essays'}&s=${id}&ps=1" target="_top" aria-label="Paragraph structure: the six steps of a body paragraph, with examples"><span><i class="d"><b style="--c:#A9885F"></b><b style="--c:#C4692C"></b><b style="--c:#9C7148"></b><b style="--c:#5E8476"></b><b style="--c:#9A5A2C"></b><b style="--c:#484641"></b></i>Paragraph structure</span></a>`); }
     if(!S.lines.some((L,li)=>ensureOptions(m,si,li).h.length>1)){ el.classList.add('one'); return; }
-    el.insertAdjacentHTML('beforeend',`<button type="button" class="bnx" aria-label="Another way to write the ${esc((S.word||'section').toLowerCase())}">${CHEV}</button>`); });
+    el.insertAdjacentHTML('beforeend',`<button type="button" class="bnx" aria-label="Another way to write the ${esc((S.word||'section').toLowerCase())}">${CHEV}</button>`);
+    if(BUILDONLY&&!(m.picked&&m.picked[si])){ el.classList.add('empty');
+      const part=k===0?'opening':k===secs.length-1?'ending':'main points';
+      (el.querySelector('.fc-in')||el).insertAdjacentHTML('afterbegin',`<button type="button" class="bempty">Choose your ${part} ›</button>`); } });
 }
+/* the first tap on an empty part shows its first version; it counts as chosen from then on */
+function pickSec(si){ const m=OPEN; if(!m) return; m.picked=m.picked||{}; m.picked[si]=true;
+  const el=document.querySelector(`#cMain .bs[data-si="${si}"]`); if(el){ el.classList.remove('empty'); const b=el.querySelector('.bempty'); if(b) b.remove(); }
+  try{ if(window.SFX&&SFX.isOn()) (SFX.soft||SFX.pop)(); }catch(e){}
+  keepNow(); fitCin(); }
 function secHTML(m,si){
   const S=m.secs[si], many=S.lines.some((L,li)=>ensureOptions(m,si,li).h.length>1);
   return `<div class="bs${many?'':' one'}" data-si="${si}"><div class="bt">${secText(S)}</div>`+
@@ -1324,10 +1339,12 @@ function turnSec(si,dir){
   setTimeout(()=>{ box.innerHTML=fresh(); box.style.setProperty('--dx',(dir>0?14:-14)+'px'); box.classList.remove('out'); box.classList.add('in');
     requestAnimationFrame(()=>requestAnimationFrame(()=>{ box.classList.remove('in'); fitCin(); })); },140);
 }
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#cMain .bnx'); if(b) turnSec(+b.closest('.bs').dataset.si,1); });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#cMain .bnx,#cMain .bempty'); if(!b) return; const sec=b.closest('.bs'), si=+sec.dataset.si;
+  if(sec.classList.contains('empty')) pickSec(si); else turnSec(si,1); });
 /* a sideways swipe across a section turns it; up and down still scroll */
 (()=>{ let x0=null,y0=0,si=-1;
   document.addEventListener('touchstart',e=>{ const s=e.target.closest&&e.target.closest('#cMain .bs:not(.one)'); if(!s){ x0=null; return; }
+    if(s.classList.contains('empty')){ x0=null; return; }
     x0=e.touches[0].clientX; y0=e.touches[0].clientY; si=+s.dataset.si; },{passive:true});
   document.addEventListener('touchend',e=>{ if(x0===null) return; const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; x0=null;
     if(Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.4) turnSec(si,dx<0?1:-1); },{passive:true});
@@ -1417,8 +1434,11 @@ function placeWheels(){ const hd=document.querySelector('.header')||$('subjects'
    No Save button to forget. */
 const KKEY=m=>'intuity.models.keep.'+m.type+'.'+(m.rec&&m.rec.key)+'.'+m.n;
 function keepNow(){ if(!BUILDONLY||!OPEN||OPEN.saved) return;
-  try{ localStorage.setItem(KKEY(OPEN),JSON.stringify(OPEN.secs.map(S=>S.lines.map(L=>L.h[L.i]&&L.h[L.i].html)))); }catch(e){} }
+  try{ localStorage.setItem(KKEY(OPEN),JSON.stringify(OPEN.secs.map(S=>S.lines.map(L=>L.h[L.i]&&L.h[L.i].html))));
+    localStorage.setItem(KKEY(OPEN)+'.picked',JSON.stringify(OPEN.picked||{})); }catch(e){} }
 function restoreKept(m){ if(!BUILDONLY) return; let k=null; try{ k=JSON.parse(localStorage.getItem(KKEY(m))||'null'); }catch(e){} if(!k) return;
+  let pk=null; try{ pk=JSON.parse(localStorage.getItem(KKEY(m)+'.picked')||'null'); }catch(e){}
+  m.picked=pk||{}; if(!pk) m.secs.forEach((S,si)=>{ m.picked[si]=true; });   /* the parts he chose come back chosen (an older build: all of them) */
   m.secs.forEach((S,si)=>S.lines.forEach((L,li)=>{ const h=k[si]&&k[si][li]; if(!h) return;
     let j=L.h.findIndex(o=>o&&o.html===h); if(j<0){ L.h.push({html:h}); j=L.h.length-1; } L.i=j; })); }
 /* YOUR QUESTION IN THE FRAME (16 Nov 2026, a learner's review: "I was hoping the frame would
@@ -1503,8 +1523,8 @@ init();
 </script>
 <script src="/skills/grammar-rules/intuity-sound.js?v=2"></script>
 <script src="/tools/intuity-cheer.js?v=2"></script>
-<script src="/data/writing/writing-chrome.js?v=51"></script>
-<script src="/tools/writing-roof.js?v=50" defer></script>
+<script src="/data/writing/writing-chrome.js?v=52"></script>
+<script src="/tools/writing-roof.js?v=51" defer></script>
 <!-- the ring's next stop, on a page opened from a Writing cycle (1 Dec 2026) -->
 <script src="/tools/cycle-next.js?v=3" defer></script>
 </body>

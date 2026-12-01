@@ -711,5 +711,5 @@ Array.prototype.forEach.call(document.querySelectorAll('.wr-filters'), function 
 
 /* ESSAY ROUTES (17 Nov 2026): on the essay pages, the six types read as two routes and three extras */
 (function () { try { if (!/essay|[?&](type|task)=essays|[?&]type=fa/i.test(location.pathname + location.search)) return;
-  if (document.querySelector('script[src*="essay-routes.js?v=7"]')) return;
-  var s = document.createElement('script'); s.src = '/tools/essay-routes.js?v=7'; s.defer = true; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
+  if (document.querySelector('script[src*="essay-routes.js?v=8"]')) return;
+  var s = document.createElement('script'); s.src = '/tools/essay-routes.js?v=8'; s.defer = true; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();

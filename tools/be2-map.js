@@ -178,17 +178,17 @@ var TASKROOFS = {
      read and kept, so it joins Learn it; the doing goes behind Practise it. */
   learn:{ name:"Learn it", items:[
     /* 1 Dec 2026 (the owner: "when the user clicks Models, the default is our old gallery view of the
-       models"; the four tabs: Models, The five, Build your own, Ready-made): the gallery of finished
+       models"; the four tabs: Models, The five, Build your own, Ready-made; renamed 1 Dec 2026, in a UK coursebook's words: Models · 5 sentences · Build your own · Study cards): the gallery of finished
        models, ‹ 1 / 13 ›, is the first tab and the ring's 03 Models */
     {name:"Models", url:"skills/writing/build.html?type={k}&view=models&embed=1"},
     /* 19 Nov 2026 (the owner): "Basics" on trial; a class poll against "5 Sentences" decides */
-    {name:"The five", url:"skills/writing/five.html?task={k}"},
+    {name:"5 sentences", url:"skills/writing/five.html?task={k}"},
     /* 22 Nov 2026 (the owner): the Guided essay straight after Basics, essays only: the core
        phrases of Basics seen at once in a whole essay (introduce, then the model, then variety) */
     /* 25 Nov 2026: Guided left these tabs; it is step 4 of the practice track */
     {name:"Build your own", url:"skills/writing/build.html?type={k}&view=models"},   /* 17 Nov: a frame you build, not model essays (those are in door 3) */
     /* 25 Nov 2026 (the owner: "we lost the ready-made cards next to Build"): Cards is back */
-    {name:"Ready-made", url:"skills/writing/cue-cards-print.html?type={print}"}
+    {name:"Study cards", url:"skills/writing/cue-cards-print.html?type={print}"}
     /* 25 Nov 2026 (the owner: Basics must be immediately likeable): Cards left these tabs; the Model
        page is the study card now */
     /* 17 Nov 2026 (the owner, after a teen's review): Essentials left Learn it. It opened on the same
@@ -204,7 +204,7 @@ var TASKROOFS = {
   ]}
 };
 var TASKVARS = {
-  essays:{print:"fa,op,ps,ce,st", topic:"essay"}   /* 17 Nov: Agree & Disagree folds into Your view (tools/essay-routes.js?v=7) */, emails:{print:"ef-app,ef-req,ei-news,ei-advice", topic:"email"},
+  essays:{print:"fa,op,ps,ce,st", topic:"essay"}   /* 17 Nov: Agree & Disagree folds into Your view (tools/essay-routes.js?v=8) */, emails:{print:"ef-app,ef-req,ei-news,ei-advice", topic:"email"},
   articles:{print:"ar", topic:"article"}, reviews:{print:"rv", topic:"review"}, reports:{print:"rp", topic:"report"}, story:{print:"sy", topic:"story"}
 };
 /* A menu's round pill in its footer, apart from the tiles, as DAILY 5 is on the home page */

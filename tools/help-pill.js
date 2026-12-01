@@ -13,8 +13,8 @@
 
   var HELP = [
     [/\/writing\/ready\.html/, { label: 'Am I ready?', task: 'A test of every part of the text',
-      open: 'Opening sentences, your aim, topic sentences, linkers, the conclusion and word choice: a few questions on each, scored at the end.',
-      how: ['Answer every question; nothing is shown until you Submit.',
+      open: 'Opening sentences, your aim, topic sentences, linkers, the conclusion and word choice, scored at the end. Some questions you choose, some you type, some you put in order.',
+      how: ['Answer every question; nothing is shown until you Submit. Typed linkers: any one that does the same job counts.',
             'Read your result: each part says how many you got, and Fix next opens the stop that practises it.',
             'Go through the review: every option says what it does, so a not yet teaches you something.'],
       tip: 'Take it before 07 Write. Ready means you know the parts; writing puts them together.' }],

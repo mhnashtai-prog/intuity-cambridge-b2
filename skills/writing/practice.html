@@ -34,6 +34,9 @@ body{background:var(--screen,#F3F1ED);color:var(--ink);margin:0;font-family:'Gei
 main{flex:1;display:flex;flex-direction:column;align-items:center;padding:calc(var(--hh,190px) + 14px) 16px calc(24px + env(safe-area-inset-bottom))}
 .pr-card{width:100%;max-width:520px;box-shadow:0 1px 3px rgba(0,0,0,.10);border-radius:0!important;padding:18px 18px 6px!important;touch-action:pan-y}
 .pr-card .fc-t{font-size:clamp(34px,10vw,44px)!important;margin-top:10px}
+/* the question a whole essay answers (1 Dec 2026): one quiet line under the title */
+.pr-card .pr-q{display:block;margin:10px 0 2px;font:500 .92rem/1.4 Geist,system-ui,sans-serif;color:#3A3530}
+.pr-card .pr-q small{display:block;margin-top:4px;font:600 .62rem/1.4 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#6B645C}
 .pr-card .fc-bar{width:40px;height:4px;margin-top:10px}
 .pr-card .fc{margin-top:16px}
 .pr-p{display:block;font-size:clamp(17px,4.6vw,19px);line-height:1.5;color:var(--ink);font-weight:500}
@@ -183,6 +186,15 @@ html.roofed-task .pr-tabs{display:none}
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   let D; try{ D=await fetch('/data/writing/practice.json?v=5',{cache:'no-cache'}).then(r=>r.json()); }
   catch(e){ $('card').textContent='Could not load the practice cards.'; return; }
+  /* ONE ESSAY, ONE QUESTION (1 Dec 2026, an expert's walk: a Full card mixed public transport, video games and
+     homework, and had only two points): an essay's Full card is one of the 26 Guided answers of the Samples gallery,
+     its question shown, its five paragraphs in the exam's shape (opening, first point, second point, your own idea,
+     conclusion); each line's key phrase comes back as chips, its own words given */
+  let GD=[]; try{ GD=((await fetch('/data/writing/samples/essays.json?v=3').then(r=>r.json())).texts||[]).map(t=>{
+      const g=(t.versions||[]).find(v=>/^guided$/i.test(v.label)); if(!g) return null;
+      const L=g.paras.map(x=>{ const f=String(x[1]||'').trim().split(/(?<=[.!?])\s+/)[0], m=/^«([^»]+)»\s*(.*)$/.exec(f);
+        return m&&m[1].trim().split(/\s+/).length>1?{p:m[1].trim().replace(/,$/,',')+' …',ex:{t:'',end:m[2].replace(/[«»]/g,'')}}:null; });
+      return L.length===5&&L.every(Boolean)?{q:t.question,ctx:t.context,pts:t.points||[],L}:null; }).filter(Boolean); }catch(e){ GD=[]; }
   const TASKS=Object.keys(D.tasks), MODES=[['full','Full'],['intro','Intro'],['body','Body'],['end','End']]   /* 27 Nov 2026: the card's own words, so the toggle fits every phone */, ROLE={intro:'Intro',body:'Body',end:'End'};
   const q=new URLSearchParams(location.search), mem=k=>{ try{ return localStorage.getItem('intuity.practice.'+k); }catch(e){ return null; } }, keep=(k,v)=>{ try{ localStorage.setItem('intuity.practice.'+k,v); }catch(e){} };
   let TASK=TASKS.includes(q.get('task'))?q.get('task'):TASKS.includes(mem('task'))?mem('task'):'essays';
@@ -240,7 +252,7 @@ html.roofed-task .pr-tabs{display:none}
   const lineOf=(s,P)=>({s,P,ans:chips(P),tray:null,placed:[],lock:0,tries:0,state:''});
   function newFR(same){
     const deck=same&&FR?FR.deck:[];
-    FR={deck,res:[],card:0,kept:0,missed:0,run:0,best:0,n:(FR?FR.n:0)+(same?0:1),end:false,per:MODE==='full'?4:1};
+    FR={deck,res:[],card:0,kept:0,missed:0,run:0,best:0,n:(FR?FR.n:0)+(same?0:1),end:false,per:MODE==='full'?(TASK==='essays'&&GD.length?5:4):1};
   }
   function deal(){
     if(!FR||FR.end) newFR(false);
@@ -256,10 +268,12 @@ html.roofed-task .pr-tabs{display:none}
       const MORE=/^(secondly|another|a further|an additional|moreover|furthermore|in addition|what is more|besides|on the other hand|while|however|nevertheless|despite|although|admittedly)\b|\b(also|another)\b/i;
       const two=()=>{ const open=by('body').filter(p=>!MORE.test(p.p)); let a=pick('body'), k=0; while(MORE.test(a.p)&&open.length&&k++<12) a=pick('body');
         let b=pick('body'); k=0; while(b===a&&k++<5) b=pick('body'); return [a,b]; };
-      spec={reg,lines:MODE==='full'?[['intro',pick('intro')],...two().map(P=>['body',P]),['end',pick('end')]]:[[MODE,pick(MODE)]]};
+      if(MODE==='full'&&TASK==='essays'&&GD.length){ const E=draw('essays:guided',GD);
+        spec={reg:null,q:E,labs:['Intro','Note 1','Note 2','Your idea','End'],lines:[['intro',E.L[0]],['body',E.L[1]],['body',E.L[2]],['body',E.L[3]],['end',E.L[4]]]}; }
+      else spec={reg,lines:MODE==='full'?[['intro',pick('intro')],...two().map(P=>['body',P]),['end',pick('end')]]:[[MODE,pick(MODE)]]};
       FR.deck[FR.card]=spec;
     }
-    CUR={reg:spec.reg,lines:spec.lines.map(([s,P])=>lineOf(s,P)),at:0};
+    CUR={reg:spec.reg,q:spec.q||null,labs:spec.labs||null,lines:spec.lines.map(([s,P])=>lineOf(s,P)),at:0};
     CUR.lines.forEach(L=>L.tray=mix(L.ans.length)); N=FR.card+1;
   }
   const fhud=()=>{ const tot=FROUND*FR.per, done=FR.kept+FR.missed; return done===0?'<span class="so-hud" hidden></span>':
@@ -278,9 +292,10 @@ html.roofed-task .pr-tabs{display:none}
     $('bNext').hidden=true;
     if(!CUR){ $('pick').hidden=true; $('bCheck').hidden=true; return paintFinishEnd(); }
     const T=D.tasks[TASK]; let prev='';
-    const rows=CUR.lines.map((L,i)=>{ const role=L.s===prev?'':ROLE[L.s]; prev=L.s;
+    const rows=CUR.lines.map((L,i)=>{ const role=CUR.labs?CUR.labs[i]:L.s===prev?'':ROLE[L.s]; prev=L.s;
       return `<span class="fc-sec"><span class="fc-role">${role}</span><span class="fc-in"><span class="pr-p${i>CUR.at?' wait':''}"><span class="fi-slot" id="fs${i}">${slot(L,i)}</span>${tail(L)}</span></span></span>`; }).join('');
     $('card').innerHTML=`<span class="fc-k">Start it · ${esc(T.label)}${CUR.reg?' · '+esc(CUR.reg):''} · Round ${FR.n}</span><span class="fc-t">${esc(T.label)} <span class="fc-n">${N}</span></span><span class="fc-bar" aria-hidden="true"></span>`+
+      (CUR.q?`<span class="pr-q">${esc(CUR.q.q)}<small>${CUR.q.pts.map(esc).join(' · ')}</small></span>`:'')+
       finBar()+fhud()+`<span class="fc">${rows}</span><span class="so-why" id="soWhy" hidden></span>`;
     tray();
   }

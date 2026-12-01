@@ -97,25 +97,28 @@
 /* THE CYCLE, ON TRIAL (1 Dec 2026): a page opened from a task's cycle (skills/writing/cycle.html) leads back
    to the cycle, not to the Writing menu; the menu forgets the cycle when it opens */
 (function () { try {
-  if (localStorage.getItem('intuity.cycle') !== '1') return;
+  if (localStorage.getItem('intuity.cycle') === '0') return;
   var t = sessionStorage.getItem('intuity.cycle.task'); if (!t) return;
-  var NAME = { essays: 'Essays' };
+  var NAME = { essays: 'Essays', emails: 'Emails', articles: 'Articles', reviews: 'Reviews', story: 'Stories', reports: 'Reports' };
+  var MODEL = { essays: /\/essays\/essay-model\.html/, emails: /\/emails\/email-model\.html/, articles: /\/articles\/article-model\.html/,
+    reviews: /\/reviews\/reviews-cards\.html/, story: /\/narrative\/narrative-cards\.html/, reports: /\/reports\/reports-cards\.html/ };
+  function home(h) { return /openModal=writing/.test(h) || (MODEL[t] && MODEL[t].test(h)); }
   function fix() { [].forEach.call(document.querySelectorAll('#back, .back-link, a.back'), function (a) {
     var h = a.getAttribute('href') || '';
-    if (/openModal=writing/.test(h) || (t === 'essays' && /\/essays\/essay-model\.html/.test(h) && !/essay-model\.html$/.test(location.pathname))) { a.href = '/skills/writing/cycle.html?task=' + t; a.textContent = '\u2190 ' + (NAME[t] || 'Back'); a.removeAttribute('onclick'); } }); }
+    if (home(h) && !(MODEL[t] && MODEL[t].test(location.pathname))) { a.href = '/skills/writing/cycle.html?task=' + t; a.textContent = '\u2190 ' + (NAME[t] || 'Back'); a.removeAttribute('onclick'); } }); }
   if (document.readyState !== 'loading') fix(); else document.addEventListener('DOMContentLoaded', fix);
   addEventListener('load', fix);
   /* the task's own scripts (writing-roof.js, writing-chrome.js) may set their back link later: the tap decides */
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest && e.target.closest('#back, .back-link, a.back'); if (!a) return;
     var h = a.getAttribute('href') || '';
-    if (/openModal=writing/.test(h) || (t === 'essays' && /\/essays\/essay-model\.html/.test(h))) {
+    if (home(h)) {
       e.preventDefault(); e.stopPropagation(); (window.top || window).location.href = '/skills/writing/cycle.html?task=' + t; }
   }, true);
 } catch (e) {} })();
 (function () { try { if (window.top !== window) return; var sc = document.createElement('script'); sc.src = '/tools/route.js?v=1'; (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 /* THE HELP PILL (27 Nov 2026): one pill, one corner, a FiveCard on tap; only where help is written (tools/help-pill.js) */
-(function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=14'; sc.defer = true;
+(function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=15'; sc.defer = true;
   (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 /* THE NEXT PILL (29 Nov 2026): one quiet pill at the end of something, offering another clever page on
    the same material, the kind of thinking named first (tools/next-pill.js) */

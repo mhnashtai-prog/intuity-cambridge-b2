@@ -12,6 +12,12 @@
   if (/\/full-test\//.test(P) || /\/index\.html$|^\/$/.test(P)) return;
 
   var HELP = [
+    [/\/writing\/samples\.html/, { label: 'Samples', task: 'Every text, one at a time',
+      open: 'Whole answers to read: the Guided one first, then the options under it.',
+      how: ['Read the Guided answer first, then an option: what do they do the same way?',
+            'Tap Question to see what the text answers, then find each point in the text.',
+            'All texts lists them; \u2039 \u203A walk through them.'],
+      tip: 'Pick one sentence you like in each text and keep it for your own.' }],
     [/\/use-of-english\/multiple-choice\/multiple-choice-texts/, { label: 'Part 1', task: 'Multiple-choice cloze',
       open: 'A text with 8 gaps and four words for each. On the exam it is Part 1 of Reading and Use of English.',
       how: ['Read the whole text once before you choose.',

@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Build data/writing/samples/<task>.json for the Samples gallery (skills/writing/samples.html).
+
+One shape for the six tasks, from each task's own samples and questions files (1 Dec 2026):
+  {task: [{id, title, kind, question, context, points, versions: [{label, paras: [[heading|None, text]]}]}]}
+The Guided answer first, then the samples as Option 1-3 (CLAUDE.md: Every task's Full answer opens on
+its Guided version). Run it again whenever a samples or questions file changes.
+"""
+import html, json, os, re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+W = os.path.join(ROOT, 'skills', 'writing')
+
+
+def load(*p):
+    with open(os.path.join(W, *p), encoding='utf-8') as f:
+        return json.load(f)
+
+
+def plain(s):
+    s = re.sub(r'<br\s*/?>', ' ', s)
+    s = re.sub(r'<[^>]+>', '', s)
+    s = html.unescape(s).replace('«', '').replace('»', '')
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def from_html(h):
+    """Essay and report styles are HTML: paragraphs, or report sections with a heading."""
+    out = []
+    secs = re.findall(r'class="section-heading">(.*?)</div>\s*<div\s+class="section-content">(.*?)</div>\s*</div>', h, re.S)
+    if secs:
+        return [[plain(a), plain(b)] for a, b in secs if plain(b)]
+    for p in re.split(r'</p>', h):
+        t = plain(p)
+        if t:
+            out.append([None, t])
+    return out
+
+
+def from_sentences(blocks):
+    return [[None, ' '.join(b.get('sentences', []))] for b in blocks if b.get('sentences')]
+
+
+def versions(pairs):
+    out, n = [], 0
+    for key, paras in pairs:
+        if not paras:
+            continue
+        if key == 'guided':
+            out.append({'label': 'Guided', 'paras': paras})
+        else:
+            n += 1
+            out.append({'label': 'Option %d' % n, 'paras': paras})
+    return out
+
+
+G = {}
+
+# Essays
+G['essays'] = []
+for e in load('essays', 'data', 'samples.json')['opinion']:
+    st = e.get('styles', {})
+    G['essays'].append({'id': e['id'], 'title': e['title'], 'kind': e.get('essayType', ''), 'question': e['question'],
+        'context': 'In your English class you have been talking about this. Now your English teacher has asked you to write an essay.',
+        'points': e.get('writingPoints', []),
+        'versions': versions([(k, from_html(st[k])) for k in ('guided', 'default', 'alternative1', 'alternative2') if k in st])})
+
+# Emails and letters: two registers, questions in two files
+qf = {q['id']: q for q in load('emails', 'data', 'emails-questions-formal.json')['questions']}
+qi = {q['id']: q for q in load('emails', 'data', 'emails-questions-informal.json')['emails']}
+G['emails'] = []
+es = load('emails', 'data', 'email-samples.json')
+for reg, qs in (('formal', qf), ('informal', qi)):
+    for i, s in es.get(reg, {}).items():
+        q = qs.get(i, {})
+        qd = q.get('questionData', q)
+        G['emails'].append({'id': reg + '-' + i, 'title': s['title'], 'kind': reg.capitalize(), 'question': qd.get('question', ''),
+            'context': qd.get('context', ''), 'points': qd.get('keyPoints', []),
+            'versions': versions([(k, from_sentences(s[k])) for k in ('guided', 'default') if k in s])})
+
+# Articles
+aq = {q['id']: q for q in load('articles', 'data', 'article-questions.json')['questions']}
+G['articles'] = []
+for i, s in load('articles', 'data', 'article-samples.json').items():
+    if i == 'meta':
+        continue
+    q = aq.get(i, {})
+    G['articles'].append({'id': i, 'title': s['title'], 'kind': s.get('type', ''), 'question': q.get('question', ''),
+        'context': q.get('print', ''), 'points': [],
+        'versions': versions([(k, from_sentences(s[k])) for k in ('guided', 'default', 'alternative1', 'alternative2') if k in s])})
+
+# Reviews
+rq = {q['id']: q for q in load('reviews', 'data', 'review-questions.json')['questions']}
+G['reviews'] = []
+for i, s in load('reviews', 'data', 'samples.json').items():
+    q = rq.get(i, {})
+    G['reviews'].append({'id': i, 'title': q.get('topic', i), 'kind': q.get('type', ''), 'question': q.get('question', ''),
+        'context': ' '.join(x for x in (q.get('context', ''), q.get('announcement', '')) if x), 'points': q.get('keyPoints', []),
+        'versions': versions([(k, from_sentences(s[k])) for k in ('guided', 'default', 'alternative1', 'alternative2') if k in s])})
+
+# Stories
+nq = {q['title']: q for q in load('narrative', 'data', 'narrative-questions.json')['questions']}
+G['story'] = []
+for s in load('narrative', 'data', 'narrative-samples.json')['samples']:
+    q = nq.get(s['title'], {})
+    paras = lambda L: [[None, plain(p['text'])] for p in (L or []) if p.get('text')]
+    G['story'].append({'id': s['id'], 'title': s['title'], 'kind': 'Story', 'question': s.get('question', ''),
+        'context': q.get('prompt', ''), 'points': ['Include: ' + ' and '.join(q['mustInclude'])] if q.get('mustInclude') else [],
+        'versions': versions([('guided', paras(s.get('guided'))), ('default', paras(s.get('paragraphs')))])})
+
+# Reports
+G['reports'] = []
+for r in load('reports', 'data', 'report-samples.json')['reports']:
+    st = r.get('styles', {})
+    G['reports'].append({'id': r['id'], 'title': r['title'], 'kind': r.get('type', ''), 'question': r['question'],
+        'context': '', 'points': r.get('keyPoints', []),
+        'versions': versions([(k, from_html(st[k])) for k in ('guided', 'default', 'professional', 'formal') if k in st])})
+
+for k in G:
+    G[k] = [x for x in G[k] if x['versions']]
+d = os.path.join(ROOT, 'data', 'writing', 'samples')
+os.makedirs(d, exist_ok=True)
+for k, v in G.items():   # one file a task, so a phone loads only the task it opened
+    with open(os.path.join(d, k + '.json'), 'w', encoding='utf-8') as f:
+        json.dump({'meta': {'note': 'Built by tools/build-samples-gallery.py from the task\'s samples and questions files; do not edit by hand.'}, 'texts': v}, f, ensure_ascii=False, separators=(',', ':'))
+    print(k, len(v), 'texts', os.path.getsize(os.path.join(d, k + '.json')) // 1024, 'KB')

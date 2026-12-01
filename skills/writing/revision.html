@@ -117,14 +117,16 @@
   var shuf = function (a) { return a.map(function (v) { return [Math.random(), v]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (v) { return v[1]; }); };
 
   var Q = new URLSearchParams(location.search);
-  var TASKS = { essays: 'Essays', emails: 'Emails', articles: 'Articles', reviews: 'Reviews', story: 'Stories', reports: 'Reports' };
+  var TASKS = { essays: 'Essays', emails: 'Emails', articles: 'Articles', reviews: 'Reviews', story: 'Stories', reports: 'Reports', speaking: 'Speaking' };
   var ONE = { essays: 'essay', emails: 'email', articles: 'article', reviews: 'review', story: 'story', reports: 'report' };
   var task = Q.get('task'); try { if (!TASKS[task]) task = sessionStorage.getItem('intuity.cycle.task'); } catch (e) {}
+  var SPK = task === 'speaking';
   if (!TASKS[task]) task = 'essays';
 
   /* back: to the task's cycle (the way in), else the Writing menu */
   var cyc = false; try { cyc = localStorage.getItem('intuity.cycle') !== '0'; } catch (e) {}
-  if (cyc) { $('back').href = '/skills/writing/cycle.html?task=' + task; $('back').textContent = '← ' + TASKS[task]; $('back').removeAttribute('target'); }
+  if (SPK) { $('back').href = '/index.html?openModal=speaking'; $('back').textContent = '← Speaking'; document.querySelector('.rv-tog').hidden = true; }
+  else if (cyc) { $('back').href = '/skills/writing/cycle.html?task=' + task; $('back').textContent = '← ' + TASKS[task]; $('back').removeAttribute('target'); }
 
   /* WHY a card is what it is: shown on a Not yet, in plain words */
   var WHY = {
@@ -141,8 +143,34 @@
     articles: 'An <b>article</b> talks to readers like a friend: questions, <b>I</b> and <b>you</b>, a lively voice.',
     story: 'A <b>story</b> tells what happened, in the past: <b>he</b>, <b>she</b>, <b>suddenly</b>, <b>before long</b>.',
     reviews: 'A <b>review</b> describes something and says if it is worth it: <b>stands out</b>, <b>a must</b>, <b>I recommend</b>.',
-    reports: 'A <b>report</b> presents findings to someone in charge: <b>It was found that</b>, <b>I recommend</b>.'
+    reports: 'A <b>report</b> presents findings to someone in charge: <b>It was found that</b>, <b>I recommend</b>.',
+    /* Speaking (owner, 1 Dec 2026: "all the fixes apply to speaking because they are both productive skills") */
+    spoken: '<b>Spoken</b>: short chunks, <b>I</b> and <b>you</b>, <b>it\'s</b>, <b>so</b>, <b>really</b>. It sounds like you, thinking aloud.',
+    written: '<b>Written</b>: long linkers like <b>Furthermore</b> and <b>In conclusion</b>. Said aloud, it sounds like reading an essay.',
+    p2: '<b>Part 2</b> talks about the two photos, alone: <b>Both photos show</b>, <b>Whereas the first</b>, <b>Judging by</b>.',
+    p3: '<b>Part 3</b> talks with your partner about the ideas: <b>Shall we start with</b>, <b>I\'m not so sure</b>, <b>So we agree on</b>.',
+    develop: '<b>Develop</b> gives a reason or an example: <b>Mainly because</b>, <b>Especially when</b>, <b>For example</b>.',
+    contrast: '<b>Contrast</b> adds the other half, so the answer doesn\'t stop too soon: <b>Although</b>, <b>Even though</b>, <b>The only problem is</b>.',
+    agree: '<b>Agree</b>: <b>That\'s true</b>, <b>I agree with</b>, <b>Good point</b>. Then add something of your own.',
+    disagree: '<b>Disagree</b>, politely: <b>I\'m not so sure</b>, <b>I see your point, but</b>, <b>I\'m afraid I disagree</b>.',
+    view: '<b>Your view</b> says where you stand: <b>As far as I\'m concerned</b>, <b>For me</b>, <b>The way I see it</b>.',
+    concede: '<b>The other side</b> gives ground first: <b>It\'s true that</b>, <b>Of course</b>, <b>Admittedly</b>. Then you hold your view.'
   };
+  /* written lines a pupil reads out from an essay, each with what a speaker would say */
+  var STIFF = [['Furthermore, it is widely believed that social media has a negative effect on young people.', 'Also, a lot of people think social media is bad for us.'],
+    ['In conclusion, I firmly believe that the first situation is more demanding.', 'So I\'d say the first one is harder.'],
+    ['Firstly, it is generally agreed that learning online offers numerous advantages.', 'Let\'s start with learning online. It\'s really useful.'],
+    ['It could be argued that the individuals in the second photograph are experiencing considerable stress.', 'The people in the second photo look really stressed.'],
+    ['Moreover, regular physical activity is beneficial for both body and mind.', 'And sport\'s good for you, too.'],
+    ['To sum up, it is evident that teenagers spend an excessive amount of time online.', 'So overall, I think we spend way too long online.'],
+    ['With regard to the issue of homework, I would argue that it is essential.', 'Homework? I think it\'s really important.'],
+    ['Nevertheless, it must be acknowledged that there are certain drawbacks.', 'Of course, there are some problems, too.'],
+    ['Consequently, the people in the first photograph are likely to feel exhausted.', 'So they\'re probably really tired.'],
+    ['It is my firm belief that young people should be encouraged to read.', 'I really think young people should read more.'],
+    ['In addition to this, family meals provide numerous benefits.', 'And eating together is great, too.'],
+    ['The aim of my answer is to compare the two photographs.', 'Both photos show people at work.']];
+  /* the chunk a spoken line starts with, in bold, as on the Writing cards */
+  var LEAD = /^((?:Ha! |Oh,? |Hmm,? |Well,? )?(?:Mainly because|Especially(?: when)?|For example,?|Even though|Although|The only problem is that|However,?|Whereas the first photo shows|Whereas|In the first photo|Both photos show|What both photos have in common is|In both cases|Judging by [^,]+,|From the way [^,]+,|It's true that|Admittedly,|Of course,|I see (?:what you mean|your point|[A-Z][a-záéíóúç]+'s point),? but|Really\? I'm not so sure\.?|That's true\.?|That's a good point|Good point|I agree(?: with [A-Z][a-záéíóúç]+)?|[A-Z][a-záéíóúç]+ has a point|I'm afraid I disagree(?: with [A-Z][a-záéíóúç]+)?|I'm not so sure|As far as I'm concerned,|For me,|If you ask me,|The way I see it,|In my opinion,|Personally,|From my point of view,|When it comes to|Shall we (?:start with|talk about)|Let's (?:start with|talk about)|What about|So, what's our decision\?|So we agree on|OK, so we agree on|Great, so we agree on|I'd go for|I'd choose|So I'd say|Overall,|Maybe|Probably|Furthermore,|Moreover,|In conclusion,|To sum up,|Firstly,|Nevertheless,|Consequently,|In addition to this,|With regard to|It could be argued that|It is my firm belief that|The aim of my answer is to))/;
   /* informal lines a teen writes from YouTube English, each with its formal version (as Formal or informal? on the ladder) */
   var CHATTY = [['On the flip side, …', 'On the other hand, …'], ['Plus, …', 'What is more, …'], ['I reckon that …', 'I firmly believe that …'],
     ['Loads of people think that …', 'Many people believe that …'], ['… and stuff like that.', '…, such as …'], ['Kids these days …', 'Young people today …'],
@@ -160,10 +188,15 @@
     ea: { name: 'Essay or article?', L: 'Essay', R: 'Article', l: 'essays', r: 'articles' },
     as: { name: 'Article or story?', L: 'Article', R: 'Story', l: 'articles', r: 'story' },
     rr: { name: 'Review or report?', L: 'Review', R: 'Report', l: 'reviews', r: 'reports' },
-    ar: { name: 'Article or review?', L: 'Article', R: 'Review', l: 'articles', r: 'reviews' }
+    ar: { name: 'Article or review?', L: 'Article', R: 'Review', l: 'articles', r: 'reviews' },
+    sw: { name: 'Spoken or written?', L: 'Spoken', R: 'Written', l: 'spoken', r: 'written' },
+    p23: { name: 'Part 2 or Part 3?', L: 'Part 2', R: 'Part 3', l: 'p2', r: 'p3' },
+    dc: { name: 'Develop or contrast?', L: 'Develop', R: 'Contrast', l: 'develop', r: 'contrast' },
+    ad: { name: 'Agree or disagree?', L: 'Agree', R: 'Disagree', l: 'agree', r: 'disagree' },
+    vc: { name: 'Your view or the other side?', L: 'Your view', R: 'Other side', l: 'view', r: 'concede' }
   };
   var ROUNDS = { essays: ['oe', 'ob', 'ms', 'fi', 'ea'], reports: ['oe', 'ob', 'fi', 'rr'], reviews: ['oe', 'ob', 'rr', 'ar'],
-    emails: ['fi', 'oc'], articles: ['oe', 'ea', 'as', 'ar'], story: ['oe', 'as'] }[task];
+    emails: ['fi', 'oc'], articles: ['oe', 'ea', 'as', 'ar'], story: ['oe', 'as'], speaking: ['sw', 'p23', 'dc', 'ad', 'vc'] }[task];
 
   $('kick').textContent = TASKS[task] + ' · Revision';
 
@@ -186,9 +219,30 @@
   function uniq(list) { var seen = {}; return list.filter(function (x) { var k = x.t.replace(/[«»]/g, '').replace(/\b(when|the)\b/g, '').replace(/\s+/g, ' ').slice(0, 34); if (seen[k]) return false; seen[k] = 1; return true; }); }
   function pick(list, n) { return shuf(uniq(list)).slice(0, n); }
 
+  /* Speaking: the Tomás and Beatriz lines, by Part and stage (skills/speaking/data/partN-dialogues.json) */
+  var LINES = null;
+  function lines() { if (LINES) return Promise.resolve(LINES);
+    return Promise.all([1, 2, 3, 4].map(function (n) { return fetch('/skills/speaking/data/part' + n + '-dialogues.json').then(function (r) { return r.json(); }); })).then(function (ds) {
+      LINES = {}; ds.forEach(function (d, k) { (function walk(o) { if (Array.isArray(o)) return o.forEach(walk); if (!o || typeof o !== 'object') return;
+        var st = o.stage || o.move; if (st && typeof o.t === 'string') { var t = o.t.trim(); t = t.replace(/[,;:]$|,? but$/, function (m) { return /but/.test(m) ? ', but …' : ' …'; }); if (t.length > 14 && t.length < 150) (LINES[(k + 1) + st] = LINES[(k + 1) + st] || []).push(t); }
+        for (var q in o) walk(o[q]); })(d); });
+      return LINES; }); }
+  function spoken(t) { var m = t.match(LEAD); return m ? '«' + m[1] + '»' + t.slice(m[1].length) : t; }
+  function speak(rk) {
+    return lines().then(function (L) {
+      var get = function (keys) { return [].concat.apply([], keys.map(function (k) { return L[k] || []; })); };
+      var side = function (list, sd) { return pick(list.map(function (t) { return { t: spoken(t), side: sd }; }), 4); };
+      if (rk === 'sw') { var w = shuf(STIFF).slice(0, 4).map(function (x) { return { t: spoken(x[0]), side: 1, up: x[1], upL: 'Said aloud' }; });
+        return shuf(side(get(['1respond', '2similar', '3view', '4view', '1develop', '3disagree']), 0).concat(w)); }
+      var A = { p23: [['2similar', '2differ', '2guess', '2answer'], ['3move', '3disagree', '3decide', '3ask']], dc: [['1develop'], ['1contrast']],
+        ad: [['3agree', '4agree'], ['3disagree', '4disagree']], vc: [['4view'], ['4concede']] }[rk];
+      return shuf(side(get(A[0]), 0).concat(side(get(A[1]), 1)));
+    });
+  }
   var MINE = /^«?(Firstly|First of all|Secondly|In addition|Furthermore|What is more|Another|Moreover|To begin with|Finally, it)/;
   var OTHER = /^«?(Admittedly|It is true that|On the other hand, (it must be acknowledged|some people argue)|Nevertheless, some argue|Opponents|Critics argue)/;
   function build(rk) {
+    if (SPK) return speak(rk);
     var r = R[rk], need = [], L = [], Rr = [];
     if (rk === 'ea' || rk === 'as' || rk === 'rr' || rk === 'ar') need = [r.l, r.r]; else need = [task];
     return Promise.all(need.map(load)).then(function () {
@@ -286,7 +340,7 @@
       n.style.transform = 'translate(0,-50%) rotate(0deg)';
       n.classList.add('ny'); n.querySelector('small').textContent = 'Not yet · ' + (c.side ? r.R : r.L);
       var w = n.querySelector('.why'); w.hidden = false;
-      w.innerHTML = WHY[c.side ? r.r : r.l] + (c.up ? '<br>Formal: <b>' + esc(c.up) + '</b>' : '') + '<span class="tap">Tap to go on</span>';
+      w.innerHTML = WHY[c.side ? r.r : r.l] + (c.up ? '<br>' + (c.upL || 'Formal') + ': <b>' + esc(c.up) + '</b>' : '') + '<span class="tap">Tap to go on</span>';
       meta();
       var go = function (e) { if (e && e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
         document.removeEventListener('click', go, true); document.removeEventListener('keydown', go, true);

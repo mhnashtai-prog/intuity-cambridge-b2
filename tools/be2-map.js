@@ -212,7 +212,8 @@ var PILLS = {
   /* Full tests on the title's line (16 Nov 2026, a learner's review): below the
      eight rings it sat under the fold, with nothing to say it was there. It
      stays in the list too. No footer pill, no play mark. */
-    speaking:{ left:{ label:"Full test", aria:"Full test: all four Parts, about 14 minutes", url:"skills/speaking/test.html", play:false } }
+    speaking:{ label:"Revision", aria:"Revision: swipe rounds for Speaking", url:"skills/writing/revision.html?task=speaking",
+      left:{ label:"Full test", aria:"Full test: all four Parts, about 14 minutes", url:"skills/speaking/test.html", play:false } }
     /* 26 Nov 2026: Use of English's Full tests pill became the top section of its menu */
 };
 

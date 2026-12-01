@@ -103,22 +103,28 @@
     f.innerHTML = '<div class="wf-st">' + pills.map(function (p) {
       return '<a class="wf-s be2-nohit' + (p[0] === here ? ' on" aria-current="page' : '') + '" href="' + p[2] + '" target="_top">' + p[1] + '</a>';
     }).join('') + '</div>';
-    document.body.appendChild(f); document.body.classList.add('has-wf-foot');
+    if (CYC) { f.innerHTML = ''; f.style.display = 'none'; }   /* the cycle: no Practise · Learn · Drill · Game, the ring holds them */
+    document.body.appendChild(f); if (!CYC) document.body.classList.add('has-wf-foot');
     var fit = function () { document.documentElement.style.setProperty('--wf-h', f.offsetHeight + 'px'); };
     /* Write it is the track's fifth step but has no writing-chrome: it gets the same track here,
        Write it lit, so both rows stand on every step of every task (25 Nov 2026, the owner) */
-    if (/\/writing\/write\.html$/.test(location.pathname) && !document.querySelector('.wr-foot.wr-steps') && STEPS[k]) {
+    var ownAt = /\/writing\/write\.html$/.test(location.pathname) ? 'write' : (CYC && /\/writing\/samples\.html$/.test(location.pathname)) ? 'sample' : '';
+    if (ownAt && !document.querySelector('.wr-foot.wr-steps') && STEPS[k]) {
+      /* in a cycle the track is the ring's words and order: Question, Plan, Models, Samples (the gallery), Write it */
+      var steps = !CYC ? STEPS[k] : ['question', 'plan', 'model', 'sample', 'write'].map(function (s) {
+        var x = STEPS[k].filter(function (y) { return y[0] === s; })[0]; return x && (s === 'sample' ? ['sample', '/skills/writing/samples.html?task=' + k] : x); }).filter(Boolean);
+      var nm = function (s) { return s === 'write' ? 'Write it' : s === 'sample' ? (CYC ? 'Samples' : 'Full answer') : s === 'model' ? (CYC ? 'Models' : 'Model') : s.charAt(0).toUpperCase() + s.slice(1); };
       var tk = document.createElement('div'); tk.className = 'wr-foot wr-steps wf-own';
-      tk.innerHTML = '<div class="wr-row"><div class="wr-stages wf-st" role="group" aria-label="Stages">' + STEPS[k].map(function (x) {
-        return x[0] === 'write' ? '<span class="wr-stage wf-s on" aria-current="step">Write it</span>'
-          : '<a class="wr-stage wf-s be2-nohit" href="' + x[1] + '" target="_top">' + (x[0] === 'sample' ? 'Full answer' : x[0].charAt(0).toUpperCase() + x[0].slice(1)) + '</a>';   /* the fourth step is Full answer (27 Nov 2026) */
+      tk.innerHTML = '<div class="wr-row"><div class="wr-stages wf-st" role="group" aria-label="Stages">' + steps.map(function (x) {
+        return x[0] === ownAt ? '<span class="wr-stage wf-s on" aria-current="step">' + nm(x[0]) + '</span>'
+          : '<a class="wr-stage wf-s be2-nohit" href="' + x[1] + '" target="_top">' + nm(x[0]) + '</a>';   /* the fourth step is Full answer (27 Nov 2026) */
       }).join('') + '</div></div>';
       document.body.appendChild(tk);
     }
     var dock = function () {
       var tr = document.querySelector('.wr-foot.wr-steps');
       if (!tr || tr.parentNode === f) return;
-      f.insertBefore(tr, f.firstChild); f.classList.add('wf-two'); document.body.classList.add('has-wf-two'); fit();
+      f.insertBefore(tr, f.firstChild); f.classList.add('wf-two'); if (CYC) { f.style.display = ''; f.style.paddingBottom = 'calc(.1rem + env(safe-area-inset-bottom,0px))'; tr.style.setProperty('border-bottom', '0', 'important'); document.body.classList.add('has-wf-foot'); } document.body.classList.add('has-wf-two'); fit();
       try { window.dispatchEvent(new Event('wf-foot')); } catch (e) {}
     };
     /* WRITE IT WAITS (29 Nov 2026, two experts' walk-through: four steps of reading come before the one

@@ -83,7 +83,7 @@ emails:   { label:'Email',   part:'Part 2', back:'/index.html?openModal=writing'
 var G = GENRES[GENRE];
 if (!G) return;
 /* 25 Nov 2026: the task's footer (Practise · Basics · Exercises · Game) under the step track */
-(function () { if (document.querySelector('script[src*="writing-foot.js"]')) return; var sc = document.createElement('script'); sc.src = '/tools/writing-foot.js?v=11'; document.head.appendChild(sc); })();
+(function () { if (document.querySelector('script[src*="writing-foot.js"]')) return; var sc = document.createElement('script'); sc.src = '/tools/writing-foot.js?v=12'; document.head.appendChild(sc); })();
 
 /* THE LEAN HEADER (7 Nov 2026), Essay first as the blueprint. A study
    screen, not a newspaper: one line for where you are (back · task and
@@ -105,6 +105,18 @@ var NAMES = { question:'Question', plan:'Plan', model:'Model', generate:'Generat
 /* 25 Nov 2026 (the owner): Write it is the track's last step, not a door of its own */
 Object.keys(GENRES).forEach(function (k) { GENRES[k].stages.write = '/skills/writing/write.html?task=' + k;
   GENRES[k].back = GENRES[k].stages.model; });   /* 25 Nov 2026 (the owner): a task's home is its Model; back leads there */
+/* THE CYCLE'S TRACK (1 Dec 2026, the owner, on the Model page opened from the ring: "the leftovers…
+   pages that no longer are linked"; the row he keeps: "Question · Plan · Models · Samples · Write it").
+   A page opened from its task's cycle loses the Watch ring (01 Watch is on the ring) and the footer
+   (writing-foot.js); its track reads Question, Plan, Models, Samples, Write it, in the ring's own words,
+   and Samples is the gallery. */
+var CYC = false;
+try { CYC = localStorage.getItem('intuity.cycle') !== '0' && sessionStorage.getItem('intuity.cycle.task') === GENRE; } catch (e) {}
+if (CYC) {
+  ORDER = ['question','plan','model','sample','write'];
+  NAMES.model = 'Models'; NAMES.sample = 'Samples';
+  Object.keys(GENRES).forEach(function (k) { GENRES[k].stages.sample = '/skills/writing/samples.html?task=' + k; });
+}
 /* 22 Nov 2026 (the owner): in the essay, step 4 is the Guided essay; the samples are its options */
 /* 25 Nov 2026 (the owner): 'Sample' on every task's track (it was 'Guided' on the essay's) */
 
@@ -341,14 +353,14 @@ function leanHeader() {
     hw.innerHTML = '<span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20" fill="#8AA79C" stroke="#8AA79C" stroke-width="1" stroke-linejoin="round"/>' +
       '<line x1="6" y1="4" x2="6" y2="20" stroke="#14110E" stroke-width="2" stroke-linecap="round"/><polygon points="6,7.4 14.2,12 6,16.6" fill="#14110E"/></svg><b>How to answer</b></span>';
     qr.appendChild(hw); h.appendChild(qr);
-  } else if (STAGE === 'model') {
+  } else if (STAGE === 'model') { if (!CYC) {
     /* 25 Nov 2026 (the owner): the Model is the lure, a page that needs no thinking. No question
        above it; instead a ring to watch the task's full clip (it was 'Start here' on the old gate) */
     var art = /^[aeiou]/i.test(G.label) ? 'an ' : 'a ';
     var wr = el('a', 'wr-watch'); wr.href = '/skills/writing/watch.html?task=' + GENRE; wr.target = '_top';
     wr.setAttribute('aria-label', 'Watch: what ' + art + G.label.toLowerCase() + ' is');
     wr.innerHTML = '<i aria-hidden="true"></i><span><b>Watch</b><small>What ' + art + G.label.toLowerCase() + ' is</small></span>';
-    h.appendChild(wr);
+    h.appendChild(wr); }
   } else h.appendChild(ql);
 
   function close() {

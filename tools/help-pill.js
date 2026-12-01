@@ -12,7 +12,7 @@
   if (/\/full-test\//.test(P) || /\/index\.html$|^\/$/.test(P)) return;
 
   var HELP = [
-    [/\/writing\/ready\.html/, { label: 'Am I ready?', task: 'A test of every part of the text',
+    [/\/writing\/ready\.html/, { label: 'Progress test', task: 'A test of every part of the text',
       open: 'Opening sentences, your aim, topic sentences, linkers, the conclusion and word choice, scored at the end. Some questions you choose, some you type, some you put in order.',
       how: ['Answer every question; nothing is shown until you Submit. Typed linkers: any one that does the same job counts.',
             'Read your result: each part says how many you got, and Fix next opens the stop that practises it.',

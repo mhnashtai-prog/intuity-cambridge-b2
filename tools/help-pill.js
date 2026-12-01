@@ -185,6 +185,7 @@
     /* 29 Nov 2026 (two experts' second walk-through: Help covered the words he was reading): it tucks away
        while he scrolls down through a text, and comes back when he scrolls up or reaches either end */
     '.hp-pill.hp-tuck{opacity:0;transform:translateY(14px);pointer-events:none}' +
+    '.hp-pill.hp-cover{opacity:0;pointer-events:none}' +
     '.hp-pill:focus-visible{outline:2px solid #C2956E;outline-offset:2px}' +
     /* 29 Nov 2026: a round in focus mode (Defuse, Forge: body.playing) has no room for Help; it is back at the summary */
     'body.playing .hp-pill{display:none!important}' +
@@ -248,6 +249,24 @@
         var r = d.getBoundingClientRect(); return r.width > 200 && r.height > vh * 0.4;
       });
       pill.style.display = dlg ? 'none' : '';
+      /* 1 Dec 2026 (an expert's walk of the essay ring: Help sat on the first lines of Samples and on an answer of Am I ready?):
+         it never sits on the page's words. Where it would, it steps aside until the spot is clear (the page's end usually is). */
+      var pr = pill.getBoundingClientRect(), cov = false;
+      if (!dlg && pr.width) {
+        pill.style.visibility = 'hidden';
+        [[.15, .5], [.5, .5], [.85, .5], [.5, .15], [.5, .85]].some(function (f) {
+          var el = document.elementFromPoint(pr.left + pr.width * f[0], pr.top + pr.height * f[1]);
+          if (!el || el === document.body || el === document.documentElement || el.closest('.hp-ov,.cn-pill,.ri-pill')) return false;
+          var cs = getComputedStyle(el); if (cs.position === 'fixed') return false;
+          return [].some.call(el.childNodes, function (n) {
+            if (n.nodeType !== 3 || !n.nodeValue.trim()) return false;
+            var rg = document.createRange(); rg.selectNodeContents(n);
+            return [].some.call(rg.getClientRects(), function (r) { return !(r.right <= pr.left || r.left >= pr.right || r.bottom <= pr.top || r.top >= pr.bottom); });
+          }) && (cov = true);
+        });
+        pill.style.visibility = '';
+      }
+      pill.classList.toggle('hp-cover', cov);
     }
     place(); window.addEventListener('resize', place);
     var lastY = window.scrollY;
@@ -255,7 +274,9 @@
       var y = window.scrollY, d = y - lastY, end = y < 40 || window.innerHeight + y >= document.documentElement.scrollHeight - 40;
       if (end || d < -6) pill.classList.remove('hp-tuck'); else if (d > 6) pill.classList.add('hp-tuck');
       if (Math.abs(d) > 6 || end) lastY = y;
+      clearTimeout(rest); rest = setTimeout(place, 220);
     }, { passive: true });
+    var rest = 0;
     setInterval(place, 800);   /* 29 Nov 2026: a results card can open without a tap (Defuse's clock); Help checks for it all the time, cheaply */
     document.addEventListener('click', function () { setTimeout(place, 350); }, true);
   }

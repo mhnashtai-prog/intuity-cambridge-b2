@@ -6,15 +6,15 @@
      Your view (Opinion; Agree & Disagree is the same essay and is folded in) · For & against · Problems · Causes · The future
    The data keeps its own names (other code looks them up), so this script only changes
    what the pupil reads: the strip items, the kickers, and one line above the strip.
-   Include on a page:  <script src="/tools/essay-routes.js?v=6" defer></script> */
+   Include on a page:  <script src="/tools/essay-routes.js?v=7" defer></script> */
 (function () {
   'use strict';
   var MAP = {
-    'for & against': 'For & against',   /* 25 Nov 2026 (the owner): the coursebooks' term, the one pupils learn */ 'opinion': 'Your view', 'agree & disagree': 'Your view',
+    'for & against': 'For & against',   /* 25 Nov 2026 (the owner): the coursebooks' term, the one pupils learn */ 'opinion': 'Opinion', 'agree & disagree': 'Opinion',   /* 1 Dec 2026 (the owner): Opinion, the Samples' word too */
     'problems & solutions': 'Problems', 'problem & solution': 'Problems', 'cause & effect': 'Causes',
     'speculation & trends': 'The future', 'speculation, generalisation & trends': 'The future'
   };
-  var HIDE = 'agree & disagree';            /* a second "Your view" in a strip would only confuse */
+  var HIDE = 'agree & disagree';            /* a second "Opinion" in a strip would only confuse */
   var KICK = /(^|·\s*|\s)(For & Against|Opinion|Agree & Disagree|Problems & Solutions|Cause & Effect|Speculation, Generalisation & Trends|Speculation & Trends)(?=\s*(·|$))/;
   /* 17 Nov 2026 (the owner, after a real paper): the question does not pick the extras, the pupil
      does; the link opens Maya's clip, one real question answered five ways */

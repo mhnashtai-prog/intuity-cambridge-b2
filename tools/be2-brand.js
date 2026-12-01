@@ -120,7 +120,7 @@
 } catch (e) {} })();
 (function () { try { if (window.top !== window) return; var sc = document.createElement('script'); sc.src = '/tools/route.js?v=1'; (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 /* THE HELP PILL (27 Nov 2026): one pill, one corner, a FiveCard on tap; only where help is written (tools/help-pill.js) */
-(function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=21'; sc.defer = true;
+(function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=22'; sc.defer = true;
   (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 /* THE NEXT PILL (29 Nov 2026): one quiet pill at the end of something, offering another clever page on
    the same material, the kind of thinking named first (tools/next-pill.js) */
@@ -330,7 +330,7 @@
   /* Progress: the streak and the review deck every activity reports to. */
   if (!window.Be2 && !document.querySelector('script[src*="/tools/be2-progress.js"]')) {
     var prog = document.createElement('script');
-    prog.src = '/tools/be2-progress.js?v=20261129c';
+    prog.src = '/tools/be2-progress.js?v=20261201a';
     (document.head || document.documentElement).appendChild(prog);
   }
 

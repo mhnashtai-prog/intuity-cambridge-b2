@@ -17,11 +17,40 @@ def load(*p):
         return json.load(f)
 
 
-def plain(s):
+MARKED = ('discourse', 'opinion', 'causal', 'frame', 'recommend', 'formal')
+
+
+def plain(s, keep=False):
+    """Text only. keep=True keeps the X-ray: an authored key expression comes out as «…» (1 Dec 2026)."""
     s = re.sub(r'<br\s*/?>', ' ', s)
+    if keep:
+        for _ in range(4):   # innermost first
+            s = re.sub(r"<span\s+class=['\"](?:%s)['\"]\s*>([^<]*)</span>" % '|'.join(MARKED), r'«\1»', s)
     s = re.sub(r'<[^>]+>', '', s)
-    s = html.unescape(s).replace('«', '').replace('»', '')
+    s = html.unescape(s)
+    if not keep:
+        s = s.replace('«', '').replace('»', '')
+    s = re.sub(r'»(\s*)«', r'\1', s)
     return re.sub(r'\s+', ' ', s).strip()
+
+
+def markers(page):
+    """The key expressions a Full answer page marked (its DM list), longest first."""
+    src = open(os.path.join(W, page), encoding='utf-8').read()
+    m = re.search(r'const DM\s*=\s*\[(.*?)\];', src, re.S)
+    if not m:
+        return []
+    out = [a or b for a, b in re.findall(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"", m.group(1))]
+    return sorted({x.replace("\\'", "'") for x in out if x.strip()}, key=len, reverse=True)
+
+
+def xray(text, dm):
+    """Mark each expression of the page's list where it stands as a phrase, never inside a mark."""
+    for e in dm:
+        parts = re.split(r'(«[^»]*»)', text)
+        rx = re.compile(r'(?<![A-Za-z])(' + re.escape(e) + r')(?![A-Za-z])')
+        text = ''.join(p if p.startswith('«') else rx.sub(r'«\1»', p) for p in parts)
+    return text
 
 
 def from_html(h):
@@ -29,16 +58,16 @@ def from_html(h):
     out = []
     secs = re.findall(r'class="section-heading">(.*?)</div>\s*<div\s+class="section-content">(.*?)</div>\s*</div>', h, re.S)
     if secs:
-        return [[plain(a), plain(b)] for a, b in secs if plain(b)]
+        return [[plain(a), plain(b, True)] for a, b in secs if plain(b)]
     for p in re.split(r'</p>', h):
-        t = plain(p)
+        t = plain(p, True)
         if t:
             out.append([None, t])
     return out
 
 
-def from_sentences(blocks):
-    return [[None, ' '.join(b.get('sentences', []))] for b in blocks if b.get('sentences')]
+def from_sentences(blocks, dm=()):
+    return [[None, xray(' '.join(b.get('sentences', [])), dm)] for b in blocks if b.get('sentences')]
 
 
 def versions(pairs):
@@ -70,16 +99,18 @@ qf = {q['id']: q for q in load('emails', 'data', 'emails-questions-formal.json')
 qi = {q['id']: q for q in load('emails', 'data', 'emails-questions-informal.json')['emails']}
 G['emails'] = []
 es = load('emails', 'data', 'email-samples.json')
+dm = markers('emails/email-sample.html')
 for reg, qs in (('formal', qf), ('informal', qi)):
     for i, s in es.get(reg, {}).items():
         q = qs.get(i, {})
         qd = q.get('questionData', q)
         G['emails'].append({'id': reg + '-' + i, 'title': s['title'], 'kind': reg.capitalize(), 'question': qd.get('question', ''),
             'context': qd.get('context', ''), 'points': qd.get('keyPoints', []),
-            'versions': versions([(k, from_sentences(s[k])) for k in ('guided', 'default') if k in s])})
+            'versions': versions([(k, from_sentences(s[k], dm)) for k in ('guided', 'default') if k in s])})
 
 # Articles
 aq = {q['id']: q for q in load('articles', 'data', 'article-questions.json')['questions']}
+dm = markers('articles/article-sample.html')
 G['articles'] = []
 for i, s in load('articles', 'data', 'article-samples.json').items():
     if i == 'meta':
@@ -87,23 +118,24 @@ for i, s in load('articles', 'data', 'article-samples.json').items():
     q = aq.get(i, {})
     G['articles'].append({'id': i, 'title': s['title'], 'kind': s.get('type', ''), 'question': q.get('question', ''),
         'context': q.get('print', ''), 'points': [],
-        'versions': versions([(k, from_sentences(s[k])) for k in ('guided', 'default', 'alternative1', 'alternative2') if k in s])})
+        'versions': versions([(k, from_sentences(s[k], dm)) for k in ('guided', 'default', 'alternative1', 'alternative2') if k in s])})
 
 # Reviews
 rq = {q['id']: q for q in load('reviews', 'data', 'review-questions.json')['questions']}
+dm = markers('reviews/review-sample.html')
 G['reviews'] = []
 for i, s in load('reviews', 'data', 'samples.json').items():
     q = rq.get(i, {})
     G['reviews'].append({'id': i, 'title': q.get('topic', i), 'kind': q.get('type', ''), 'question': q.get('question', ''),
         'context': ' '.join(x for x in (q.get('context', ''), q.get('announcement', '')) if x), 'points': q.get('keyPoints', []),
-        'versions': versions([(k, from_sentences(s[k])) for k in ('guided', 'default', 'alternative1', 'alternative2') if k in s])})
+        'versions': versions([(k, from_sentences(s[k], dm)) for k in ('guided', 'default', 'alternative1', 'alternative2') if k in s])})
 
 # Stories
 nq = {q['title']: q for q in load('narrative', 'data', 'narrative-questions.json')['questions']}
 G['story'] = []
 for s in load('narrative', 'data', 'narrative-samples.json')['samples']:
     q = nq.get(s['title'], {})
-    paras = lambda L: [[None, plain(p['text'])] for p in (L or []) if p.get('text')]
+    paras = lambda L: [[None, plain(p['text'], True)] + ([plain(p['note'])] if p.get('note') else []) for p in (L or []) if p.get('text')]
     G['story'].append({'id': s['id'], 'title': s['title'], 'kind': 'Story', 'question': s.get('question', ''),
         'context': q.get('prompt', ''), 'points': ['Include: ' + ' and '.join(q['mustInclude'])] if q.get('mustInclude') else [],
         'versions': versions([('guided', paras(s.get('guided'))), ('default', paras(s.get('paragraphs')))])})

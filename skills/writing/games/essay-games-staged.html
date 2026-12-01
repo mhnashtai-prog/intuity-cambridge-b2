@@ -1509,9 +1509,24 @@ body:not(.card-open) #hud{display:none}
   function derange(n){ let o; do{ o=shuffle([...Array(n).keys()]); }while(n>1&&o.every((v,i)=>v===i)); return o; }
 
   let SEQ=null;
+  /* TWO RIGHT ORDERS (1 Dec 2026, an expert's walk: "Few people would deny that work is essential…" and "In recent
+     times, there has been considerable debate…" were both fair openings, and the other order was marked not yet):
+     sentences side by side that nothing ties to their place (no linker such as Therefore, This is because, For example,
+     Another…, and no this, it or they pointing back) can stand in either order. A run of such sentences is one group;
+     a sentence counts as in place anywhere inside its own group. A body paragraph's topic sentence keeps its place,
+     and a view (In my view, I believe…) comes after the hooks. */
+  const TIED=/^(?:[‘'"“]?)(this|these|those|that|such|it|its|they|them|their|he|she|therefore|thus|hence|so|consequently|as a (?:result|consequence)|because|since|for (?:example|instance)|such as|moreover|furthermore|in addition|additionally|also|besides|what is more|however|nevertheless|nonetheless|even so|on the other hand|on the contrary|although|though|while|whereas|despite|in spite|admittedly|of course|another|other|secondly|thirdly|finally|lastly|last but not least|firstly|first of all|to begin|to start|in conclusion|to (?:sum|conclude)|on balance|all (?:things|in all)|overall|taking everything|similarly|likewise|then|after|afterwards|later|next|eventually|meanwhile|at (?:first|last)|not only|this is why|that is why|as (?:well|a|an example)|in contrast|by (?:contrast|comparison)|conversely|to illustrate|from my|in my|i|my|personally|it seems|i'm|we)\b/i;
+  const POINTS=/\b(this|these|those|such|it|they|them|their)\b/i;
+  function twins(sents){
+    const free=sents.map(t=>{ const x=String(t).replace(/<[^>]*>/g,'').trim(); return !TIED.test(x)&&!POINTS.test(x.split(/\s+/).slice(0,6).join(' ')); });
+    const run=sents.map(()=>null); let id=0;
+    for(let i=0;i<sents.length;i++){ if(!free[i]||!free[i+1]) continue; const g=run[i]!=null?run[i]:++id; run[i]=g; run[i+1]=g; }
+    return run;
+  }
+  const inPlace=(k,pos)=>k===pos||(SEQ&&SEQ.run&&SEQ.run[k]!=null&&SEQ.run[k]===SEQ.run[pos]);
   function renderSequence(st){
     $('cardBody').innerHTML='<p class="hint">'+(TOUCH?'Drag the sentences into order, or tap two to swap them.':'Drag the sentences into order, or click two to swap them.')+'</p><div class="rlist" id="rlist"></div>';
-    SEQ={st,checks:0};
+    SEQ={st,checks:0,run:type!=='emails'&&/intro|opening/i.test(st.full||st.label||'')?twins(st.sents):null};   /* an essay's, report's or review's opening only: there two hooks can trade places (an email's greeting comes first) */
     SEQ.list=reorderList($('rlist'),derange(st.sents.length),k=>lightFrames(st.sents[k]));
     setActions('<button class="btn primary" id="seqCheck" type="button">Check order</button>');
     $('seqCheck').onclick=()=>checkOrder(false);
@@ -1537,18 +1552,18 @@ body:not(.card-open) #hud{display:none}
     if(L.busy) return;
     L.busy=true; btn.disabled=true;
     if(L.sel!=null){ L.els.get(L.sel).classList.remove('sel'); L.sel=null; }
-    const allRight=L.order.every((k,i)=>k===i);
+    const allRight=L.order.every((k,i)=>inPlace(k,i));
     let newly=0;
     for(const [pos,k] of L.order.entries()){
       const el=L.els.get(k);
-      if(k===pos&&!L.locked.has(k)){
+      if(inPlace(k,pos)&&!L.locked.has(k)){
         newly++; L.locked.add(k);
         el.classList.add('locked','lockin'); if(full) el.classList.add('named');
         sfxLock(newly-1); buzz(8);
         setTimeout(()=>el.classList.remove('lockin'),520);
         await wait(RM?0:120);
         if(ep!==epoch) return;
-      } else if(k!==pos){
+      } else if(!inPlace(k,pos)){
         el.classList.add('bad','shake'); setTimeout(()=>el.classList.remove('bad','shake'),650);
       }
     }
@@ -1574,7 +1589,7 @@ body:not(.card-open) #hud{display:none}
     SEQ.checks++;
     registerMiss(full?'Paragraph order':SEQ.st.label+': sentence order');
     logItem(key,false); loseStar();
-    btn.textContent=L.order.filter((k,i)=>k===i).length+' of '+L.order.length+' in place';
+    btn.textContent=L.order.filter((k,i)=>inPlace(k,i)).length+' of '+L.order.length+' in place';
     await wait(1200); if(ep!==epoch) return;
     L.busy=false; btn.textContent='Check order'; btn.disabled=false;
   }

@@ -30,6 +30,12 @@
   .cy-ring h1{font:400 clamp(2rem,10vw,3rem)/.9 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 4px}
   .cy-ring h1::after{content:'';display:block;width:44px;height:3px;background:#14110E;margin:14px 0 4px}
   .cy-g{font:600 .6875rem 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(20,17,14,.62);margin:16px 0 6px}
+  /* THE BAROMETER (1 Dec 2026, the owner: "a hairline replacing Everyone writes under the WRITING title; the line shows the
+     green percentage and red in progress; one single line"): sage for the stops done, caramel for the ones in progress
+     (the app has no red), the rest the hairline itself */
+  .cy-meter{display:flex;height:3px;margin:18px 0 10px;background:#E2DBD1;border-radius:2px;overflow:hidden}
+  .cy-meter i{display:block;height:100%;transition:width .6s ease}
+  .cy-meter .ok{background:#5E7A70}.cy-meter .go{background:#C2956E}
   .cy-ring svg{display:block;width:100%;max-width:380px;height:auto;margin:0 auto;overflow:visible}
   .cy-seg{cursor:pointer;outline:none}
   .cy-seg:focus-visible path.band{stroke:#C2956E;stroke-width:3}
@@ -65,7 +71,8 @@
     <a class="cy-x" href="/index.html?openModal=writing" target="_top" aria-label="Close: back to the Writing menu">&#10005;</a>
     <div class="cy-k"><i></i>Cambridge B2 First</div>
     <h1 id="cyArea">Writing</h1>
-    <h3 class="cy-g" id="cyGroup">Part 1 · Everyone writes</h3>
+    <h3 class="cy-g" id="cyGroup" hidden>Part 1 · Everyone writes</h3>
+    <div class="cy-meter" id="cyMeter" role="img" aria-label=""><i class="ok" id="cyOk"></i><i class="go" id="cyGo"></i></div>
     <svg id="ring" viewBox="21 21 348 348" role="group" aria-label="The essay's seven stops"></svg>
     <div class="cy-foot"><a class="cy-rev" id="cyReady" href="/skills/writing/ready.html">Am I ready?</a><a class="cy-rev" id="cyRev" href="/skills/writing/revision.html">Revision</a></div>
   </section>
@@ -118,11 +125,31 @@
   /* where he has been: kept on the phone; the stop he opened last is the one lit */
   var SK = 'intuity.cycle.' + key, st;
   try { st = JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { st = {}; }
-  var cur = typeof st.cur === 'number' ? st.cur : 0, done = st.done || [];
+  var cur = typeof st.cur === 'number' ? st.cur : 0, done = st.done || [], at = st.at || {}, NOW = Date.now(), WEEK = 7 * 864e5;
+  /* A TICK LASTS A WEEK (1 Dec 2026, the owner: "give them a chance for return"): a stop not opened for seven days loses its
+     tick and counts as in progress until he opens it again. A stop visited before the dates were kept starts its week now. */
+  done.forEach(function (i) { if (!at[i]) at[i] = NOW; });
+  /* a stop with work to show is done only when there is some: 06 Games a stage cleared, 07 Write an essay finished */
+  function anyKey(pre, test) { try { for (var n = 0; n < localStorage.length; n++) { var k = localStorage.key(n); if (k.indexOf(pre) === 0 && (!test || test(k))) return true; } } catch (e) {} return false; }
+  function finished() { return anyKey('intuity.write.' + key + '.', function (k) { if (/\.(at|done|medium)$/.test(k)) return false;
+    try { var d = JSON.parse(localStorage.getItem(k)) || {}; return !!(d.done || d.everDone); } catch (e) { return false; } }); }
+  function stateOf(i) {
+    if (done.indexOf(i) < 0) return '';
+    if (NOW - at[i] > WEEK) return 'go';
+    var nm = T.stops[i] && T.stops[i][0];
+    if (nm === 'Games' && D[key].games && !anyKey('intuity.best.writing.' + key + '.')) return 'go';
+    if (nm === 'Write' && !finished()) return 'go';
+    return 'ok';
+  }
   try { sessionStorage.setItem('intuity.cycle.task', key); } catch (e) {}
   /* the stops, for the Next pill on the stop pages (tools/cycle-next.js), so the two never disagree */
   try { sessionStorage.setItem('intuity.cycle.stops', JSON.stringify({ task: key, list: T.stops.map(function (s) { return [s[0], s[2][0][2]]; }) })); } catch (e) {}
-  function save(i) { cur = i; if (done.indexOf(i) < 0) done.push(i); try { localStorage.setItem(SK, JSON.stringify({ cur: cur, done: done })); } catch (e) {} }
+  function save(i) { cur = i; if (done.indexOf(i) < 0) done.push(i); at[i] = Date.now(); try { localStorage.setItem(SK, JSON.stringify({ cur: cur, done: done, at: at })); } catch (e) {} }
+  var STATE = T.stops.map(function (_, i) { return stateOf(i); }),
+      nOk = STATE.filter(function (x) { return x === 'ok'; }).length, nGo = STATE.filter(function (x) { return x === 'go'; }).length;
+  (function meter() { var n = T.stops.length;
+    document.getElementById('cyOk').style.width = (nOk / n * 100) + '%'; document.getElementById('cyGo').style.width = (nGo / n * 100) + '%';
+    document.getElementById('cyMeter').setAttribute('aria-label', T.group + '. ' + T.title + ': ' + nOk + ' of ' + n + ' stops done' + (nGo ? ', ' + nGo + ' in progress' : '')); })();
 
   var NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('ring');
   var CX = 195, CY = 195, RO = 168, RI = 112, N = T.stops.length, SEG = 2 * Math.PI / N;
@@ -133,7 +160,7 @@
   T.stops.forEach(function (s, i) {
     var a0 = i * SEG, a1 = (i + 1) * SEG, d = 'M' + f(P2(a0, RO)) + ' A' + RO + ' ' + RO + ' 0 0 1 ' + f(P2(a1, RO)) +
       ' L' + f(P2(a1, RI)) + ' A' + RI + ' ' + RI + ' 0 0 0 ' + f(P2(a0, RI)) + ' Z';
-    var isCur = i === cur, isDone = done.indexOf(i) >= 0 && !isCur;
+    var isCur = i === cur, isDone = STATE[i] === 'ok' && !isCur;
     var g = el('a', { 'class': 'cy-seg', href: '#', role: 'button', 'aria-label': (i + 1) + ' ' + s[0] + ': ' + s[1] });
     g.appendChild(el('path', { 'class': 'band', d: d, fill: isCur ? '#3A342F' : '#1E1B18', stroke: isCur ? '#3A342F' : '#1E1B18', 'stroke-width': 1, 'stroke-linejoin': 'round' }));
     var m = P2((i + .5) * SEG, (RO + RI) / 2);
@@ -141,7 +168,7 @@
       fill: isDone ? '#8FA89E' : isCur ? '#F3F1ED' : 'rgba(227,211,191,.8)', 'font-size': isCur ? 21 : 18 });
     num.textContent = ('0' + (i + 1)).slice(-2); g.appendChild(num);
     /* 1 Dec 2026 (a pupil's-eye walk: a sage number alone did not read as "done"): a visited stop wears a small tick beside its number */
-    if (done.indexOf(i) >= 0) { var tk = el('text', { x: (m[0] + (isCur ? 15 : 13)).toFixed(1), y: (m[1] - 4).toFixed(1), 'text-anchor': 'start', fill: '#8FA89E', 'aria-hidden': 'true',
+    if (STATE[i] === 'ok') { var tk = el('text', { x: (m[0] + (isCur ? 15 : 13)).toFixed(1), y: (m[1] - 4).toFixed(1), 'text-anchor': 'start', fill: '#8FA89E', 'aria-hidden': 'true',
       style: 'font:700 11px Geist,system-ui,sans-serif', 'pointer-events': 'none' }); tk.textContent = '\u2713'; g.appendChild(tk);
       g.setAttribute('aria-label', (i + 1) + ' ' + s[0] + ': ' + s[1] + ', visited'); }
     /* the name, inside the white centre along the inner rim, upright on every side */
@@ -162,7 +189,7 @@
   /* one outer and one inner sage rim */
   svg.appendChild(el('circle', { cx: CX, cy: CY, r: RO - 3.5, fill: 'none', stroke: '#8FA89E', 'stroke-width': 9, 'pointer-events': 'none' }));
   svg.appendChild(el('circle', { cx: CX, cy: CY, r: RI + 3.5, fill: 'none', stroke: '#8FA89E', 'stroke-width': 9, 'pointer-events': 'none' }));
-  var k1 = el('text', { x: CX, y: CY - 22, 'text-anchor': 'middle', fill: '#6B645C', style: "font:600 10px 'Geist Mono',monospace;letter-spacing:.2em" }); k1.textContent = done.length ? done.length + ' OF ' + N + ' DONE' : '';   /* how far round, once a stop has been opened (1 Dec 2026); no "Round": a coursebook never says it (owner, 1 Dec 2026) */
+  var k1 = el('text', { x: CX, y: CY - 22, 'text-anchor': 'middle', fill: '#6B645C', style: "font:600 10px 'Geist Mono',monospace;letter-spacing:.2em" }); k1.textContent = nOk ? nOk + ' OF ' + N + ' DONE' : '';   /* how far round, once a stop has been opened (1 Dec 2026); no "Round": a coursebook never says it (owner, 1 Dec 2026) */
   /* THE PORTFOLIO (1 Dec 2026): the title word opens the pupil's own texts for this task, from Write it */
   function mine() {
     var out = [], pre = 'intuity.write.' + key + '.';

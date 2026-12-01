@@ -57,8 +57,8 @@
     a.addEventListener('click', function () {
       var SK = 'intuity.cycle.' + task, st;
       try { st = JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { st = {}; }
-      var done = st.done || []; if (done.indexOf(nx) < 0) done.push(nx);
-      try { localStorage.setItem(SK, JSON.stringify({ cur: nx, done: done })); } catch (e) {}
+      var done = st.done || [], at = st.at || {}; if (done.indexOf(nx) < 0) done.push(nx); at[nx] = Date.now();   /* the ring's tick lasts a week from here (1 Dec 2026) */
+      try { localStorage.setItem(SK, JSON.stringify({ cur: nx, done: done, at: at })); } catch (e) {}
     });
     document.body.appendChild(a);
     /* a page that scrolls gets room at its end, so its last button (Exercises' Check) can always come clear of the pill */

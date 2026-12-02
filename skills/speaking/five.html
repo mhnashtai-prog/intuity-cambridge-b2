@@ -442,9 +442,10 @@ function gate(){
     (name()?'<p class="f5topic">About <b>'+esc(name())+'</b> · <button type="button" id="chg">change</button></p>':'')+
     '<div class="f5card" aria-label="Your five moves"><div class="f5top"><div class="f5t">'+esc(D.name)+'<small>'+esc(D.part||'')+' · in '+NW()+' moves</small></div><span class="f5n">'+D.slots.length+'</span></div>'+
     '<ol class="f5spine">'+D.slots.map((sl,i)=>{ const s=slot(i);
-      /* one line a row (19 Nov, the owner: "a bit tense"): the part's name is enough, its job is its title */
+      /* one line a row (19 Nov, the owner: "a bit tense"): the part's name is enough, its job is its title;
+         no row of empty dots before he has climbed a step (2 Dec 2026, the app's rule) */
       return '<li title="'+esc((sl.job||'').replace(/^./,c=>c.toUpperCase()))+'"><span class="f5d">'+String(i+1).padStart(2,'0')+'</span><span class="f5j">'+esc(sl.label||sl.part)+'</span>'+
-        '<span class="f5p'+(s.own?' own':'')+'">'+(s.own?'✓ yours':'●'.repeat(s.rung-1)+'○'.repeat(6-s.rung))+'</span></li>'; }).join('')+'</ol>'+
+        '<span class="f5p'+(s.own?' own':'')+'">'+(s.own?'✓ yours':started?'●'.repeat(s.rung-1)+'○'.repeat(6-s.rung):'')+'</span></li>'; }).join('')+'</ol>'+
     '<div class="f5foot"><span>About 2 minutes</span><button type="button" class="how" id="how">How it works</button></div></div>'+
     (started?'<p class="today">'+(c?'Today '+c+' can climb a step':'All climbed today. They climb again tomorrow.')+'</p>'+(c?'':'<button type="button" class="how" id="again">Practise anyway</button>'):'')+
     '</section>';
@@ -784,9 +785,9 @@ function result(ok,w,r,diff,alt){
   } else if(alt){
     line='<b class="yes">Good sentence.</b> That one works too, but it isn’t the one you’re learning, so your step stays. Yours is:<span class="full">'+(diff||html(fill(w)))+'</span>'; sfx('pop');
   } else {
-    const drop=!s.own&&s.rung>1; if(drop) s.rung--;
+    /* 2 Dec 2026: a miss keeps its step (the app is criticism-free: no step drops); it comes back tomorrow */
     /* Select and Match already show the right one in green */
-    line='<b class="no">Not yet.</b> '+(drop?'Back to step '+s.rung+'. ':s.own?'':'It comes back tomorrow. ')+(r<=2?'':'Here it is:<span class="full">'+(diff||html(fill(w)))+'</span>'); sfx('wrong');
+    line='<b class="no">Not yet.</b> '+(s.own?'':'Your step stays. It comes back tomorrow. ')+(r<=2?'':'Here it is:<span class="full">'+(diff||html(fill(w)))+'</span>'); sfx('wrong');
   }
   if(PRACTICE){ s.rung=r0; s.rday=rd0; s.own=own0;
     line=(ok?'<b class="yes">Yes!</b> ':'<b class="no">Not yet.</b> '+(r<=2?'':'Here it is:<span class="full">'+(diff||html(fill(w)))+'</span> '))+'Practice round: your steps stay as they are.'; }
@@ -876,16 +877,18 @@ const against=i=>!!D.slots[i].against||/drawback/i.test(D.slots[i].part);
    its wording. */
 function mine(){
   const id=ideas(), H=D.headings||{};
+  /* 2 Dec 2026: no dots and no key before he has climbed a step (no row of empty dots before a first answer) */
+  const began=!!(ST.slots&&ST.slots.some(x=>x&&(x.rung>1||x.own)));
   const line=i=>{ const w=way(i), s=slot(i), sl=D.slots[i];
     const own=x=>'<span class="fc-own">'+esc(x)+'</span>';
     const h=w?esc(fill(w)).replace(/\s*…\s*$/,id[i]?' '+own(id[i]):' '+FiveCard.gap):(id['own'+i]?own(id['own'+i]):FiveCard.gap);
     return h+(s.own?'<button type="button" class="f5st fc-meta chg" data-i="'+i+'" aria-label="'+esc(sl.part)+': yours. Change the wording">✓</button>'
-      :'<span class="f5st fc-meta stepdots" aria-label="'+esc(sl.part)+': step '+s.rung+' of 5">'+'●'.repeat(s.rung)+'○'.repeat(5-s.rung)+'</span>'); };
+      :!began?'':'<span class="f5st fc-meta stepdots" aria-label="'+esc(sl.part)+': step '+s.rung+' of 5">'+'●'.repeat(s.rung)+'○'.repeat(5-s.rung)+'</span>'); };
   const n=D.slots.length, mid=D.slots.map((_,i)=>i).slice(1,n-1);
   const sec=D.secs||[20,30], max=Math.round(sec[1]*1.6);
   /* MY ANSWER (22 Nov 2026): the five as one answer, said aloud. The clock shows the exam's
      length and nothing else: no score, no band, nothing kept. Then Maya says the same five. */
-  $('stage').innerHTML='<section class="mine"><p class="key"><span class="stepdots">●●●○○</span> how well you know each sentence · ✓ learned</p><div class="fc-wrap">'+FiveCard.card({label:(D.part||'')+' · '+X(),task:'Part',n:PN,roles:['Start','Middle','End'],
+  $('stage').innerHTML='<section class="mine">'+(began?'<p class="key"><span class="stepdots">●●●○○</span> how well you know each sentence · ✓ learned</p>':'')+'<div class="fc-wrap">'+FiveCard.card({label:(D.part||'')+' · '+X(),task:'Part',n:PN,roles:['Start','Middle','End'],
       openHead:H.open||'',closeHead:H.close||'',open:[line(0)],
       body:mid.map(i=>({html:line(i),against:against(i),head:H.body||''})),close:[line(n-1)]})+'</div>'+
     '<div class="sayit"><div class="kick">Say your answer</div>'+exq()+
@@ -942,6 +945,6 @@ fetch('/data/speaking/five/'+TASK+'.json?v=1').then(r=>{ if(!r.ok) throw 0; retu
 <script src="/skills/grammar-rules/intuity-sound.js"></script>
 <script src="/tools/intuity-cheer.js?v=2"></script>
 <script src="/tools/be2-voice.js?v=20261013b"></script>
-<script src="/tools/speaking-foot.js?v=4" defer></script>
+<script src="/tools/speaking-foot.js?v=5" defer></script>
 </body>
 </html>

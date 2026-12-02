@@ -123,7 +123,9 @@
       }
       if (hit && over(bottom) === null && bottom + a.offsetHeight <= vh2 / 3) hit = false;
       /* lifted, it must not sit on the page's words either (Exercises' "Tap the phrase in order"): else it steps aside */
-      if (!hit && bottom > Math.max(12, vh - top + 10)) {
+      /* 2 Dec 2026: on Speaking's stops the dialogue scrolls under its resting place (Listen covered Maya's task),
+         so there the words rule holds at rest too; it comes back at the page's end, where room() leaves space */
+      if (!hit && (SPK || bottom > Math.max(12, vh - top + 10))) {
         var bt2 = vh2 - bottom, R = { left: 12, right: 12 + a.offsetWidth, bottom: bt2, top: bt2 - a.offsetHeight };
         var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), nd, rg = document.createRange();
         while ((nd = tw.nextNode())) {

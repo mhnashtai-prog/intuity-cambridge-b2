@@ -10,26 +10,40 @@
 (function () {
   'use strict';
   if (window.top !== window) return;
-  var task, stops;
+  var task, stops, P = new URLSearchParams(location.search);
+  /* 2 Dec 2026: Speaking's ring (skills/speaking/cycle.html?part=N) uses the same pill. Its stops share pages
+     (Listen and Speak are one page, Learn and Plan another), so a stop is matched by its page and its ?do= ?mode= ?view= */
+  var SPK = /^\/skills\/speaking\//.test(location.pathname);
   try {
-    if (localStorage.getItem('intuity.cycle') === '0') return;
-    task = sessionStorage.getItem('intuity.cycle.task');
-    stops = JSON.parse(sessionStorage.getItem('intuity.cycle.stops') || 'null');
+    if (SPK) {
+      var sp = sessionStorage.getItem('intuity.scycle');
+      stops = JSON.parse(sessionStorage.getItem('intuity.scycle.stops') || 'null');
+      if (!sp || !stops || String(stops.part) !== sp || P.get('part') !== sp) return;
+      task = 'speaking-p' + sp;
+    } else {
+      if (localStorage.getItem('intuity.cycle') === '0') return;
+      task = sessionStorage.getItem('intuity.cycle.task');
+      stops = JSON.parse(sessionStorage.getItem('intuity.cycle.stops') || 'null');
+      if (!task || !stops || stops.task !== task) return;
+    }
   } catch (e) { return; }
-  if (!task || !stops || stops.task !== task || !stops.list) return;
+  if (!stops.list) return;
 
-  /* the page must be this task's: its ?task=, ?type= or the board's topic, when it names one */
-  var P = new URLSearchParams(location.search);
-  var TOPIC = { essay: 'essays', email: 'emails', article: 'articles', review: 'reviews', story: 'story', report: 'reports' };
-  var mine = P.get('task') || P.get('type') || '';
-  var tm = /^writing-(\w+)/.exec(P.get('topic') || ''); if (!mine && tm) mine = TOPIC[tm[1]] || '';
-  if (mine === 'narrative') mine = 'story';
-  if (mine && mine !== task) return;
+  if (!SPK) {
+    /* the page must be this task's: its ?task=, ?type= or the board's topic, when it names one */
+    var TOPIC = { essay: 'essays', email: 'emails', article: 'articles', review: 'reviews', story: 'story', report: 'reports' };
+    var mine = P.get('task') || P.get('type') || '';
+    var tm = /^writing-(\w+)/.exec(P.get('topic') || ''); if (!mine && tm) mine = TOPIC[tm[1]] || '';
+    if (mine === 'narrative') mine = 'story';
+    if (mine && mine !== task) return;
+  }
 
   var here = -1;
   stops.list.forEach(function (s, i) {
     if (here >= 0) return;
-    try { if (new URL(s[1], location.origin).pathname === location.pathname) here = i; } catch (e) {}
+    try { var u = new URL(s[1], location.origin); if (u.pathname !== location.pathname) return;
+      if (SPK && ['do', 'mode', 'view'].some(function (k) { return (u.searchParams.get(k) || '') !== (P.get(k) || (k === 'view' && /useful-expressions/.test(u.pathname) ? 'list' : '')); })) return;
+      here = i; } catch (e) {}
   });
   if (here < 0 || here >= stops.list.length - 1) return;
   var nx = here + 1, next = stops.list[nx];

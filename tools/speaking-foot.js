@@ -18,6 +18,24 @@
   var here = /\/test\.html$/.test(path) ? 'practise' : /\/five\.html$/.test(path) ? 'structures'
     : /\/(drills|mirror)\.html$/.test(path) ? 'drills' : /\/useful-expressions\.html$/.test(path) ? 'games' : '';
   if (!here) return;
+  /* 2 Dec 2026: THE SPEAKING RING (skills/speaking/cycle.html?part=N). Opened from a Part's ring, a page draws no
+     footer (the ring is the only map, as in Writing's), its back link leads to the ring, and the Next stop pill
+     (tools/cycle-next.js) names the ring's next stop. The ring's flag is the tab's (sessionStorage 'intuity.scycle');
+     the Speaking menu clears it. */
+  var ring = ''; try { ring = sessionStorage.getItem('intuity.scycle') || ''; } catch (e) {}
+  if (ring && +ring === part) {
+    var RING = '/skills/speaking/cycle.html?part=' + part;
+    var back = function () {
+      [].forEach.call(document.querySelectorAll('a.back-link,#back,a.back'), function (a) {
+        if (a.tagName !== 'A') { a.onclick = function (e) { e.preventDefault(); location.href = RING; }; return; }
+        a.href = RING; a.target = '_top'; a.textContent = '\u2190 Part ' + part;
+      });
+    };
+    var nx = document.createElement('script'); nx.src = '/tools/cycle-next.js?v=5'; nx.defer = true;
+    var go = function () { back(); setTimeout(back, 400); document.body.appendChild(nx); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    return;
+  }
   /* 25 Nov 2026: the drill for every Part is Mirroring, built from Tomás's and Beatriz's turns */
   var DRILL = '/skills/speaking/mirror.html?part=' + part;
   var ITEMS = [['practise','Practise','/skills/speaking/test.html?part=' + part],

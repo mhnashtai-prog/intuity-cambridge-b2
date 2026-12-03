@@ -540,10 +540,35 @@ function wireVoice(text,max,onTick,cue){
     if(cue){ asking=true; n.textContent='Maya asks…'; say(cue(),rec); } else rec();
   };
 }
+/* PLAN'S VOICE (3 Dec 2026, the owner: "they hear Maya asking the question; the question is not displayed; the
+   speaker gets all the expressions; he clicks and records; he can check his recording … too nervous to even
+   check how Maya pronounces words, he will not listen to Maya"): the card is on the page, the question is
+   only heard, as in the exam. Say it: Maya asks, the mic opens, Stop. Play mine plays his recording back.
+   No model plays after him. Nothing is kept. */
+function planRow(){
+  return '<div class="voice">'+(MIC.ok?'<button type="button" class="vb" id="vSay"><i class="d"></i><span>Say it</span></button>':'')+
+    '<button type="button" class="vb hear" id="vMine" hidden><i class="d"></i>Play mine</button><p class="vnote" id="vNote"></p></div>';
+}
+function wirePlan(max,onTick){
+  const s=$('vSay'), m=$('vMine'), n=$('vNote');
+  if(!s){ n.textContent='The microphone isn’t available here. Say it aloud with the card.'; return; }
+  let on=false, asking=false, url=null;
+  const idle=(msg)=>{ on=false; asking=false; s.classList.remove('rec'); s.querySelector('span').textContent=url?'Say it again':'Say it'; m.disabled=false; n.textContent=msg||''; };
+  m.onclick=()=>{ if(url){ hush(); play(url); } };
+  s.onclick=()=>{
+    if(asking){ hush(); idle(); return; }
+    if(on){ recStop(); return; }
+    on=true; asking=true; s.classList.add('rec'); s.querySelector('span').textContent='Stop'; m.disabled=true; n.textContent='Listen: Maya asks…';
+    say(qText(),()=>{ if(!asking) return; asking=false;
+      n.textContent='Your turn. Tap Stop when you finish.';
+      recStart(onTick,max||12).then(u=>{ url=u; m.hidden=false; idle('Tap Play mine to hear yourself.'); })
+      .catch(()=>idle('The microphone is off. Say it aloud anyway.')); });
+  };
+}
 /* PART 3 IS A CONVERSATION (3 Dec 2026, a reviewer: Plan asked for one speech in which he disagreed with
    himself): Say it is three short turns. Maya asks; he moves on and gives his view; Beatriz raises another
-   idea; he disagrees and gives a reason; Beatriz asks to decide; he decides. Then his turns play back with
-   hers between them. Nothing is kept. */
+   idea; he disagrees and gives a reason; Beatriz asks to decide; he decides. Play mine plays his turns with
+   hers between them. */
 const TALK=PN===3;
 function partnerLines(){ const ps=(SUB().picks||[]).filter(p=>p!==X()), y=ps[0]||'the other one';
   return ['What about '+y+'? I think that one is even more useful.','Fair point. We need to decide, though.']; }
@@ -552,33 +577,27 @@ function sayAs(t,then){ try{ const S=window.speechSynthesis; if(!S){ then&&then(
   let fired=false; const fin=()=>{ if(fired) return; fired=true; then&&then(); }; u.onend=fin; u.onerror=fin; S.speak(u);
   setTimeout(()=>{ if(!S.speaking) fin(); },Math.max(2500,t.split(' ').length*520)); }catch(e){ then&&then(); } }
 function wireTalk(text,max,onTick){
-  const h=$('vHear'), s=$('vSay'), n=$('vNote'); if(!h) return;
-  const B=partnerLines(), turns=[[0,1],[2,3],[4]];
-  const mine=k=>{ const t=text(); return turns[k].map(i=>t[i]).filter(Boolean).join(' '); };
+  const s=$('vSay'), m=$('vMine'), n=$('vNote');
+  if(!s){ n.textContent='The microphone isn’t available here. Say your turns aloud with the card.'; return; }
+  const B=partnerLines(), N=3;
   const her=k=>{ n.classList.add('her'); n.innerHTML='<b>Beatriz</b>'+esc(B[k]); };
   const plain=t=>{ n.classList.remove('her'); n.textContent=t; };
-  /* Hear it: the model conversation, his turns and hers */
-  h.onclick=()=>{ let k=0; const step=()=>{ if(k>=turns.length) return plain(''); const me=mine(k);
-    say(me,()=>{ if(k<B.length){ her(k); sayAs(B[k],()=>{ k++; step(); }); } else { k++; step(); } }); }; step(); };
-  if(!s) return;
-  let on=false, busy=false, k=0, t0=0, clips=[];
+  let on=false, busy=false, k=0, t0=0, clips=[], last=[];
   const label=t=>{ s.querySelector('span').textContent=t; };
-  const reset=msg=>{ on=false; busy=false; k=0; clips=[]; s.classList.remove('rec'); label('Say it'); h.disabled=false; plain(msg||''); };
-  const done=()=>{ on=false; s.classList.remove('rec'); label('Say it again'); plain('You and Beatriz… then the model.');
-    let j=0; const back=()=>{ if(j>=clips.length) return h.onclick(); const u=clips[j];
-      play(u,()=>{ if(j<B.length){ her(j); sayAs(B[j],()=>{ j++; back(); }); } else { j++; back(); } }); };
-    back(); h.disabled=false; };
+  const idle=msg=>{ on=false; busy=false; s.classList.remove('rec'); label(last.length?'Say it again':'Say it'); m.disabled=false; plain(msg||''); };
+  m.onclick=()=>{ if(!last.length) return; hush(); let j=0; const back=()=>{ if(j>=last.length) return plain('');
+    play(last[j],()=>{ if(j<B.length&&j<last.length-1){ her(j); sayAs(B[j],()=>{ j++; back(); }); } else { j++; back(); } }); }; plain(''); back(); };
   const turn=()=>{ busy=false; if(!on) return; plain(['Your turn: move on and give your view. Tap Stop when done.','Your turn: disagree politely and give a reason.','Your turn: decide together.'][k]);
     const base=(Date.now()-t0)/1000;
     recStart(t=>onTick&&onTick(base+t),Math.max(8,max/2)).then(url=>{ clips.push(url); MIC.url=null; k++;
-      if(k>=turns.length) return done();
+      if(k>=N){ last=clips; m.hidden=false; return idle('Tap Play mine to hear your side of the talk.'); }
       busy=true; her(k-1); sayAs(B[k-1],turn); })
-    .catch(()=>reset('The microphone is off. Say your turns aloud anyway, then tap Hear it.')); };
+    .catch(()=>idle('The microphone is off. Say your turns aloud anyway.')); };
   s.onclick=()=>{
-    if(busy){ hush(); reset(); return; }
+    if(busy){ hush(); idle(); return; }
     if(on){ recStop(); return; }
-    on=true; k=0; clips=[]; t0=Date.now(); s.classList.add('rec'); label('Stop'); h.disabled=true;
-    busy=true; plain('Maya asks…'); say(qText(),turn);
+    on=true; k=0; clips=[]; t0=Date.now(); s.classList.add('rec'); label('Stop'); m.disabled=true;
+    busy=true; plain('Listen: Maya asks…'); say(qText(),turn);
   };
 }
 
@@ -943,17 +962,17 @@ function mine(){
   $('stage').innerHTML='<section class="mine">'+(began?'<p class="key"><span class="stepdots">●●●○○</span> how well you know each sentence · ✓ learned</p>':'')+'<div class="fc-wrap">'+FiveCard.card({label:(D.part||'')+' · '+X(),task:'Part',n:PN,roles:['','',''],
       openHead:H.open||'',closeHead:H.close||'',open:[tag(0)],
       body:mid.map(i=>({html:tag(i),against:against(i),head:H.body||''})),close:[tag(n-1)]})+'</div>'+
-    '<div class="sayit"><div class="kick">'+(TALK?'Talk it through':'Say your answer')+'</div><p class="exq q0"><i>Maya</i><span>'+esc(qText())+'</span></p>'+
-      '<p>'+(TALK?'Talk it through with Beatriz: you start, she answers, you go on. Three short turns. Aim for '+sec[0]+'–'+sec[1]+' seconds in all.':'Say it as one answer, in your own words where you can. Aim for '+sec[0]+'–'+sec[1]+' seconds.')+'</p>'+
+    '<div class="sayit"><div class="kick">'+(TALK?'Talk it through':'Say your answer')+'</div>'+
+      '<p>'+(TALK?'Tap Say it: Maya asks, you start, Beatriz answers, you go on. Three short turns, '+sec[0]+'–'+sec[1]+' seconds in all.':'Tap Say it: Maya asks, then it’s you. Use the card, in your own words where you can. Aim for '+sec[0]+'–'+sec[1]+' seconds.')+'</p>'+
       '<div class="clock"><b id="clk">0:00</b><span id="clkL">aim '+sec[0]+'–'+sec[1]+' s</span></div>'+
       '<div class="band"><i style="left:'+(sec[0]/max*100)+'%;width:'+((sec[1]-sec[0])/max*100)+'%"></i><u id="bar" style="width:0"></u></div>'+
-      voiceRow()+'</div>'+
+      planRow()+'</div>'+
     '<div class="note"><div class="kick">Three times</div><p>Once reading the card, once glancing at it, once without it. Then the real thing.</p></div>'+
     '<nav class="onward"><a href="/skills/speaking/test.html?part='+PN+'">Practise Part '+PN+' now →</a></nav></section>';
   const full=()=>D.slots.map((sl,i)=>{ const w=way(i); if(!w) return id['own'+i]||''; const b=body(fill(w)); return open(w.t)?(id[i]?b+' '+id[i]:b+'…'):fill(w); }).filter(Boolean);
   const tick=t=>{ const k=Math.floor(t); $('clk').textContent=Math.floor(k/60)+':'+String(k%60).padStart(2,'0'); $('bar').style.width=Math.min(100,t/max*100)+'%';
     $('clkL').textContent=t<sec[0]?'aim '+sec[0]+'–'+sec[1]+' s':t<=sec[1]?'about right':'a little long'; };
-  if(TALK) wireTalk(full,max,tick); else wireVoice(full,max,tick,qText);
+  if(TALK) wireTalk(full,max,tick); else wirePlan(max,tick);
   $('stage').querySelectorAll('.chg').forEach(b=>b.onclick=()=>choose(+b.dataset.i));
 }
 /* a slot that is his: another wording, or his own sentence */

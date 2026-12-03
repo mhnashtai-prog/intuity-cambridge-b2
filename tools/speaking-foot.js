@@ -25,6 +25,18 @@
   var ring = ''; try { ring = sessionStorage.getItem('intuity.scycle') || ''; } catch (e) {}
   if (ring && +ring === part) {
     var RING = '/skills/speaking/cycle.html?part=' + part;
+    /* 3 Dec 2026 (the owner: "is there a pill that is a distraction, too early, not relevant, too noisy, in the wrong
+       order or on the wrong page? can the pills be redistributed fairly?"): one stop, one job. Inside a ring the
+       pills that open another stop of the same ring go, the ring and Next stop are the way there:
+       01 Listen shows Listen only (Speak's record dot came too early), 07 Speak shows Speak only (the model comes
+       back when his turn ends); Learn and Plan lose their Step by step | My answer toggle, Useful expressions and
+       Game their Play | List toggle (each is its own stop); Plan loses "Practise Part N now", which is 07 Speak. */
+    var DO = (new URLSearchParams(location.search).get('do') || '');
+    document.documentElement.classList.add('sring'); if (DO) document.documentElement.setAttribute('data-do', DO);
+    var css = document.createElement('style');
+    css.textContent = 'html.sring .wr-foot,html.sring .wr-stages,html.sring .stage-row,html.sring .onward{display:none!important}' +
+      'html.sring[data-do=listen] #spk,html.sring[data-do=speak] #lis{display:none!important}';
+    document.head.appendChild(css);
     var back = function () {
       [].forEach.call(document.querySelectorAll('a.back-link,#back,a.back'), function (a) {
         if (a.tagName !== 'A') { a.onclick = function (e) { e.preventDefault(); location.href = RING; }; return; }

@@ -155,19 +155,29 @@ function shuffled(tiles){
   while (tiles.length > 1 && o.every((t, n) => t.key === tiles[n].key));
   return o;
 }
-function start(){ S = { first: 0, run: 0, best: 0, done: 0 }; pos = 0; show(); }
+/* his place is kept on the phone until the topic's end card (the app's rule: work is kept until it is handed in) */
+const RK = () => 'be2.sort.run.p' + PART + '.' + D.tabId;
+function keep(){ try{ localStorage.setItem(RK(), JSON.stringify({ pos, S, res: D.items.map(it => it.res || '') })); }catch(e){} }
+function start(fresh){
+  S = { first: 0, run: 0, best: 0, done: 0 }; pos = 0; D.items.forEach(it => { it.res = ''; it.placed = null; });
+  if (!fresh){ try{ const k = JSON.parse(localStorage.getItem(RK()) || 'null');
+    if (k && k.res && k.res.length === D.items.length){ S = k.S; pos = Math.min(k.pos, D.items.length - 1); k.res.forEach((r, n) => { D.items[n].res = r; }); } }catch(e){} }
+  show();
+}
 function show(){
   hush();
   if (pos >= D.items.length) return end();
-  const it = D.items[pos]; it.pool = shuffled(it.tiles); it.placed = []; it.slips = 0;
-  draw();
+  const it = D.items[pos];
+  if (it.res){ it.pool = []; it.placed = it.tiles.slice(); it.slips = it.res === 'first' ? 0 : 1; }   /* sorted already: it stays sorted */
+  else { it.pool = shuffled(it.tiles); it.placed = []; it.slips = 0; }
+  keep(); draw();
 }
 function draw(){
   const it = D.items[pos], n = it.placed.length, all = it.tiles.length, fin = n === all;
   const echo = fin && !it.talk ? echoOf(it.q, it.tiles.map(t => t.t)) : null;
   const title = it.talk ? 'Sort the talk' : 'Sort ' + esc(it.who) + '’s answer';
   $('#app').innerHTML = '<article class="so-card" aria-live="polite">' +
-    '<div class="so-k"><i></i>Part ' + PART + ' · ' + esc(D.tab) + (S.done || pos ? ' · ' + (pos + 1) + ' of ' + D.items.length : '') + '</div>' +
+    '<div class="so-k"><i></i>Part ' + PART + ' · ' + esc(D.tab) + '</div>' +
     '<div class="so-t">' + title + '</div><span class="so-bar"></span>' +
     (S.done ? '<div class="so-hud"><span><b>' + S.first + '</b> first time</span>' + (S.run > 1 ? '<span>🔥 <b>' + S.run + '</b></span>' : '') + '</div>' : '') +
     '<div class="so-q"><span class="w">Maya</span><p>' + esc(it.q || '') + '</p><button type="button" class="hear" id="hq" aria-label="Hear Maya’s question"><svg viewBox="0 0 12 14"><path d="M0 0l12 7-12 7z" fill="currentColor"/></svg></button></div>' +
@@ -175,19 +185,20 @@ function draw(){
     '<ol class="so-done">' + it.placed.map((t, m) => '<li><span>' + (t.sp ? '<span class="sp">' + esc(t.sp) + '</span>' : '') + (echo && (echo.size || echo.echo) && m < 2 ? marked(t.t, echo, m === 0) : esc(t.t)) + '</span></li>').join('') + '</ol>' +
     (fin ? '' : '<div class="so-pool" id="pool">' + it.pool.map(t => '<button type="button" data-n="' + t.n + '">' + (t.sp ? '<span class="sp">' + esc(t.sp) + '</span>' : '') + esc(t.t) + '</button>').join('') + '</div>') +
     '<p class="so-msg" id="msg">' + (fin ? (it.slips ? '<b>Sorted.</b> ' : '<b>First time.</b> ') + (echo && (echo.echo || echo.size) ? 'See how ' + esc(it.who) + ' starts with Maya’s words.' : 'Now hear it, then say it yourself.') : '') + '</p>' +
-    (fin ? '<div class="so-after"><button type="button" class="btn" id="hear"><svg viewBox="0 0 12 14"><path d="M0 0l12 7-12 7z" fill="currentColor"/></svg> Hear it</button></div>' +
-      '<nav class="inav" aria-label="Answers"><button type="button" class="inav-arw" id="prev" aria-label="Back"' + (pos ? '' : ' disabled') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
-      '<button type="button" class="inav-mid" id="next">' + (pos < D.items.length - 1 ? 'Next answer' : 'Finish') + '</button>' +
-      '<button type="button" class="inav-arw" id="next2" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></nav>' : '') +
+    (fin ? '<div class="so-after"><button type="button" class="btn" id="hear"><svg viewBox="0 0 12 14"><path d="M0 0l12 7-12 7z" fill="currentColor"/></svg> Hear it</button></div>' : '') +
+      /* 3 Dec 2026 (the owner: "is there a navigation arrow to and back?"): the card arrows under every card, as on the
+         Samples gallery: the count between them until the answer is sorted, then where the next tap goes */
+      ('<nav class="inav" aria-label="Answers"><button type="button" class="inav-arw" id="prev" aria-label="Back"' + (pos ? '' : ' disabled') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+      '<button type="button" class="inav-mid" id="next">' + (!fin ? (pos + 1) + ' / ' + D.items.length : pos < D.items.length - 1 ? 'Next answer' : 'Finish') + '</button>' +
+      '<button type="button" class="inav-arw" id="next2" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></nav>') +
     '</article>';
   $('#hq').onclick = () => sayAll([it.q]);
-  if (fin){
-    $('#hear').onclick = () => sayAll(it.tiles.map(t => t.t));
-    $('#next').onclick = $('#next2').onclick = () => { pos++; show(); scrollTo(0, 0); };
-    if (pos) $('#prev').onclick = () => { pos--; show(); scrollTo(0, 0); };
-  } else {
-    [].forEach.call(document.querySelectorAll('#pool button'), b => b.onclick = () => pick(b));
-  }
+  const go = d => { pos += d; show(); scrollTo(0, 0); };
+  $('#next2').onclick = () => go(1);
+  $('#next').onclick = () => fin ? go(1) : null;
+  if (pos) $('#prev').onclick = () => go(-1);
+  if (fin) $('#hear').onclick = () => sayAll(it.tiles.map(t => t.t));
+  else [].forEach.call(document.querySelectorAll('#pool button'), b => b.onclick = () => pick(b));
 }
 function pick(b){
   const it = D.items[pos], t = it.pool.find(x => x.n === +b.dataset.n), want = it.tiles[it.placed.length];
@@ -195,7 +206,9 @@ function pick(b){
     it.pool = it.pool.filter(x => x !== t); it.placed.push(t);
     if (window.Cheer && Cheer.tick) Cheer.tick(b);
     if (it.placed.length === it.tiles.length){
-      S.done++; if (!it.slips){ S.first++; S.run++; S.best = Math.max(S.best, S.run); if (window.Cheer) Cheer.right(b, true); } else S.run = 0;
+      S.done++; it.res = it.slips ? 'sorted' : 'first';
+      if (!it.slips){ S.first++; S.run++; S.best = Math.max(S.best, S.run); if (window.Cheer) Cheer.right(b, true); } else S.run = 0;
+      keep();
     }
     draw();
   } else {
@@ -205,6 +218,8 @@ function pick(b){
   }
 }
 function end(){
+  try{ localStorage.removeItem(RK()); }catch(e){}
+  S.first = D.items.filter(it => it.res === 'first').length;
   const tot = D.items.length, k = 'be2.sort.best.p' + PART + '.' + D.tabId, best = +(localStorage.getItem(k) || 0), nb = S.first > best;
   if (nb) try{ localStorage.setItem(k, String(S.first)); }catch(e){}
   const r = S.first / tot, word = r === 1 ? 'Perfect' : r >= .7 ? 'Strong' : r >= .4 ? 'Getting there' : 'Keep going';
@@ -212,7 +227,7 @@ function end(){
     '<div class="so-t">' + word + '</div><span class="so-bar"></span>' +
     '<span class="so-big">' + S.first + ' / ' + tot + '</span><span class="so-sub">sorted first time' + (S.best >= 3 ? ' · best run ' + S.best : '') + (nb ? (best ? ' · new best' : '') : best ? ' · your best ' + best : '') + '</span>' +
     '<div class="so-acts"><button type="button" class="btn" id="again">↺ Again</button><a class="btn dark" href="?part=' + PART + '&topic=' + encodeURIComponent(D.next) + '">Next topic →</a></div><div data-next-slot></div></article>';
-  $('#again').onclick = start;
+  $('#again').onclick = () => start(true);
   if (window.Cheer){ const big = document.querySelector('.so-big'); if (r === 1) Cheer.finale(); else if (r >= .5) Cheer.done(big); }
 }
 Promise.all([
@@ -224,7 +239,7 @@ Promise.all([
   MAP = (man && man.lines) || {}; VER = (man && man.v) || {};
   D = build(dl, old || {}); D.tabId = QS.get('topic') || 'first';
   if (!D.items.length){ $('#app').innerHTML = '<p class="msg">Nothing to sort on this topic yet.</p>'; return; }
-  start();
+  start(false);
 });
 })();
 </script>

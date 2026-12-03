@@ -16,7 +16,7 @@
   var part = Math.max(0, Math.min(4, +(P.get('part') || 0) || 0)) || (/\/mirror\.html$/.test(path) ? 1 : 0);
   if (!part) return;
   var here = /\/test\.html$/.test(path) ? 'practise' : /\/five\.html$/.test(path) ? 'structures'
-    : /\/(drills|mirror)\.html$/.test(path) ? 'drills' : /\/useful-expressions\.html$/.test(path) ? 'games' : '';
+    : /\/(drills|mirror|sort)\.html$/.test(path) ? 'drills' : /\/useful-expressions\.html$/.test(path) ? 'games' : '';
   if (!here) return;
   /* 2 Dec 2026: THE SPEAKING RING (skills/speaking/cycle.html?part=N). Opened from a Part's ring, a page draws no
      footer (the ring is the only map, as in Writing's), its back link leads to the ring, and the Next stop pill
@@ -49,7 +49,7 @@
     return;
   }
   /* 25 Nov 2026: the drill for every Part is Mirroring, built from Tomás's and Beatriz's turns */
-  var DRILL = '/skills/speaking/mirror.html?part=' + part;
+  var DRILL = '/skills/speaking/sort.html?part=' + part;   /* 3 Dec 2026: Sort it replaced Mirror */
   var ITEMS = [['practise','Practise','/skills/speaking/test.html?part=' + part],
                ['structures','Learn','/skills/speaking/five.html?part=' + part],
                ['drills','Drill',DRILL],

@@ -124,7 +124,7 @@
   (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 /* THE NEXT PILL (29 Nov 2026): one quiet pill at the end of something, offering another clever page on
    the same material, the kind of thinking named first (tools/next-pill.js) */
-(function () { try { var sc = document.createElement('script'); sc.src = '/tools/next-pill.js?v=4'; sc.defer = true;
+(function () { try { var sc = document.createElement('script'); sc.src = '/tools/next-pill.js?v=5'; sc.defer = true;
   (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 
 /* The subtitle sits centred under INTUITY, a little clear of the back link (27 Nov 2026: long topic

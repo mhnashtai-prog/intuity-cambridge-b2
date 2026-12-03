@@ -163,6 +163,15 @@ body.scrolled .header::after{opacity:1}
   font:600 .6875rem/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#4A4541;-webkit-tap-highlight-color:transparent}
 .ue-jobs button.on{background:rgba(118,118,128,.12);color:#14110E}
 .ue-jobs button:focus-visible{outline:2px solid #C2956E;outline-offset:2px}
+/* the Game as a moment of the exam (3 Dec 2026) */
+.ue-q,.ue-line{display:grid;grid-template-columns:4.6rem 1fr;gap:.6rem;align-items:baseline;margin:.15rem 0 .55rem}
+.ue-q span:last-child{color:#5C5852;font-size:.95rem;line-height:1.4}
+.ue-line span:last-child{font-size:1.12rem;line-height:1.45;color:#14110E}
+.ue-line b{font-weight:700;box-shadow:inset 0 -.38em 0 rgba(194,149,110,.28)}
+.ue-who{font:600 .625rem/1.6 'Geist Mono',ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#7A5C3A}
+.ue-q .ue-who{color:#5E7A70}
+.ue-line{padding-top:.55rem;border-top:1px solid rgba(20,17,14,.1)}
+.ue-ph2{display:inline-block;margin-left:.3rem;font:600 .7rem 'Geist Mono',monospace;letter-spacing:.06em;color:#7A5C3A}
 </style>
 </head>
 <body>
@@ -370,12 +379,27 @@ function draw(){
    when you love it", "Saying why"...): pick the one it does. Then a real
    line from the models where it is used. Rounds of eight, a run, a best per
    Part, review cards. */
+/* 3 Dec 2026 (the owner: "the labels job 1 or job 2 mean very little to kids… the main problem is that there is no
+   context… there should be an imaginary person answering… assuming that a student arriving at that page can make
+   sense of the question is asking them too much"): each card is a moment of the exam. Maya's question, then
+   Tomás or Beatriz answering with the phrase in bold, then "What is Tomás doing here?", and the jobs in a pupil's
+   words (SAYS). A phrase no model line uses is left out of the game while there are enough that are used. */
+var SAYS={'React':'Reacting to the question','Develop':'Giving a reason or an example','Contrast':'Adding a "but"',
+  'Similar':'Saying what is the same','Different':'Saying what is different','Guess':'Guessing (speculating)','Answer':'Answering the question',
+  'Starting and moving on':'Starting or moving on','Giving a view':'Giving an opinion','Agreeing':'Agreeing','Disagreeing':'Disagreeing politely',
+  'Linkers':'Linking ideas','Asking':'Asking the partner','Deciding':'Reaching a decision',
+  'Reacting (stance)':'Reacting to the question','Expressing a view':'Giving an opinion','Supporting it':'Giving a reason',
+  'Conceding':'Admitting the other side','Maintaining it':'Sticking to the opinion','Joining in (by name)':'Bringing the partner in','Adding a point':'Adding a point'};
+function says(h){ return SAYS[h]||h; }
 var UE=null, UE_T=0;
 function ueItems(){
   var out=[]; (part?[part]:[1,2,3,4]).forEach(function(k){ var d=P[k]; if(!d) return;
     var heads=(d.phraseBank||[]).map(function(g){ return g.heading.replace(/^\d+\s*·\s*/,''); });
-    (d.phraseBank||[]).forEach(function(g,gi){ g.phrases.forEach(function(ph,pi){ out.push({k:k,gi:gi,pi:pi,ph:ph,job:heads[gi],heads:heads}); }); }); });
-  return out;
+    (d.phraseBank||[]).forEach(function(g,gi){ g.phrases.forEach(function(ph,pi){
+      var u=uses(k,ph).filter(function(l){ return l.who; }), ln=u.length?u[Math.floor(Math.random()*u.length)]:null;
+      out.push({k:k,gi:gi,pi:pi,ph:ph,job:heads[gi],heads:heads,ln:ln}); }); }); });
+  var withLine=out.filter(function(x){ return x.ln; });
+  return withLine.length>=8?withLine:out;
 }
 function ueRound(same){
   var items=same&&UE?UE.items:null;
@@ -391,18 +415,22 @@ function renderPlay(){
   if(!tot){ box.innerHTML='<p class="msg">The phrases are loading.</p>'; return; }
   if(UE.pos>=tot){
     var bk='best.play.'+(part||'all'), best=+pref(bk)||0, nb=UE.kept>best; if(nb) pref(bk,String(UE.kept));
-    box.innerHTML='<article class="fc-card ue-card"><span class="fc-k">Useful expressions · Round '+UE.n+' done</span><span class="ue-big">'+UE.kept+' / '+tot+'</span>'+
+    box.innerHTML='<article class="fc-card ue-card"><span class="fc-k">'+(part?'Part '+part+' · ':'')+'Game · '+tot+' done</span><span class="ue-big">'+UE.kept+' / '+tot+'</span>'+
       '<span class="ue-sub">'+(UE.missed?UE.missed+' not yet':'every one right')+(UE.best>=3?' · best run '+UE.best:'')+(nb?(best?' · new best':' · first score to beat'):best?' · your best '+best+' / '+tot:'')+'</span>'+
       '<div class="ue-acts"><button type="button" data-ueagain>↻ These again</button><button type="button" class="go" data-uenext>Next eight →</button></div></article>';
     setTimeout(function(){ if(!window.Cheer) return; var big=document.querySelector('.ue-big'); if(UE.kept===tot) Cheer.finale(); else if(nb&&best) Cheer.streak(big); else if(UE.kept/tot>=.75) Cheer.done(big); else Cheer.tick(big); },200);
     return;
   }
   var x=UE.items[UE.pos], n=UE.kept+UE.missed;
-  box.innerHTML='<article class="fc-card ue-card"><span class="fc-k">Part '+x.k+' · '+esc(NAME[x.k])+' · Round '+UE.n+'</span><span class="fc-t">Which job <span class="fc-n">'+(UE.pos+1)+'</span></span><span class="fc-bar" aria-hidden="true"></span>'+
+  var sp=x.ln?x.ln.who:'';
+  box.innerHTML='<article class="fc-card ue-card"><span class="fc-k">Part '+x.k+' · '+esc(NAME[x.k])+(n?' · '+(UE.pos+1)+' of '+tot:'')+'</span><span class="fc-t">'+(sp?'What is '+esc(sp)+' doing?':'What does it do?')+'</span><span class="fc-bar" aria-hidden="true"></span>'+
     (n?'<span class="rbar" aria-hidden="true">'+UE.items.map(function(_,i){ return '<i class="'+(UE.res[i]||(i===UE.pos?'now':''))+'"></i>'; }).join('')+'</span>':'')+
     (n?'<div class="ue-hud"><span><b>'+UE.kept+'</b> right</span><span><b>'+UE.missed+'</b> not yet</span><span>🔥 <b>'+UE.run+'</b></span></div>':'')+
-    '<span class="ue-ph">'+esc(x.ph)+'</span><span class="ue-ask">What does it do?</span>'+
-    '<div class="ue-opts" id="ueOpts">'+x.opts.map(function(o,i){ return '<button type="button" data-ueo="'+i+'">'+esc(o)+'</button>'; }).join('')+'</div><span id="ueWhy"></span></article>';
+    (x.ln?(x.ln.q?'<div class="ue-q"><span class="ue-who">Maya</span><span>'+esc(x.ln.q)+'</span></div>':'')+
+      '<div class="ue-line"><span class="ue-who">'+esc(sp)+'</span><span>'+hit(x.ln.t,x.ph)+'</span></div>'+
+      '<span class="ue-ask">What is '+esc(sp)+' doing with the words in bold?</span>'
+     :'<span class="ue-ph">'+esc(x.ph)+'</span><span class="ue-ask">What does it do?</span>')+
+    '<div class="ue-opts" id="ueOpts">'+x.opts.map(function(o,i){ return '<button type="button" data-ueo="'+i+'">'+esc(says(o))+'</button>'; }).join('')+'</div><span id="ueWhy"></span></article>';
 }
 function uePick(b){
   var x=UE.items[UE.pos], box=$('ueOpts'); if(!x||box.classList.contains('done')) return;
@@ -411,9 +439,9 @@ function uePick(b){
   if(ok){ UE.kept++; UE.run++; UE.best=Math.max(UE.best,UE.run); } else { UE.missed++; UE.run=0; }
   UE.res[UE.pos]=ok?'ok':'no'; var seg=document.querySelectorAll('.ue-card .rbar i')[UE.pos]; if(seg) seg.className=ok?'ok':'no';
   var u=uses(x.k,x.ph);
-  $('ueWhy').outerHTML='<span class="ue-why"><b>'+(ok?'Right.':'Not yet.')+'</b> '+(ok?'':'It does this job: '+esc(x.job)+'.')+
-    (u.length?'<i>'+hit(u[0].t,x.ph)+'<small>'+esc(u[0].src)+'</small></i>':'')+'</span>'+(ok?'':'<button type="button" class="ue-next" data-uego>Next</button>');
-  try{ if(window.Be2&&Be2.answer) Be2.answer('speaking-phrases',{id:x.k+'-'+x.gi+'-'+x.pi,correct:ok,prompt:x.ph,ask:'Which job does this phrase do?',answer:x.job,given:ok?'':o,
+  $('ueWhy').outerHTML='<span class="ue-why"><b>'+(ok?'Right.':'Not yet.')+'</b> '+(ok?'':(x.ln?esc(x.ln.who)+' is ':'It is ')+esc(says(x.job).replace(/^./,function(c){ return c.toLowerCase(); }))+'.')+
+    (x.ln?' <span class="ue-ph2">'+esc(x.ph)+'</span>':(u.length?'<i>'+hit(u[0].t,x.ph)+'<small>'+esc(u[0].src)+'</small></i>':''))+'</span>'+(ok?'':'<button type="button" class="ue-next" data-uego>Next</button>');
+  try{ if(window.Be2&&Be2.answer) Be2.answer('speaking-phrases',{id:x.k+'-'+x.gi+'-'+x.pi,correct:ok,prompt:x.ph,ask:(x.ln?'What is '+x.ln.who+' doing?':'What does this phrase do?'),answer:says(x.job),given:ok?'':says(o),
     opts:x.opts,rule:u.length?u[0].t:'',href:location.pathname+'?view=play'}); }catch(e){}
   if(window.Cheer){ if(ok){ Cheer.right(b,true); if(UE.run>=3&&UE.run%3===0) Cheer.streak(b); } else Cheer.soft(); }
   UE.pos++;
@@ -442,13 +470,14 @@ function get(u){ return fetch(u).then(function(r){ return r.ok?r.json():null; })
 Promise.all([1,2,3,4].map(function(k){ return get(URL_[k]); }).concat([1,2,3,4].map(function(k){ return get(NEWURL[k]); })))
 .then(function(r){ [1,2,3,4].forEach(function(k,i){ if(r[i]&&r[i].version>=3) P[k]=r[i];
     var n=r[4+i]; if(!n||!n.bank) return;
-    var old=r[i]||{}, tabs={}; (old.chapters||old.tasks||[]).forEach(function(x){ tabs[x.id]=x.tab; });
-    var who=function(w){ return (n.cast&&n.cast[w]&&n.cast[w].name)||w; }, L=[], add=function(t,src){ L.push({t:t,src:src}); };
-    var turn=function(tn,src){ tn.stages.forEach(function(s){ add(s.t,src+' · '+who(tn.who)); }); };
+    var old=r[i]||{}, tabs={}, byId={}; (old.chapters||old.tasks||[]).forEach(function(x){ tabs[x.id]=x.tab; byId[x.id]=x; });
+    /* 3 Dec 2026: each line keeps who said it and what Maya asked, so the Game can show the exchange (ueItems) */
+    var who=function(w){ return (n.cast&&n.cast[w]&&n.cast[w].name)||w; }, L=[], add=function(t,src,sp,q){ L.push({t:t,src:src,who:sp,q:q||''}); };
+    var turn=function(tn,src,q){ tn.stages.forEach(function(s){ add(s.t,src+' · '+who(tn.who),who(tn.who),q||tn.q); }); };
     if(k===1) n.topics.forEach(function(tp){ tp.turns.forEach(function(tn){ turn(tn,tabs[tp.id]||tp.id); }); });
-    if(k===2) n.pairs.forEach(function(pr){ [['tomas','tomas'],['beatriz','beatriz'],['tomasFollow','tomas'],['beatrizFollow','beatriz']].forEach(function(x){ turn({who:x[1],stages:pr[x[0]]},tabs[pr.id]||pr.id); }); });
-    if(k===3) n.tasks.forEach(function(tk){ tk.discuss.concat(tk.decide).forEach(function(tn){ turn(tn,tabs[tk.id]||tk.id); }); });
-    if(k===4) n.topics.forEach(function(tp){ tp.questions.forEach(function(q){ [q.answer].concat(q.join).forEach(function(tn){ turn(tn,tabs[tp.id]||tp.id); }); }); });
+    if(k===2) n.pairs.forEach(function(pr){ var o=byId[pr.id]||{}; [['tomas','tomas',o.question],['beatriz','beatriz',o.question],['tomasFollow','tomas',o.followUp],['beatrizFollow','beatriz',o.followUp]].forEach(function(x){ if(pr[x[0]]) turn({who:x[1],stages:pr[x[0]]},tabs[pr.id]||pr.id,x[2]); }); });
+    if(k===3) n.tasks.forEach(function(tk){ var o=byId[tk.id]||{}; tk.discuss.forEach(function(tn){ turn(tn,tabs[tk.id]||tk.id,o.question); }); tk.decide.forEach(function(tn){ turn(tn,tabs[tk.id]||tk.id,o.decide); }); });
+    if(k===4) n.topics.forEach(function(tp){ tp.questions.forEach(function(q){ [q.answer].concat(q.join).forEach(function(tn){ turn(tn,tabs[tp.id]||tp.id,typeof q.question==='string'?q.question:q.q); }); }); });
     NEWL[k]=L; P[k]=Object.assign({},old,{phraseBank:Object.keys(n.bank).map(function(h){ return {heading:h,phrases:n.bank[h]}; })}); });
   draw(); });
 </script>

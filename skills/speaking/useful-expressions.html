@@ -156,6 +156,13 @@ body.scrolled .header::after{opacity:1}
 .ue-opts button{border:0;border-radius:999px;background:rgba(118,118,128,.12);padding:11px 18px;font:400 14.5px/1.35 'Geist',sans-serif}
 .ue-opts button.ok{background:#E3ECE7;border:0;color:#2F4A40;font-weight:600}
 .ue-opts button.no{background:#F3E7DA;border:0;color:#7A5C3A;text-decoration:none}
+/* the jobs row (3 Dec 2026): rule 1, as the header's rows of topics and sets */
+.ue-jobs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px 0 14px;margin:0 0 4px;-webkit-overflow-scrolling:touch}
+.ue-jobs::-webkit-scrollbar{display:none}
+.ue-jobs button{flex:none;border:0;background:none;border-radius:999px;min-height:36px;padding:0 14px;cursor:pointer;
+  font:600 .6875rem/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#4A4541;-webkit-tap-highlight-color:transparent}
+.ue-jobs button.on{background:rgba(118,118,128,.12);color:#14110E}
+.ue-jobs button:focus-visible{outline:2px solid #C2956E;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -245,11 +252,11 @@ function hit(t,p){
 }
 
 /* ═══ LIST ══════════════════════════════════════════════════════════════ */
-function listPart(k){
+function listPart(k,job){
   var d=P[k]; if(!d) return '<p class="msg">Part '+k+' didn\'t load.</p>';
   var n=0; (d.phraseBank||[]).forEach(function(g){ n+=g.phrases.length; });
-  return '<div class="part-hd"><span>Part '+k+' · '+esc(NAME[k])+'</span><b>'+(d.phraseBank||[]).length+' groups · '+n+' phrases · '+lines(k).length+' model lines</b></div>'+
-    '<div class="bank">'+(d.phraseBank||[]).map(function(g,gi){
+  return (job?'':'<div class="part-hd"><span>Part '+k+' · '+esc(NAME[k])+'</span><b>'+(d.phraseBank||[]).length+' groups · '+n+' phrases · '+lines(k).length+' model lines</b></div>')+
+    '<div class="bank">'+(d.phraseBank||[]).map(function(g,gi){ if(job&&jobOf(g.heading)!==job) return '';
       var head=g.heading.replace(/^\d+\s*·\s*/,''), num=(g.heading.match(/^(\d+)\s*·/)||[])[1];
       return '<article class="poster lcard"><div class="poster-kick"><i></i>Part '+k+' · '+esc(NAME[k])+(num?' · '+num:'')+'</div>'+
         '<h3 class="poster-head">'+esc(head)+'</h3>'+(g.note?'<p class="gnote">'+esc(g.note)+'</p>':'')+
@@ -260,7 +267,24 @@ function listPart(k){
                                     :'<span class="free">Free to use — no model line yet.</span>')+'</span>'+
             '<span class="more"></span></button>'; }).join('')+'</div></article>'; }).join('')+'</div>';
 }
-function renderList(){ $('list').innerHTML=(part?[part]:[1,2,3,4]).map(listPart).join(''); }
+/* 3 Dec 2026 (the owner: "can the scrolling in listing pages be reduced by using pills, so that they follow the
+   options philosophy and no imposition that they have to look at the entire list?"): on one Part the list shows
+   one job at a time. Its jobs are a which-one row (the app's rule 1: words, the chosen one on the flat light grey
+   pill), the first chosen at once; groups that share a job ("Similarities — opening", "— detail") stand together.
+   The choice is kept for the tab's session. All four Parts (no ?part=) keep the whole list. */
+function jobOf(h){ return h.replace(/^\d+\s*·\s*/,'').split(/\s+[—–]\s+/)[0].trim(); }
+var LGK='ue.listjob.p'+part, LG=null; try{ LG=sessionStorage.getItem(LGK); }catch(e){}
+function renderList(){
+  if(!part){ $('list').innerHTML=[1,2,3,4].map(listPart).join(''); return; }
+  var d=P[part], jobs=[]; ((d&&d.phraseBank)||[]).forEach(function(g){ var j=jobOf(g.heading); if(jobs.indexOf(j)<0) jobs.push(j); });
+  if(jobs.indexOf(LG)<0) LG=jobs[0];
+  $('list').innerHTML=(jobs.length>1?'<nav class="ue-jobs" role="tablist" aria-label="Which job">'+jobs.map(function(j){
+      return '<button type="button" role="tab" aria-selected="'+(j===LG)+'" class="'+(j===LG?'on':'')+'" data-job="'+esc(j)+'">'+esc(j)+'</button>'; }).join('')+'</nav>':'')+
+    listPart(part, LG);
+  [].forEach.call($('list').querySelectorAll('[data-job]'),function(b){ b.onclick=function(){ LG=b.getAttribute('data-job'); try{ sessionStorage.setItem(LGK,LG); }catch(e){}
+    renderList(); var n=$('list').querySelector('.ue-jobs'); if(n&&n.getBoundingClientRect().top<0) n.scrollIntoView({block:'start'}); }; });
+  var on=$('list').querySelector('.ue-jobs .on'); if(on&&on.scrollIntoView) on.parentNode.scrollLeft=Math.max(0,on.offsetLeft-24);
+}
 function toggle(id){
   var a=id.split('-').map(Number), k=a[0], p=P[k].phraseBank[a[1]].phrases[a[2]], row=$('ph-'+id), u=uses(k,p);
   if(u.length<2) return;

@@ -68,6 +68,22 @@ mark.echo{background:none;color:inherit;font-weight:700;box-shadow:inset 0 -.38e
 .so-sub{font:500 .8rem/1.5 'Geist Mono',monospace;letter-spacing:.08em;color:var(--dim)}
 .so-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .msg{color:var(--dim);text-align:center;margin:40px 0}
+/* chunks */
+.so-build{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:46px;padding:10px 12px;margin:.2rem 0 .4rem;border:1.5px dashed rgba(20,17,14,.18);border-radius:16px}
+.so-build span{font:500 1.02rem/1.4 Geist,system-ui,sans-serif;animation:land .3s ease}
+.so-build em{font:400 .85rem/1 Geist,system-ui,sans-serif;font-style:normal;color:rgba(20,17,14,.4)}
+.so-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:.7rem}
+.so-chips button{border:0;border-radius:999px;background:rgba(118,118,128,.12);padding:10px 15px;font:500 15px/1.2 Geist,system-ui,sans-serif;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.so-chips button.no{background:var(--car-bg);animation:nudge .4s ease}
+/* the card's ✕, on the label's line */
+.so-k{position:relative;padding-right:40px}
+.so-x{position:absolute;right:-6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--ink);text-decoration:none;font-size:.95rem}
+.so-x:focus-visible{outline:2px solid var(--car)}
+/* the topics: the app's which-one row (rule 1) */
+.so-topics{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 16px 10px;max-width:560px;margin:0 auto;box-sizing:border-box}
+.so-topics::-webkit-scrollbar{display:none}
+.so-topics button{flex:none;border:0;background:none;border-radius:999px;min-height:34px;padding:0 13px;cursor:pointer;font:600 .66rem/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#4A4541;-webkit-tap-highlight-color:transparent}
+.so-topics button.on{background:rgba(118,118,128,.12);color:#14110E}
 </style>
 </head>
 <body>
@@ -77,6 +93,7 @@ mark.echo{background:none;color:inherit;font-weight:700;box-shadow:inset 0 -.38e
     <div class="header-title"><div class="app-title">INTUITY</div><div class="app-subtitle">Sort it</div></div>
     <span class="header-spacer">Level <b>B2</b></span>
   </div>
+  <nav class="so-topics" id="topics" role="tablist" aria-label="Topics"></nav>
 </header>
 <main id="app"><p class="msg">Loading…</p></main>
 <script>
@@ -128,16 +145,80 @@ function marked(t, set, isFirst){
   return esc(t).replace(/[A-Za-z’']+/g, w => set.has(nw(w)) ? '<mark class="echo">'+w+'</mark>' : w);
 }
 
+/* ── CHUNKS (3 Dec 2026, the owner: "I really like your chunks reordering better; it is very smart"): on Parts 1
+   and 4 a line is rebuilt from its chunks, one line at a time, so the answer grows under Maya's question. A chunk is
+   a content word with the small words that lead into it ("in Funchal", "I was born"), so a long line stays a puzzle
+   of five to seven tiles, never a maze of single words. A phrase closed by a comma or a question mark stays whole
+   ("At the weekend,", "Where am I from?"). No tile gives the order away: no capital (except I and names) and no
+   final full stop until the line is built. A tile is right when its words are the next words of the line, so two
+   tiles that read the same can swap. Parts 2 and 3 keep whole lines: their lines are long and the order of the
+   moves is what they teach. ── */
+const CHUNKED = PART === 1 || PART === 4;
+const GLUE = new Set('a an the my your his her our their its this that these those some any no every each to in on at of for with from by about into than as is are am was were be been being have has had will would can could should might must do does did not very really quite so too more most i i\'m i\'ve i\'d i\'ll we we\'re you he she it it\'s they there there\'s what which who and but or because if when where why how'.split(' '));
+let PROPER = new Set();
+/* names: words written with a capital inside a sentence and never without one */
+function properFrom(lines){
+  const cap = new Set(), low = new Set();
+  lines.forEach(t => { const w = t.split(/\s+/); w.forEach((x, n) => { const b = x.replace(/[^\p{L}’']/gu, ''); if (!b) return;
+    if (/^\p{Lu}/u.test(b)) { if (n && !/[.!?]$/.test(w[n-1])) cap.add(b); } else low.add(b.toLowerCase()); }); });
+  return new Set([...cap].filter(x => !low.has(x.toLowerCase())));
+}
+const coreOf = t => t.toLowerCase().replace(/^[^\p{L}’']+|[^\p{L}’']+$/gu, '').replace(/’/g, "'");
+const bareOf = t => t.replace(/[^\p{L}’']/gu, '');
+const isName = t => /^I(['’]|$)/.test(bareOf(t)) || PROPER.has(bareOf(t));
+const ends = c => /[,?;:!]$/.test(c[c.length - 1]);
+function chunkLine(text){
+  let toks = text.trim().split(/\s+/);
+  toks = toks.map((t, n) => {
+    if (n === toks.length - 1) t = t.replace(/[.!]+$/, '');            /* the final full stop waits for the built line */
+    if ((n === 0 || /[.!?]$/.test(toks[n-1])) && !isName(t)) t = t.charAt(0).toLowerCase() + t.slice(1);   /* no capital tells where a sentence starts */
+    return t; });
+  /* a chunk: the small words that lead in, then one content word (a name of two words stays whole) */
+  let ch = [], cur = [];
+  toks.forEach((t, n) => { cur.push(t);
+    const nameGoesOn = isName(t) && PROPER.has(bareOf(t)) && toks[n+1] && PROPER.has(bareOf(toks[n+1])) && !/[,?;:]$/.test(t);
+    if (!nameGoesOn && (/[,?;:!]$/.test(t) || !GLUE.has(coreOf(t)))) { ch.push(cur); cur = []; } });
+  if (cur.length) { if (ch.length) ch[ch.length - 1] = ch[ch.length - 1].concat(cur); else ch.push(cur); }
+  /* a lone word joins its neighbour, so a tile carries a little meaning ("the same street", "all my life") */
+  for (let again = true; again; ) { again = false;
+    for (let n = 0; n < ch.length; n++) { if (ch[n].length !== 1 || ends(ch[n]) && n === 0 && ch.length > 1 && false) continue;
+      if (ch[n].length !== 1) continue;
+      if (n < ch.length - 1 && !ends(ch[n]) && ch[n].length + ch[n+1].length <= 4) { ch.splice(n, 2, ch[n].concat(ch[n+1])); again = true; break; }
+      if (n > 0 && !ends(ch[n-1]) && ch[n-1].length + 1 <= 4) { ch.splice(n - 1, 2, ch[n-1].concat(ch[n])); again = true; break; } } }
+  /* an opening phrase up to a comma or a question mark: one tile */
+  const cut = ch.findIndex(c => /[,?]$/.test(c[c.length - 1]));
+  if (cut > 0 && ch.slice(0, cut + 1).reduce((a, c) => a + c.length, 0) <= 5) ch = [ch.slice(0, cut + 1).flat()].concat(ch.slice(cut + 1));
+  while (ch.length > 6) { let bi = -1, bs = 1e9; for (let n = 0; n < ch.length - 1; n++) { const z = ch[n].length + ch[n+1].length; if (z < bs && !ends(ch[n])) { bs = z; bi = n; } }
+    if (bi < 0) break; ch.splice(bi, 2, ch[bi].concat(ch[bi+1])); }
+  return ch.map(c => c.join(' '));
+}
+const sameT = (a, b) => a.toLowerCase().replace(/[’]/g, "'") === b.toLowerCase().replace(/[’]/g, "'");
+
 /* ── the items: the cue stays, the answer is jumbled ── */
 const J = u => fetch(u, {cache:'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
 let D = null, pos = 0, S = null;
+/* 3 Dec 2026 (the owner: "they should be able to close the modal cards"): the card's ✕ and Esc lead out, to the
+   Part's ring while one is open in the tab, else to the Part's page */
+const OUT = () => { let r = ''; try{ r = sessionStorage.getItem('intuity.scycle') || ''; }catch(e){} return +r === PART ? '/skills/speaking/cycle.html?part=' + PART : '/skills/speaking/test.html?part=' + PART; };
+addEventListener('keydown', e => { if (e.key === 'Escape') location.href = OUT(); });
+/* "they should be able to choose a topic from the header": the Part's topics, the app's which-one row */
+function topicsRow(){
+  const nav = document.getElementById('topics'); if (!nav || !D) return;
+  nav.innerHTML = D.topics.map(t => '<button type="button" role="tab" aria-selected="' + (t.id === D.tid) + '" class="' + (t.id === D.tid ? 'on' : '') + '" data-tid="' + esc(t.id) + '">' + esc(t.tab) + '</button>').join('');
+  [].forEach.call(nav.querySelectorAll('button'), b => b.onclick = () => { if (b.dataset.tid !== D.tid) location.search = '?part=' + PART + '&topic=' + encodeURIComponent(b.dataset.tid); });
+  const on = nav.querySelector('.on'); if (on) nav.scrollLeft = Math.max(0, on.offsetLeft - 24);
+}
 function build(dl, old){
   const name = w => (dl.cast[w] || {}).name || w, tabs = {}; (old.chapters || old.tasks || []).forEach(x => tabs[x.id] = x);
   const ids = (dl.topics || dl.pairs || dl.tasks).map(x => x.id);
   let tid = QS.get('topic'); if (!ids.includes(tid)) tid = ids[0];
   const k = ids.indexOf(tid), items = [];
   /* a tile: its text, the stage it does (lines of one stage may swap), who says it (Part 3) */
-  const answer = (asker, q, tn) => ({ asker, q, who: name(tn.who), tiles: tn.stages.map(s => ({ t: s.t, key: s.stage })) });
+  const answer = (asker, q, tn) => { const it = { asker, q, who: name(tn.who), tiles: tn.stages.map(s => ({ t: s.t, key: s.stage })) };
+    if (CHUNKED){ /* the lines he rebuilds: at most three, each of three tiles or more; the others stand as given */
+      let left = 3; it.lines = tn.stages.map(s => { const c = chunkLine(s.t), play = left > 0 && c.length >= 3; if (play) left--; return { t: s.t, chunks: c, play }; }); }
+    return it; };
+  if (CHUNKED) PROPER = properFrom([].concat(...(dl.topics || []).map(tp => (tp.turns || []).concat(...(tp.questions || []).map(q => [q.answer].concat(q.join))).map(tn => tn.stages.map(s => s.t).join(' ')))));
   if (PART === 1) dl.topics[k].turns.forEach(tn => { if (tn.stages.length >= 3) items.push(answer('Maya', tn.q, tn)); });
   if (PART === 2){ const p = dl.pairs[k], t = tabs[p.id] || {};
     [['tomas','tomas',t.question],['beatriz','beatriz',t.question],['tomasFollow','tomas',t.followUp],['beatrizFollow','beatriz',t.followUp]].forEach(x => {
@@ -148,7 +229,7 @@ function build(dl, old){
         items.push({ asker:'Maya', q, who:'', talk:true, tiles: run.map((tn, n) => ({ t: tn.stages.map(s => s.t).join(' '), key: 'turn' + n, sp: name(tn.who) })) }); } }); }
   if (PART === 4) dl.topics[k].questions.forEach(x => { if (x.answer.stages.length >= 3) items.push(answer('Maya', x.question, x.answer)); });
   const tab = (tabs[tid] && tabs[tid].tab) || tid;
-  return { tab, items, next: ids[(k + 1) % ids.length] };
+  return { tab, tid, items, next: ids[(k + 1) % ids.length], topics: ids.map(id => ({ id, tab: (tabs[id] && tabs[id].tab) || id })) };
 }
 function shuffled(tiles){
   let o; do { o = tiles.map((t, n) => Object.assign({ n }, t)).sort(() => Math.random() - .5); }
@@ -168,22 +249,33 @@ function show(){
   hush();
   if (pos >= D.items.length) return end();
   const it = D.items[pos];
-  if (it.res){ it.pool = []; it.placed = it.tiles.slice(); it.slips = it.res === 'first' ? 0 : 1; }   /* sorted already: it stays sorted */
+  if (it.res){ it.pool = []; it.placed = it.tiles.slice(); it.slips = it.res === 'first' ? 0 : 1; it.li = it.lines ? it.lines.length : 0; }   /* sorted already: it stays sorted */
+  else if (it.lines){ it.slips = 0; it.li = -1; it.placed = []; nextLine(it); }
   else { it.pool = shuffled(it.tiles); it.placed = []; it.slips = 0; }
   keep(); draw();
 }
+/* chunks: move on to the next line he rebuilds (the lines before it stand as given) */
+function nextLine(it){
+  it.li++; while (it.li < it.lines.length && !it.lines[it.li].play) it.li++;
+  if (it.li >= it.lines.length){ it.pool = []; it.placed = it.tiles.slice(); return; }
+  const L = it.lines[it.li]; it.built = [];
+  let o; do { o = L.chunks.map((t, n) => ({ n, t })).sort(() => Math.random() - .5); } while (o.length > 1 && o.every((x, n) => sameT(x.t, L.chunks[n])));
+  it.pool = o; it.placed = it.tiles.slice(0, it.li);
+}
 function draw(){
-  const it = D.items[pos], n = it.placed.length, all = it.tiles.length, fin = n === all;
+  const it = D.items[pos], n = it.placed.length, all = it.tiles.length, fin = n === all, CH = !!it.lines && !fin;
   const echo = fin && !it.talk ? echoOf(it.q, it.tiles.map(t => t.t)) : null;
   const title = it.talk ? 'Sort the talk' : 'Sort ' + esc(it.who) + '’s answer';
   $('#app').innerHTML = '<article class="so-card" aria-live="polite">' +
-    '<div class="so-k"><i></i>Part ' + PART + ' · ' + esc(D.tab) + '</div>' +
+    '<div class="so-k"><i></i>Part ' + PART + ' · ' + esc(D.tab) + '<a class="so-x" href="' + OUT() + '" aria-label="Close">✕</a></div>' +
     '<div class="so-t">' + title + '</div><span class="so-bar"></span>' +
     (S.done ? '<div class="so-hud"><span><b>' + S.first + '</b> first time</span>' + (S.run > 1 ? '<span>🔥 <b>' + S.run + '</b></span>' : '') + '</div>' : '') +
     '<div class="so-q"><span class="w">Maya</span><p>' + esc(it.q || '') + '</p><button type="button" class="hear" id="hq" aria-label="Hear Maya’s question"><svg viewBox="0 0 12 14"><path d="M0 0l12 7-12 7z" fill="currentColor"/></svg></button></div>' +
-    (fin ? '' : '<p class="so-ask">' + (n ? 'Which line comes next?' : (it.talk ? 'Who speaks first? Tap the lines in order.' : 'How does ' + esc(it.who) + ' start? Tap the lines in order.')) + '</p>') +
+    (fin ? '' : '<p class="so-ask">' + (CH ? (n ? 'Next line: tap the words in order.' : 'How does ' + esc(it.who) + ' start? Tap the words in order.') : n ? 'Which line comes next?' : (it.talk ? 'Who speaks first? Tap the lines in order.' : 'How does ' + esc(it.who) + ' start? Tap the lines in order.')) + '</p>') +
     '<ol class="so-done">' + it.placed.map((t, m) => '<li><span>' + (t.sp ? '<span class="sp">' + esc(t.sp) + '</span>' : '') + (echo && (echo.size || echo.echo) && m < 2 ? marked(t.t, echo, m === 0) : esc(t.t)) + '</span></li>').join('') + '</ol>' +
-    (fin ? '' : '<div class="so-pool" id="pool">' + it.pool.map(t => '<button type="button" data-n="' + t.n + '">' + (t.sp ? '<span class="sp">' + esc(t.sp) + '</span>' : '') + esc(t.t) + '</button>').join('') + '</div>') +
+    (CH ? '<div class="so-build" id="build">' + (it.built.length ? it.built.map(t => '<span>' + esc(t) + '</span>').join('') : '<em>tap the first words</em>') + '</div>' +
+          '<div class="so-chips" id="pool">' + it.pool.map(t => '<button type="button" data-n="' + t.n + '">' + esc(t.t) + '</button>').join('') + '</div>'
+     : fin ? '' : '<div class="so-pool" id="pool">' + it.pool.map(t => '<button type="button" data-n="' + t.n + '">' + (t.sp ? '<span class="sp">' + esc(t.sp) + '</span>' : '') + esc(t.t) + '</button>').join('') + '</div>') +
     '<p class="so-msg" id="msg">' + (fin ? (it.slips ? '<b>Sorted.</b> ' : '<b>First time.</b> ') + (echo && (echo.echo || echo.size) ? 'See how ' + esc(it.who) + ' starts with Maya’s words.' : 'Now hear it, then say it yourself.') : '') + '</p>' +
     (fin ? '<div class="so-after"><button type="button" class="btn" id="hear"><svg viewBox="0 0 12 14"><path d="M0 0l12 7-12 7z" fill="currentColor"/></svg> Hear it</button></div>' : '') +
       /* 3 Dec 2026 (the owner: "is there a navigation arrow to and back?"): the card arrows under every card, as on the
@@ -200,7 +292,24 @@ function draw(){
   if (fin) $('#hear').onclick = () => sayAll(it.tiles.map(t => t.t));
   else [].forEach.call(document.querySelectorAll('#pool button'), b => b.onclick = () => pick(b));
 }
+function pickChunk(b){
+  const it = D.items[pos], L = it.lines[it.li], t = it.pool.find(x => x.n === +b.dataset.n);
+  if (sameT(t.t, L.chunks[it.built.length])){   /* the next words of the line: tiles that read the same may swap */
+    it.pool = it.pool.filter(x => x !== t); it.built.push(t.t);
+    if (window.Cheer && Cheer.tick) Cheer.tick(b);
+    if (it.built.length === L.chunks.length){ nextLine(it);
+      if (it.placed.length === it.tiles.length){ S.done++; it.res = it.slips ? 'sorted' : 'first';
+        if (!it.slips){ S.first++; S.run++; S.best = Math.max(S.best, S.run); if (window.Cheer) Cheer.right(b, true); } else S.run = 0;
+        keep(); } }
+    draw();
+  } else {
+    it.slips++; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no');
+    $('#msg').innerHTML = '<b>Not yet.</b> ' + (it.built.length ? 'Read what you have: which words come next?' : it.li === 0 || !it.placed.length ? 'Which words answer Maya first?' : 'Which words start the next line?');
+    if (window.Cheer && Cheer.soft) Cheer.soft();
+  }
+}
 function pick(b){
+  if (D.items[pos].lines) return pickChunk(b);
   const it = D.items[pos], t = it.pool.find(x => x.n === +b.dataset.n), want = it.tiles[it.placed.length];
   if (t.key === want.key){   /* lines of the same stage may swap */
     it.pool = it.pool.filter(x => x !== t); it.placed.push(t);
@@ -223,7 +332,7 @@ function end(){
   const tot = D.items.length, k = 'be2.sort.best.p' + PART + '.' + D.tabId, best = +(localStorage.getItem(k) || 0), nb = S.first > best;
   if (nb) try{ localStorage.setItem(k, String(S.first)); }catch(e){}
   const r = S.first / tot, word = r === 1 ? 'Perfect' : r >= .7 ? 'Strong' : r >= .4 ? 'Getting there' : 'Keep going';
-  $('#app').innerHTML = '<article class="so-card" role="dialog" aria-label="Sorted"><div class="so-k"><i></i>Part ' + PART + ' · ' + esc(D.tab) + ' · Sort it</div>' +
+  $('#app').innerHTML = '<article class="so-card" role="dialog" aria-label="Sorted"><div class="so-k"><i></i>Part ' + PART + ' · ' + esc(D.tab) + ' · Sort it<a class="so-x" href="' + OUT() + '" aria-label="Close">✕</a></div>' +
     '<div class="so-t">' + word + '</div><span class="so-bar"></span>' +
     '<span class="so-big">' + S.first + ' / ' + tot + '</span><span class="so-sub">sorted first time' + (S.best >= 3 ? ' · best run ' + S.best : '') + (nb ? (best ? ' · new best' : '') : best ? ' · your best ' + best : '') + '</span>' +
     '<div class="so-acts"><button type="button" class="btn" id="again">↺ Again</button><a class="btn dark" href="?part=' + PART + '&topic=' + encodeURIComponent(D.next) + '">Next topic →</a></div><div data-next-slot></div></article>';
@@ -237,7 +346,7 @@ Promise.all([
 ]).then(([dl, old, man]) => {
   if (!dl){ $('#app').innerHTML = '<p class="msg">The answers didn’t load. Try again in a moment.</p>'; return; }
   MAP = (man && man.lines) || {}; VER = (man && man.v) || {};
-  D = build(dl, old || {}); D.tabId = QS.get('topic') || 'first';
+  D = build(dl, old || {}); D.tabId = D.tid; topicsRow();
   if (!D.items.length){ $('#app').innerHTML = '<p class="msg">Nothing to sort on this topic yet.</p>'; return; }
   start(false);
 });

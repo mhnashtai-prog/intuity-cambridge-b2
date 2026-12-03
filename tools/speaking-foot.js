@@ -74,5 +74,11 @@
     }).join('') + '</div>';
     document.body.appendChild(nav); document.body.classList.add('has-sp-foot');
   }
+  /* 3 Dec 2026 (the owner, on the List lit as GAME: "are the options in the footer phrase-related or do they cover
+     other areas of speaking?"): the footer is the whole Part (Practise the dialogue, Learn its moves, Drill in
+     Mirror, Game the phrases' game). Useful expressions' List is a reference, not the Game, so it lights no slot;
+     the page tells the footer when its view changes (window.spFoot). */
+  if (here === 'games' && (P.get('view') || 'play') !== 'play') here = '';
+  window.spFoot = function (h) { here = h || ''; var n = document.querySelector('.sp-foot'); if (n) n.remove(); draw(); };
   if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw);
 })();

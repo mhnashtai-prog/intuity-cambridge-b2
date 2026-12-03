@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&family=Geist+Mono:wght@400..600&family=Space+Grotesk:wght@700&family=Anton&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/data/grammar-rules/intuity-shell.css?v=20261105">
-<script src="/tools/be2-brand.js?v=20261201l"></script>
+<script src="/tools/be2-brand.js?v=20261203a"></script>
 <link rel="stylesheet" href="/tools/card-nav.css?v=1">
 <style>
 /* ═══ MIRRORING (30 Oct 2026) — Michael's classroom routine, on a phone ═══
@@ -95,6 +95,10 @@ main{flex:1;display:flex;justify-content:center;padding:0 16px 1.4rem}
 .tpl{grid-template-columns:4.4rem 1fr;gap:.6rem}
 .tpl span{font-size:clamp(1rem,4.3vw,1.14rem);line-height:1.4}
 .inav{margin-top:14px}
+/* mirroring (3 Dec 2026): the borrowed words, in the question and the answer */
+mark.echo{background:none;color:inherit;font-weight:700;box-shadow:inset 0 -.38em 0 rgba(94,122,112,.28)}
+.borrow{margin:.45rem 0 0;font:500 .7rem/1.5 'Geist Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#4F6E63}
+.borrow b{color:#14110E;font-weight:700;letter-spacing:.06em}
 </style>
 </head>
 <body>
@@ -111,6 +115,37 @@ main{flex:1;display:flex;justify-content:center;padding:0 16px 1.4rem}
 /* 25 Nov 2026 (the owner): from a Part's footer, back is always that Part, never another */
 const QS = new URLSearchParams(location.search), MPART = Math.max(1, Math.min(4, +QS.get('part') || 1));
 const BACK = '/skills/speaking/test.html?part=' + MPART;
+/* 3 Dec 2026 (the owner: "it is highly unlikely that the students resort to mirroring in Part 2 or Part 3; it naturally
+   happens mostly in Part 1 and, to some extent, in Part 4. Mirroring: borrowing some words from the speaker"):
+   on Parts 1 and 4 the page is Mirror and teaches it. The words the answer borrows from Maya (or the partner) are
+   marked in both, and named under the question ("Borrow: weekend · friends"); Round 2 starts from them. Parts 2
+   and 3 keep the same read-aloud-then-your-own practice under its own name, Say it. */
+const MIRROR = MPART === 1 || MPART === 4, PAGE = MIRROR ? 'Mirror' : 'Say it';
+const STOPW = new Set('a an the and or but so do does did you your yours are is am was were be been have has had what which who whom whose where when why how any some much many there this that these those it its of in on at to for with about from by as if than then them they their our we us me my i he she his her do think would could should will can might people thing things more most very really often usually'.split(' '));
+const norm = w => { w = w.toLowerCase().replace(/[’']s$/,'').replace(/[^a-z]/g,''); return w.length > 4 && /ies$/.test(w) ? w.slice(0,-3)+'y' : w.length > 3 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0,-1) : w; };
+/* the question echo ("Where are you from?" → "Where am I from?", "…at the weekend?" → "At the weekend?"): the
+   answer's opening question, its words taken from Maya's with you/your turned to I/my, small words too */
+const escM = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SWAP = { you:'i', your:'my', yours:'mine', are:'am', yourself:'myself' };
+const qSet = (q, all) => new Set((q.match(/[A-Za-z’']+/g) || []).map(w => { const n = norm(w); return SWAP[n] || n; }).filter(w => all || (w.length > 2 && !STOPW.has(w))));
+function echoQ(q, segs){
+  const m = /^([^.!?]{2,60}\?)\s/.exec((segs[0] || '') + ' '); if (!m) return '';
+  const qa = qSet(q, true), ws = m[1].match(/[A-Za-z’']+/g) || [];
+  return ws.length && ws.every(w => qa.has(norm(w))) ? m[1] : '';
+}
+function echoWords(q, segs){
+  segs = segs.slice(0, 2);   /* mirroring opens an answer: its first two lines */
+  const qw = qSet(q, false), hit = new Set();
+  const forms = {}; segs.join(' ').replace(/[A-Za-z’']+/g, w => { const n = norm(w); if (qw.has(n)) { hit.add(n); if (!forms[n]) forms[n] = w.toLowerCase(); } return w; });
+  const e = echoQ(q, segs); hit.echo = e; hit.forms = forms;
+  if (e) (e.match(/[A-Za-z’']+/g) || []).forEach(w => hit.delete(norm(w)));   /* the echo is named whole, not word by word */
+  return hit;
+}
+function markEcho(t, set, isQ){
+  if (!isQ && set.echo && t.indexOf(set.echo) === 0) return '<mark class="echo">'+escM(set.echo)+'</mark>'+markEcho(t.slice(set.echo.length), set, false);
+  const qa = isQ && set.echo ? qSet(set.echo, true) : null;
+  return escM(t).replace(/[A-Za-z’']+/g, w => { const n = norm(w); return set.has(n) || (qa && qa.has(SWAP[n] || n)) ? '<mark class="echo">'+w+'</mark>' : w; });
+}
 document.getElementById('back').href = BACK; document.getElementById('back').textContent = '← Part ' + MPART; document.getElementById('back').removeAttribute('target');
 </script>
 <script>
@@ -165,17 +200,20 @@ function startScreen(){
 const partsOf = it => it.parts || D.parts;
 function segHTML(it, r){
   return it.segs.map((s, k) => {
-    const P_ = partsOf(it), txt = r === 1 ? esc(s) : esc(P_[k][1].replace('…','')) + ' <span class="blank"></span>';
+    const P_ = partsOf(it), E = MIRROR ? echoWords(it.q, it.segs) : null,
+          txt = r === 1 ? (k < 2 && E && (E.size || (k === 0 && E.echo)) ? markEcho(s, k === 0 ? E : Object.assign(new Set(E), {echo:''})) : esc(s)) : esc(P_[k][1].replace('…','')) + ' <span class="blank"></span>';
     return '<div class="tpl" data-k="'+k+'"><b>'+esc(P_[k][0])+'</b><span>'+txt+'</span></div>';
   }).join('');
 }
 function show(n, r, ask){
   hush(); i = n; round = r;
-  const it = D.items[i], key = i+':'+r, have = !!mine[key];
+  const it = D.items[i], key = i+':'+r, have = !!mine[key], EC = MIRROR ? echoWords(it.q, it.segs) : new Set(),
+        who0 = (it.asker || 'Maya asks').replace(/ (asks|says)$/,'');
   $('#app').innerHTML =
     '<div class="top">'+esc(D.title)+' <span class="n">'+(i+1)+' / '+D.items.length+'</span></div>'+
     '<div class="legend" id="legend">'+partsOf(it).map(p=>'<div>'+esc(p[0])+'</div>').join('')+'</div>'+
-    '<div class="ask" id="ask"><div class="who"><span class="wave"><i></i><i></i><i></i><i></i></span>'+esc(it.asker || 'Maya asks')+'</div><p class="q">'+esc(it.q)+'</p>'+
+    '<div class="ask" id="ask"><div class="who"><span class="wave"><i></i><i></i><i></i><i></i></span>'+esc(it.asker || 'Maya asks')+'</div><p class="q">'+(EC.size || EC.echo ? markEcho(it.q, EC, true) : esc(it.q))+'</p>'+
+      (EC.size || EC.echo ? '<p class="borrow">'+(r === 1 ? 'Borrow '+esc(who0)+'\'s words' : 'Start with '+esc(who0)+'\'s words')+': '+(EC.echo ? ['<b>'+esc(EC.echo)+'</b>'] : []).concat([...EC].map(w => '<b>'+esc((EC.forms && EC.forms[w]) || w)+'</b>')).join(' · ')+'</p>' : '')+
       (it.photos ? '<div class="ph2">'+it.photos.map(p=>'<img src="'+esc(p.src)+'" alt="'+esc(p.brief||'')+'" loading="lazy">').join('')+'</div>' : '')+'</div>'+
     '<div class="prompter" id="prompter"><p class="round">'+(r === 1 ? 'Round 1 · Read it out loud' : 'Round 2 · Your own answer')+'</p>'+segHTML(it, r)+'</div>'+
     '<div class="ctrl" id="ctrl">'+
@@ -183,7 +221,7 @@ function show(n, r, ask){
       '<button class="btn" id="me"'+(have?'':' hidden')+'><i class="play-i"></i> Me</button>'+
       '<button class="btn sage" id="sam"'+(r===1 && !have ? ' hidden' : '')+'><i class="play-i"></i> '+esc(r===1?(it.model||'Maya'):(it.model?it.model+'\'s idea':'Maya\'s idea'))+'</button>'+
     '</div>'+
-    '<p class="note" id="hint">'+(r === 1 ? 'Tap Record and read each line as it lights up. Tap the screen to move on faster.' : 'Same shape, your own ideas. Fill each line as it lights up.')+'</p>'+
+    '<p class="note" id="hint">'+(r === 1 ? (EC.size || EC.echo ? 'Hear how the answer borrows the marked words. Tap Record and read each line as it lights up.' : 'Tap Record and read each line as it lights up. Tap the screen to move on faster.') : (EC.size || EC.echo ? 'Borrow the marked words to start, then your own ideas. Fill each line as it lights up.' : 'Same shape, your own ideas. Fill each line as it lights up.'))+'</p>'+
     /* 1 Dec 2026: the card arrows (tools/card-nav.css), as in the Samples gallery; the next step named in the
        dark pill between them (Your own answer is a step into recording, not just the next card) */
     '<nav class="inav" aria-label="Questions"><button type="button" class="inav-arw" id="prev" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
@@ -291,7 +329,8 @@ function build(part, dl, old, man){
 if (true){   /* every visit, with or without ?part (MPART defaults to 1): the old set is retired */
   const P = MPART, NEW = {1:'part1-dialogues',2:'part2-dialogues',3:'part3-dialogues',4:'part4-dialogues'}[P],
         OLD = {1:'part1-answers',2:'part2-turn',3:'part3-talk',4:'part4-views'}[P];
-  document.querySelector('.app-subtitle').textContent = 'Speaking · Part '+P+' · Mirror';   /* 2 Dec 2026: the stop's name */
+  document.querySelector('.app-subtitle').textContent = 'Speaking · Part '+P+' · '+PAGE;   /* the stop's name: Mirror on Parts 1 and 4, Say it on 2 and 3 */
+  document.title = 'INTUITY — Speaking · Part '+P+' · '+PAGE;
   Promise.all([J('/skills/speaking/data/'+NEW+'.json'), J('/skills/speaking/data/'+OLD+'.json'), J('/audio/speaking/manifest.json')])
     .then(([dl, old, man]) => { D = build(P, dl, old || {}, man); show(0, 1, true); });
 } else

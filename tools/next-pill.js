@@ -66,7 +66,7 @@
     if (/\/skills\/writing\/the-question\.html$/.test(path)) return [DICTATION, storyboard('essays'), DAILY];
     /* SPEAKING: the review after a Part (29 Nov 2026, two experts' second walk-through) */
     if (/\/skills\/speaking\/test\.html$/.test(path)) { n = Math.max(1, Math.min(4, +Q.get('part') || 1));
-      return [['Drill it', 'Mirroring', '/skills/speaking/mirror.html?part=' + n], ['Play it', 'the Part ' + n + ' game', '/skills/speaking/useful-expressions.html?part=' + n + '&view=play'], DICTATION]; }
+      return [['Drill it', (n === 1 || n === 4) ? 'Mirroring' : 'Say it aloud', '/skills/speaking/mirror.html?part=' + n], ['Play it', 'the Part ' + n + ' game', '/skills/speaking/useful-expressions.html?part=' + n + '&view=play'], DICTATION]; }
     /* GRAMMAR */
     if (/\/grammar-rules\//.test(path) && (t = grammarTopic()) && !SKIP_TOPICS[t]) {
       if (/tenses-defuse/.test(path)) return [rules(t), board(t), DAILY];

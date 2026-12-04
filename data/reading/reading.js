@@ -162,6 +162,7 @@ var retrying = false, firstTry = '';   /* 28 Nov 2026: a second try is of the No
    other page: Part 5 Questions, Part 6 Sentences, Part 7 Statements. Parts 5 and 6 open on
    their text, as the owner asked (26 Nov 2026); Part 7 on its statements. */
 var view = MATCH ? 'one' : 'full';
+var QMODE = (function () { try { return localStorage.getItem('be2.read5.qmode') || 'one'; } catch (e) { return 'one'; } })();   /* Part 5's Questions page: 'one' at a time (the default) or 'all' */
 var sawQs = false;   /* Part 5: the question in hand is pinned on the Text page only once the pupil has been to the Questions */
 var PLACE = {};   /* scroll position per view and text */
 var cur7 = 0;     /* the question, gap or statement in hand, carried onto the other page */
@@ -684,7 +685,28 @@ function render() {
   if (view === 'one') {
     /* QUESTIONS: every question with its four options on the page; the text is one tap away */
     sawQs = true;
-    $('board').innerHTML = '<div class="mc-card">' + head + titleRow() + cards().map(q5HTML).join('') + '</div>';
+    /* 4 Dec 2026 (the owner, after pupils complained of scrolling through six questions: "a toggle
+       switch for per full 6 question and per card"): All 6 | One at a time. One at a time shows the
+       question in hand and its options on one screen, the card arrows under it; the choice is kept. */
+    var one5 = QMODE === 'one', n5 = cards().length;
+    if (cur7 >= n5) cur7 = 0;
+    var AR = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
+    /* one at a time keeps question, options and arrows on one phone screen: the rubric stands on the Text page */
+    $('board').innerHTML = '<div class="mc-card' + (one5 ? ' rd-one5' : '') + '">' + (one5 ? '' : head) + titleRow() +
+      '<div class="rd-qmode"><div class="rd-pages" role="radiogroup" aria-label="How many questions"><span>' +
+        '<button type="button" role="radio" data-qmode="all" aria-checked="' + !one5 + '">All ' + n5 + '</button>' +
+        '<button type="button" role="radio" data-qmode="one" aria-checked="' + one5 + '">One at a time</button></span></div></div>' +
+      (one5 ? q5HTML(cards()[cur7], cur7) +
+        '<nav class="inav" aria-label="Questions"><button type="button" class="inav-arw" data-qstep="-1" aria-label="Previous question"' + (cur7 ? '' : ' disabled') + '>' + AR('M15 5l-7 7 7 7') + '</button>' +
+        '<span class="inav-mid" aria-live="polite">' + (cur7 + 1) + ' / ' + n5 + '</span>' +
+        '<button type="button" class="inav-arw" data-qstep="1" aria-label="Next question"' + (cur7 < n5 - 1 ? '' : ' disabled') + '>' + AR('M9 5l7 7-7 7') + '</button></nav>'
+      : cards().map(q5HTML).join('')) + '</div>';
+    $('board').querySelectorAll('[data-qmode]').forEach(function (b) {
+      b.onclick = function () { if (b.dataset.qmode === QMODE) return; QMODE = b.dataset.qmode; try { localStorage.setItem('be2.read5.qmode', QMODE); } catch (e) {} sfx('tick'); render(); window.scrollTo(0, 0); };
+    });
+    $('board').querySelectorAll('[data-qstep]').forEach(function (b) {
+      b.onclick = function () { cur7 = Math.max(0, Math.min(n5 - 1, cur7 + +b.dataset.qstep)); sfx('tick'); render(); };
+    });
   } else {
     /* TEXT: the passage alone, as the paper's left-hand page; the question in hand is pinned */
     $('board').innerHTML = '<div class="mc-card">' + head + titleRow() +
@@ -850,7 +872,9 @@ function choose(i, k) {
     for (var g in answers) if (answers[g] === k) delete answers[g];
   }
   answers[i] = k;
-  { var nx = -1; for (var z = 1; z <= count(); z++) { var j = (i + z) % count(); if (answers[j] === undefined) { nx = j; break; } } cur7 = nx > -1 ? nx : i; }
+  { var nx = -1; for (var z = 1; z <= count(); z++) { var j = (i + z) % count(); if (answers[j] === undefined) { nx = j; break; } } cur7 = nx > -1 ? nx : i;
+    /* Part 5, one at a time: his choice shows for a moment on its question, then the next open one comes */
+    if (!MATCH && !GAPPED && view === 'one' && QMODE === 'one' && nx > -1) { var to = cur7; cur7 = i; setTimeout(function () { if (cur7 === i && view === 'one' && QMODE === 'one') { cur7 = to; render(); } }, 550); } }
   sfx('tick');
   closeSheet();
   render();

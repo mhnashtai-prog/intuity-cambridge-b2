@@ -100,7 +100,7 @@ function CYC(k) { try { return localStorage.getItem('intuity.cycle') !== '0' && 
         var hd = document.createElement('header'); hd.className = 'rf-head';
         var HOME = CYC(hit.task) ? '/skills/writing/cycle.html?task=' + hit.task : MODEL[hit.task], HWORD = CYC(hit.task) ? '← ' + PLURAL[hit.task] : '← ' + NAME[hit.task].replace(' / Letter', '');
         hd.innerHTML = '<div class="rf-top header-top"><a class="back-link" href="' + HOME + '" target="_top">' + HWORD + '</a>' +
-          '<div class="rf-title"><div class="rf-word">INTUITY</div><div class="rf-pick rf-sub" style="cursor:default">' + label + '</div></div>' +
+          '<div class="rf-title"><div class="rf-word">INTUITY</div><div class="rf-pick rf-sub" style="cursor:default">' + (window.RING_SUB || label) + '</div></div>' +
           '<button type="button" class="rf-snd" aria-label="Sound"></button></div>';
         native.parentNode.insertBefore(hd, native); native.classList.add('rf-hide');
         wireSound(hd.querySelector('.rf-snd'));
@@ -119,7 +119,7 @@ function CYC(k) { try { return localStorage.getItem('intuity.cycle') !== '0' && 
         }
         var s2 = own.querySelector('.app-subtitle');
         if (s2) {
-          var keep = function () { if (s2.textContent !== label) s2.textContent = label; };
+          var keep = function () { var L = window.RING_SUB || label; if (s2.textContent !== L) s2.textContent = L; };   /* 4 Dec 2026: inside a ring, the stop's name (tools/ring-title.js) */
           keep(); new MutationObserver(keep).observe(s2, { childList: true, characterData: true, subtree: true });
         }
       }

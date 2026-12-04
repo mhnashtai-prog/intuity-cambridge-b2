@@ -464,7 +464,7 @@ function how(){
   card('<div class="kick">How it works</div><h2 id="fTitle">'+D.slots.length+' moves, 5 steps</h2>'+
     '<p class="aim">'+(D.how?esc(D.how):'A review in five sentences: one to open it, two features, one drawback, one to recommend it. All about your own '+esc(SUB().a.replace(/^an? /,''))+'.')+'</p>'+
     '<p class="aim">Each sentence climbs five steps: select it, match its halves, sort its pieces, fill its gaps, then build it from memory. The app checks each one.</p>'+
-    '<p class="aim">After each card: ▶ to hear it, ● to say it yourself and hear the two side by side. Nothing is kept.</p>'+
+    '<p class="aim">After each card: ● Say it, then ▶ Play mine to hear yourself. To hear Tomás and Beatriz, go to Listen. Nothing is kept.</p>'+
     '<p class="aim">The last step is said, not tapped: your phone’s dictation listens and shows the words you got. Say it from memory on a new day, and it’s yours ✓.</p>'+
     '<label class="kb"><input type="checkbox" id="kb"'+(ST.tap?'':' checked')+'> Type my answers <small>(off: tap only)</small></label>'+
     (SR?'<label class="kb"><input type="checkbox" id="vc"'+(ST.voice===false?'':' checked')+'> Say the last step <small>(off: build it)</small></label>':'')+
@@ -549,7 +549,7 @@ function planRow(){
   return '<div class="voice">'+(MIC.ok?'<button type="button" class="vb" id="vSay"><i class="d"></i><span>Say it</span></button>':'')+
     '<button type="button" class="vb hear" id="vMine" hidden><i class="d"></i>Play mine</button><p class="vnote" id="vNote"></p></div>';
 }
-function wirePlan(max,onTick){
+function wirePlan(max,onTick,ask){ if(ask===undefined) ask=true;
   const s=$('vSay'), m=$('vMine'), n=$('vNote');
   if(!s){ n.textContent='The microphone isn’t available here. Say it aloud with the card.'; return; }
   let on=false, asking=false, url=null;
@@ -558,8 +558,8 @@ function wirePlan(max,onTick){
   s.onclick=()=>{
     if(asking){ hush(); idle(); return; }
     if(on){ recStop(); return; }
-    on=true; asking=true; s.classList.add('rec'); s.querySelector('span').textContent='Stop'; m.disabled=true; n.textContent='Listen: Maya asks…';
-    say(qText(),()=>{ if(!asking) return; asking=false;
+    on=true; asking=true; s.classList.add('rec'); s.querySelector('span').textContent='Stop'; m.disabled=true; n.textContent=ask?'Listen: Maya asks…':'';
+    (ask?(f=>say(qText(),f)):(f=>f()))(()=>{ if(!asking) return; asking=false;
       n.textContent='Your turn. Tap Stop when you finish.';
       recStart(onTick,max||12).then(u=>{ url=u; m.hidden=false; idle('Tap Play mine to hear yourself.'); })
       .catch(()=>idle('The microphone is off. Say it aloud anyway.')); });
@@ -573,7 +573,12 @@ const TALK=PN===3;
 function partnerLines(){ const ps=(SUB().picks||[]).filter(p=>p!==X()), y=ps[0]||'the other one';
   return ['What about '+y+'? I think that one is even more useful.','Fair point. We need to decide, though.']; }
 function sayAs(t,then){ try{ const S=window.speechSynthesis; if(!S){ then&&then(); return; } S.cancel();
-  const u=new SpeechSynthesisUtterance(t); u.lang='en-GB'; u.rate=1; u.pitch=1.25;
+  const u=new SpeechSynthesisUtterance(t); u.lang='en-GB'; u.rate=1; u.pitch=1.15;
+  /* Beatriz is not Maya: another English voice than the one say() picks for Maya, where the phone has one */
+  const all=(S.getVoices()||[]).filter(x=>/^en/i.test(x.lang)), gb=all.filter(x=>/en-GB/i.test(x.lang));
+  const maya=gb.find(x=>/female|libby|sonia|serena|kate|martha/i.test(x.name))||gb[0];
+  const bea=all.find(x=>x!==maya&&/female|samantha|karen|moira|tessa|fiona|victoria|zira|aria|jenny/i.test(x.name))||all.find(x=>x!==maya);
+  if(bea){ u.voice=bea; u.lang=bea.lang; }
   let fired=false; const fin=()=>{ if(fired) return; fired=true; then&&then(); }; u.onend=fin; u.onerror=fin; S.speak(u);
   setTimeout(()=>{ if(!S.speaking) fin(); },Math.max(2500,t.split(' ').length*520)); }catch(e){ then&&then(); } }
 function wireTalk(text,max,onTick){
@@ -629,11 +634,10 @@ function preview(force){
   ST.pv=ST.pv||{}; if(ST.pv[ST.key]&&!force) return next();
   ST.pv[ST.key]=1; save();
   card('<div class="kick">Your answer · '+esc(X())+'</div><h2 id="fTitle">Here it is</h2>'+
-    exq()+'<p class="aim">'+(NW()[0].toUpperCase()+NW().slice(1))+' sentences make your answer. Hear it once, then learn them one at a time.</p>'+
+    exq()+'<p class="aim">'+(NW()[0].toUpperCase()+NW().slice(1))+' sentences make your answer. Learn them one at a time.</p>'+
     '<ol class="pv">'+D.slots.map((sl,i)=>{ const w=way(i)||sl.ways[0]; return '<li><small>'+esc(LB(i))+'</small><span>'+html(fill(w))+'</span></li>'; }).join('')+'</ol>'+
-    '<div class="cta"><button type="button" class="btn fill" id="pvGo">Start</button><button type="button" class="btn" id="pvHear">▶ Hear it</button></div>');
+    '<div class="cta"><button type="button" class="btn fill" id="pvGo">Start</button></div>');
   $('pvGo').onclick=()=>{ hush(); next(); };
-  $('pvHear').onclick=()=>sayList(D.slots.map((sl,i)=>fill(way(i)||sl.ways[0])));
 }
 function next(){
   if(at>=D.slots.length) return done();
@@ -867,9 +871,9 @@ function result(ok,w,r,diff,alt){
   const wantIdea=ok&&open(w.t)&&(r>=3||!ideas()[at]);
   $('after').innerHTML='<p class="fb">'+line+'</p>'+(wantIdea?
     '<p class="aim" style="margin-top:.9rem"><b>Now make it yours.</b> '+(a=>/\?\s*$/.test(a)?'Finish it: '+esc(a):'Finish it with '+esc(a)+'.')(against(at)?SUB().askBad:SUB().ask)+'</p><input class="wr" id="idea" maxlength="80" placeholder="your own idea" value="'+esc(ideas()[at]||'')+'">':'')+
-    voiceRow()+'<div class="cta"><button type="button" class="btn fill" id="nx">'+(at===D.slots.length-1?'Finish':'Next')+' →</button></div>';
+    planRow()+'<div class="cta"><button type="button" class="btn fill" id="nx">'+(at===D.slots.length-1?'Finish':'Next')+' →</button></div>';
   /* what Maya says: the sentence, with his own ending once he has typed one */
-  wireVoice(()=>{ const v=$('idea')&&$('idea').value.trim(); return body(fill(w))+(open(w.t)&&v?' '+v:''); },12);
+  wirePlan(12,null,false);   /* 4 Dec 2026 (the owner): Maya asks, she never says his answer; he hears himself */
   $('nx').onclick=()=>{ hush(); recStop(); const v=$('idea')&&$('idea').value.trim(); if(v){ ideas()[at]=v; save(); } at++; next(); };
   $('nx').focus({preventScroll:true}); $('after').scrollIntoView({block:'nearest',behavior:'smooth'});
 }

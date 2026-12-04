@@ -691,11 +691,16 @@ function render() {
     var one5 = QMODE === 'one', n5 = cards().length;
     if (cur7 >= n5) cur7 = 0;
     var AR = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
-    /* one at a time keeps question, options and arrows on one phone screen: the rubric stands on the Text page */
-    $('board').innerHTML = '<div class="mc-card' + (one5 ? ' rd-one5' : '') + '">' + (one5 ? '' : head) + titleRow() +
-      '<div class="rd-qmode"><div class="rd-pages" role="radiogroup" aria-label="How many questions"><span>' +
-        '<button type="button" role="radio" data-qmode="all" aria-checked="' + !one5 + '">All ' + n5 + '</button>' +
-        '<button type="button" role="radio" data-qmode="one" aria-checked="' + one5 + '">One at a time</button></span></div></div>' +
+    /* 4 Dec 2026, second pass (the owner, from his phone: "a little confusing"; the order he gave):
+       the header, a smaller title with one ‹ Text pill to go back, the instructions, a hairline, then
+       the flat iOS switch All questions | Per question */
+    $('board').innerHTML = '<div class="mc-card' + (one5 ? ' rd-one5' : '') + '">' +
+      '<div class="rd-qhead"><div class="rd-qtitle">' + esc(t.title || '') + '</div>' +
+        '<button type="button" class="rd-back" data-page="full" aria-label="Back to the text">\u2039 Text</button></div>' +
+      head.replace('class="rd-rubric"', 'class="rd-rubric rd-rubric5"') +
+      '<div class="rd-qmode"><div class="rd-seg" role="radiogroup" aria-label="How many questions">' +
+        '<button type="button" role="radio" data-qmode="all" aria-checked="' + !one5 + '">All questions</button>' +
+        '<button type="button" role="radio" data-qmode="one" aria-checked="' + one5 + '">Per question</button></div></div>' +
       (one5 ? q5HTML(cards()[cur7], cur7) +
         '<nav class="inav" aria-label="Questions"><button type="button" class="inav-arw" data-qstep="-1" aria-label="Previous question"' + (cur7 ? '' : ' disabled') + '>' + AR('M15 5l-7 7 7 7') + '</button>' +
         '<span class="inav-mid" aria-live="polite">' + (cur7 + 1) + ' / ' + n5 + '</span>' +

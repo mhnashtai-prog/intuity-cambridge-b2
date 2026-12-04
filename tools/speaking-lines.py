@@ -153,13 +153,32 @@ if PD4.exists():
                 c = pd4['cast'][tn['who']]
                 for st in tn['stages']:
                     add(st['t'], 'candidate', 4, c['name'] + ' · ' + c['voice'], 'Part 4 · ' + tp['id'] + ' · ' + st['stage'])
-GATE = (ROOT / 'skills' / 'speaking' / 'gate.html').read_text(encoding='utf-8')
+GATE_F = ROOT / 'skills' / 'speaking' / 'gate.html'   # deleted 4 Dec 2026 with the pages around the ring
+GATE = GATE_F.read_text(encoding='utf-8') if GATE_F.exists() else ''
 for m in re.finditer(r"(\d):\{name:'[^']*',min:'[^']*',share:\d+,page:'[^']*',\s*what:'([^']*)',\s*five:\[([^\]]*)\],\s*tip:'([^']*)'\}", GATE):
     n, what, five, tip = m.group(1), m.group(2), m.group(3), m.group(4)
     moves = [x.strip().strip("'") for x in five.split(',')]
     # the exact words gate.html's script() says
     add(f"Part {n}. {what} {tip} Five moves: {', '.join(moves)}.", 'maya', int(n), MAYA, 'Start here')
 
+# 06 REHEARSE (4 Dec 2026): the lines its own page says. Maya asks Part 4's questions with his chosen subject
+# (skills/speaking/five.html qText), and Beatriz answers in Part 3 (five.html drawPaper, the same words).
+F4 = json.loads((ROOT / 'data' / 'speaking' / 'five' / 'part4.json').read_text(encoding='utf-8'))
+for sj in F4['subjects']:
+    for x in sj.get('picks', []):
+        add(sj['q'].replace('{X}', x), 'examiner', 4, 'Examiner · Maya', 'Rehearse · Part 4 · ' + sj['key'])
+F3 = json.loads((ROOT / 'data' / 'speaking' / 'five' / 'part3.json').read_text(encoding='utf-8'))
+T3 = {t['id']: t for t in json.loads((ROOT / 'skills' / 'speaking' / 'data' / 'part3-talk.json').read_text(encoding='utf-8'))['tasks']}
+TAIL = {'tech': 'I think that one is even more useful.', 'school': 'I think that one would help even more.',
+        'money': 'I think that one is even better.', 'health': 'I think that one would be even more effective.',
+        'future': 'I think that one makes even more difference.', 'people': 'I think that one is even more enjoyable.'}
+for sj in F3['subjects']:
+    t = T3.get(sj['key'])
+    if not t: continue
+    for x in sj.get('picks', []):
+        ps = [q for q in t['prompts'] if x.lower() not in q.lower() and q.lower() not in x.lower()]
+        add('What about ' + (ps[0] if ps else 'the others') + '? ' + TAIL.get(sj['key'], 'I think that one is even better.'),
+            'candidate', 3, 'Beatriz · Georgia K', 'Rehearse · Part 3 · ' + sj['key'])
 OUT.mkdir(parents=True, exist_ok=True)
 rows = sorted(lines.values(), key=lambda r: (r['part'], r['role'] != 'examiner', r['voice'], r['where']))
 with open(OUT / 'LINES.csv', 'w', newline='', encoding='utf-8') as f:

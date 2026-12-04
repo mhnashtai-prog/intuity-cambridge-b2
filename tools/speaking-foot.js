@@ -12,6 +12,12 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function(){
   'use strict';
+  /* 4 Dec 2026 (audit: the ring said "Covered 100%" after seven taps, before a page had loaded): a stop where he does
+     something is done once he has done it, not when it is opened. A page calls spDid(part, stop) at that moment (stop
+     0 Listen, 1 Learn, 3 Game, 4 Sort it, 5 Rehearse; 07 Speak counts its own SPOKEN), and the ring
+     (skills/speaking/cycle.html) reads 'intuity.scycle.did.pN'. Like a visit, it lasts a week. */
+  window.spDid = function (pn, stop) { try { var k = 'intuity.scycle.did.p' + pn, o = JSON.parse(localStorage.getItem(k) || '{}');
+    o[stop] = Date.now(); localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} };
   var P = new URLSearchParams(location.search), path = location.pathname;
   var part = Math.max(0, Math.min(4, +(P.get('part') || 0) || 0)) || (/\/mirror\.html$/.test(path) ? 1 : 0);
   if (!part) return;

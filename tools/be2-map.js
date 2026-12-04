@@ -131,7 +131,7 @@ var SKILLS = {
        tile keeps what belongs to no one task, and a name that is not "Practise" twice */
     /* 19 Nov 2026 (a learner: "every tile is a skill… Games is what it really is") */
     /* 21 Nov 2026 (the owner): the Games tile moved to the menu footer, a ringed pill (index.html, contHTML) */
-    {name:"Revision", glyph:"◆", hint:"Revision Round, Challenge, Dictation", roof:"test"}
+    {name:"Revision", glyph:"◆", hint:"Revision Round, Mixed challenge, Dictation", roof:"test"}
   ],
   /* SPEAKING ON WRITING'S PATTERN (22 Nov 2026): each Part is a gate with four doors
      (skills/speaking/gate.html?part=N), as each writing task is; what helps any Part sits
@@ -153,8 +153,10 @@ var SUB = {};   /* 14 Nov 2026: Writing's last sub-menu (Sentence Structure) bec
 /* THE ROOFS (14 Nov 2026): a menu tile opens the first page; the others are its tabs.
    match: other pages that light the same tab (the four Sentence Structure pages). */
 var ROOFS = {
-  practise:{ name:"Games", items:[
-    {name:"Games", url:"skills/writing/games/essay-games-staged.html"},
+  /* 4 Dec 2026 (the owner: "challenge 1 and challenge 2 on the game page… the footer now might cause problems:
+     duplicates"): the games live in each ring's 06 Games (Games · Challenge 1 · Challenge 2); the menu's pill
+     keeps what belongs to no one task, Sentences · Types */
+  practise:{ name:"Sentences", items:[
     /* 14 Nov 2026: the Sentence Structure sub-menu is gone. Paragraph Builder and
        Cohesion Tools retired (their useful parts moved to Games · Builder, Part 2
        Master and Sentence Types · Upgrade); the two that stay are tabs of their own. */
@@ -163,7 +165,7 @@ var ROOFS = {
   ]},
   test:{ name:"Revision", items:[
     {name:"Revision", url:"skills/writing/the-question.html"},
-    {name:"Challenge", url:"skills/challenge/challenge.html?section=writing"},
+    {name:"Mixed challenge", url:"skills/challenge/challenge.html?section=writing"},   /* 4 Dec 2026: all six tasks in one board; "Challenge 1/2" are a task's own */
     /* 29 Nov 2026 (the owner): two pupils, two phones, one Guided answer: one reads, one writes */
     {name:"Dictation", url:"skills/writing/dictation.html"}
   ]}

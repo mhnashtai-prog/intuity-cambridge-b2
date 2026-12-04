@@ -693,6 +693,20 @@ const beltOf=x=>{ const j=jobData(x); return j&&j.belt&&j.belt.length?j.belt:nul
 const TOPICS=['school uniforms','living in a big city','social media','learning a language abroad','homework','fast food'];
 const AUDIO={};
 const modelOf=(x,v)=>{ const j=jobData(x); return j&&j.practice&&j.practice[v||0]?j.practice[v||0].replace(/[\[\]]/g,''):null; };
+
+/* 4 Dec 2026 (the owner, on Type the missing word: "write the missing word is a little of a disconnect"):
+   a job keeps one model sentence, written for its first phrase. For another phrase of the same job the
+   sentence showed the first phrase whole and asked for a word it did not contain. Now the phrase in hand
+   is put into the sentence in place of the model's own phrase (part for part), so the gap, the first
+   letters and the blank always sit in that phrase; where the parts do not line up, the bare phrase is shown. */
+const modelFor=(x,v)=>{ const m=modelOf(x,v); if(!m||!x||!x.p) return m;
+  const segs=m.match(/\{[^}]*\}/g)||[], parts=x.p.t.replace(/[\[\]]/g,'').split('…').map(q=>q.trim()).filter(Boolean);
+  if(segs.length===parts.length&&segs.every((q,k)=>norm(q)===norm(parts[k]))) return m;
+  if(segs.length!==parts.length) return null;
+  /* the rest of the sentence must still follow: a clause after that or a comma, a noun after of, for, about… */
+  const kind=w=>{ w=String(w).replace(/[{}]/g,'').trim(); if(/,$/.test(w)) return 'clause'; const e=(w.split(/\s+/).pop()||'').toLowerCase(); return e==='that'?'clause':/^(of|for|against|about|in|on|with|to|by|from)$/.test(e)?'noun':e; };
+  if(kind(segs[segs.length-1])!==kind(parts[parts.length-1])) return null;
+  let k=0; return m.replace(/\{[^}]*\}/g,()=>'{'+parts[k++].replace(/[,]$/,'')+(/,$/.test(parts[k-1])?',':'')+'}'); };
 const modelHTML=(m,cls)=>m?`<div class="fc-card model ${cls||''}"><span class="fc-k">In a sentence</span><span class="fc-bar"></span><p>${esc(m).replace(/\{([^}]*)\}/g,'<b>$1</b>')}</p></div>`:'';
 let AU=null;
 /* say(text, id, done): done runs when the voice ends (Maya's mp3 or the phone's voice), or after a guard
@@ -767,7 +781,7 @@ function view(){
     secs=`<div class="os"><p class="hs">${heroHTML(c.src)}</p></div>`;
   } else if(c.k==='phrase'){
     title=`<div class="mt dw">${landT(x.p.t)}</div>`;
-    const m=modelOf(x);
+    const m=modelFor(x);
     secs=(m?`<div class="os"><small>In a sentence</small><p>${esc(m).replace(/\{([^}]*)\}/g,'<b>$1</b>')}</p></div>`:'')+
       (x.p.g?`<div class="os"><small>Then</small><p class="gr">${esc(x.p.g)}</p></div>`:'')+
       (x.alts.length?`<div class="os"><button type="button" class="more" id="more" aria-expanded="false">${x.alts.length} other way${x.alts.length>1?'s':''} to recognise <span aria-hidden="true">+</span></button>
@@ -911,7 +925,7 @@ function fill(ok){ const sl=$('slot'); if(sl){ sl.classList.add(ok?'ok':'no'); }
    topic. The {…} parts are the phrase: mode 'gap' hides the key word, 'letters' shows first letters,
    'blank' hides the whole phrase. Without a model sentence, the bare phrase is shown as before. */
 function ctx(x,mode,v){
-  const m=modelOf(x,v); if(!m) return null;
+  const m=modelFor(x,v); if(!m) return null;
   const pr=pairOf(x), pm=pr&&modelOf({id:pr.id},v), side=pm?'<span class="pair-s">'+esc(pm.replace(/[{}]/g,''))+'</span>':'';
   const key=keyOf(x.p.t); let keyDone=false;
   const core=esc(m).replace(/\{([^}]*)\}/g,(all,seg)=>{
@@ -932,7 +946,7 @@ function decoys(k){
   return [k].concat(pick).sort(()=>Math.random()-.5);
 }
 /* the phrase typed as its parts (One benefit of … is that), or as the whole model sentence */
-function phraseIn(x,v){ const m=modelOf(x,S&&S.v); if(!m) return false; const parts=(m.match(/\{([^}]*)\}/g)||[]).map(q=>q.slice(1,-1)).join(' ');
+function phraseIn(x,v){ const m=modelFor(x,S&&S.v); if(!m) return false; const parts=(m.match(/\{([^}]*)\}/g)||[]).map(q=>q.slice(1,-1)).join(' ');
   return sim(v,parts)>=.88||sim(v,m.replace(/[{}]/g,''))>=.85; }
 function check(x,r,v){
   const t=x.p.t; let ok=false, alt=false, note='';
@@ -974,10 +988,10 @@ function result(ok,v,alt,note,shown){
   else { s.rday=today(); s.next=addDays(today(),1); S.run=0; S.res.push(false); cheer('soft');
     line=`<b class="no">Not yet.</b> Your step stays; it comes back tomorrow. The phrase is:${ans}`; }
   /* step 5: after the pupil's own sentence, one model on a different topic shows what a good one looks like */
-  if(r===TOP&&!S.extra){ const m=modelOf(x,2)||modelOf(x,1); if(m) line+=`<span class="mod"><small>One way to write it</small>${esc(m).replace(/\{([^}]*)\}/g,'<b>$1</b>')}</span>`; }
+  if(r===TOP&&!S.extra){ const m=modelFor(x,2)||modelFor(x,1); if(m) line+=`<span class="mod"><small>One way to write it</small>${esc(m).replace(/\{([^}]*)\}/g,'<b>$1</b>')}</span>`; }
   /* 21 Nov 2026: answers feed the app's review deck (be2-progress.js), as the Phrase Bank does: a miss
      comes back in Daily 5 after 1, 3, 7, 21 days, as a 'choose the missing word' card in its sentence */
-  if(!alt&&!note){ try{ if(window.Be2&&Be2.answer){ const m=modelOf(x,S.v), k=keyOf(x.p.t);
+  if(!alt&&!note){ try{ if(window.Be2&&Be2.answer){ const m=modelFor(x,S.v), k=keyOf(x.p.t);
       const pr=(m?m.replace(/[{}]/g,''):plain(x.p.t)).replace(new RegExp('\\b'+k+'\\b'),'___');
       Be2.answer('phrase-ladder',{id:F+'.'+x.id,correct:!!ok&&!shown,prompt:pr,answer:k,given:shown?'':(v||'').slice(0,80),
         rule:x.job+': '+plain(x.p.t),opts:decoys(k),kind:'phrase',href:location.pathname+'?task='+F}); } }catch(e){} }

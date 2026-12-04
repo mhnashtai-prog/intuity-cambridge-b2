@@ -606,18 +606,20 @@ function planRow(){
 function wirePlan(max,onTick,ask){ if(ask===undefined) ask=true;
   const s=$('vSay'), m=$('vMine'), n=$('vNote');
   if(!s){ n.textContent='The microphone isn’t available here. Say it aloud with the card.'; return; }
-  let on=false, asking=false, url=null;
-  const idle=(msg)=>{ on=false; asking=false; s.classList.remove('rec'); s.querySelector('span').textContent=url?'Say it again':'Say it'; m.disabled=false; n.textContent=msg||''; };
+  let on=false, asking=false, url=null, tok=0;
+  const lab=t=>{ s.querySelector('span').textContent=t; };
+  const idle=(msg)=>{ on=false; asking=false; tok++; s.classList.remove('rec'); lab(url?'Say it again':'Say it'); m.disabled=false; n.textContent=msg||(url?'Tap Play mine to hear yourself.':(ask?hintOf():'')); };
   m.onclick=()=>{ if(url){ hush(); play(url); } };
   s.onclick=()=>{
-    if(asking){ hush(); idle(); return; }
+    if(asking){ tok++; hush(); go(); return; }          /* a tap while Maya asks: straight to his turn */
     if(on){ recStop(); return; }
-    on=true; asking=true; s.classList.add('rec'); s.querySelector('span').textContent='Stop'; m.disabled=true; n.textContent=ask?'Listen: Maya asks…':'';
-    (ask?(f=>say(qText(),f)):(f=>f()))(()=>{ if(!asking) return; asking=false;
+    on=true; asking=true; s.classList.add('rec'); lab(ask?'Listening…':'Stop'); m.disabled=true; n.textContent=ask?'Listen: Maya asks…':'';
+    const my=++tok; (ask?(f=>say(qText(),f)):(f=>f()))(()=>{ if(my===tok) go(); });
+  };
+  function go(){ asking=false; lab('Stop');
       n.textContent='Your turn. Tap Stop when you finish.';
       recStart(onTick,max||12).then(u=>{ url=u; m.hidden=false; idle('Tap Play mine to hear yourself.'); })
-      .catch(()=>idle('The microphone is off. Say it aloud anyway.')); });
-  };
+      .catch(()=>idle('The microphone is off. Say it aloud anyway.')); }
 }
 
 /* REHEARSE FOR PARTS 2 AND 3 (4 Dec 2026, the owner: "Part 2 is more complicated… similarities, differences,
@@ -689,25 +691,30 @@ function wireSteps(steps,tick,cue,after){
   if(!s){ n.textContent='The microphone isn’t available here. Say it aloud with the moves.'; return; }
   const her=t=>{ n.classList.add('her'); n.innerHTML='<b>Beatriz</b>'+esc(t); };
   const plain=t=>{ n.classList.remove('her'); n.textContent=t; };
-  let on=false, busy=false, j=0, spent=0, clips=[], last=[];
+  /* 4 Dec 2026 (the owner's phone: he stopped at 8 s, tapped again while Maya asked her follow-up, and his
+     minute was gone): a tap while Maya or Beatriz speaks skips her line, never cancels; the button reads
+     Listening… then; whatever he has said is kept, and Play mine plays it, however the run ends. */
+  let on=false, busy=false, j=0, spent=0, clips=[], last=[], tok=0;
   const label=t=>{ s.querySelector('span').textContent=t; };
-  const idle=msg=>{ on=false; busy=false; cue(false); s.classList.remove('rec'); label(last.length?'Say it again':'Say it'); m.disabled=false; plain(msg||''); };
+  const keep=()=>{ if(clips.length){ last=clips.slice(); m.hidden=false; } };
+  const idle=msg=>{ keep(); on=false; busy=false; tok++; cue(false); s.classList.remove('rec'); label(last.length?'Say it again':'Say it'); m.disabled=false; plain(msg||(last.length?'Tap Play mine to hear yourself.':hintOf())); };
+  const voice=(fn,t)=>{ busy=true; label('Listening…'); const my=++tok; fn(t,()=>{ if(my!==tok) return; busy=false; label('Stop'); step(); }); };
   m.onclick=()=>{ if(!last.length) return; hush(); let k=0, ci=0; plain('');
     const back=()=>{ while(k<steps.length&&steps[k].maya) k++; if(k>=steps.length) return plain(''); const st=steps[k++];
       if(st.bea){ her(st.bea); return sayAs(st.bea,back); }
       if(st.rec&&last[ci]){ plain(''); return play(last[ci++],back); } back(); };
     back(); };
-  const step=()=>{ if(!on) return; if(j>=steps.length){ last=clips; m.hidden=false; after&&after(); return idle('Tap Play mine to hear yourself.'); }
+  const step=()=>{ if(!on) return; if(j>=steps.length){ after&&after(); return idle('Tap Play mine to hear yourself.'); }
     const st=steps[j++];
-    if(st.maya){ busy=true; plain('Listen: Maya…'); return say(st.maya,()=>{ busy=false; step(); }); }
-    if(st.bea){ busy=true; her(st.bea); return sayAs(st.bea,()=>{ busy=false; step(); }); }
-    plain(st.hint); const base=spent, t1=Date.now();
+    if(st.maya){ plain('Listen: Maya…'); return voice(say,st.maya); }
+    if(st.bea){ her(st.bea); return voice(sayAs,st.bea); }
+    label('Stop'); plain(st.hint); const base=spent, t1=Date.now();
     recStart(x=>{ if(st.clock) tick(base+x); if(st.at45&&x>=45) cue(true); },st.rec).then(u=>{ if(st.clock) spent+=(Date.now()-t1)/1000; clips.push(u); MIC.url=null; cue(false); step(); })
       .catch(()=>idle('The microphone is off. Say it aloud anyway, with the moves.')); };
   s.onclick=()=>{
-    if(busy){ hush(); idle(); return; }
+    if(busy){ tok++; hush(); busy=false; label('Stop'); step(); return; }   /* skip her line */
     if(on){ recStop(); return; }
-    on=true; j=0; clips=[]; spent=0; tick(0); s.classList.add('rec'); label('Stop'); m.disabled=true; step();
+    on=true; j=0; clips=[]; spent=0; tick(0); s.classList.add('rec'); m.disabled=true; step();
   };
 }
 

@@ -23,6 +23,10 @@
      (tools/cycle-next.js) names the ring's next stop. The ring's flag is the tab's (sessionStorage 'intuity.scycle');
      the Speaking menu clears it. */
   var ring = ''; try { ring = sessionStorage.getItem('intuity.scycle') || ''; } catch (e) {}
+  /* 4 Dec 2026 (the owner, on the old Part 2 page with Practise | Learn | Drill | Game: "what page is this?"): there is no
+     Speaking outside the ring. A Part's page opened without the ring's flag (the menu reopened, a restored tab, an old link)
+     joins its ring: the flag is set, the back link leads to the ring, and no old footer is drawn. */
+  if (+ring !== part) { ring = String(part); try { sessionStorage.setItem('intuity.scycle', ring); } catch (e) {} }
   if (ring && +ring === part) {
     var RING = '/skills/speaking/cycle.html?part=' + part;
     /* 3 Dec 2026 (the owner: "is there a pill that is a distraction, too early, not relevant, too noisy, in the wrong

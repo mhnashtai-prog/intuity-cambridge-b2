@@ -141,10 +141,10 @@ var SKILLS = {
      pills, not more rings. The whole test is the panel's pill, as Use of English's Full tests. */
   speaking:[
     {group:"The four Parts"},
-    {name:"Interview",   part:1, url:"skills/speaking/test.html?part=1"},
-    {name:"Long turn",   part:2, url:"skills/speaking/test.html?part=2"},
-    {name:"Collaborate", part:3, url:"skills/speaking/test.html?part=3"},
-    {name:"Discuss",     part:4, url:"skills/speaking/test.html?part=4"}
+    {name:"Interview",   part:1, url:"skills/speaking/cycle.html?part=1"},
+    {name:"Long turn",   part:2, url:"skills/speaking/cycle.html?part=2"},
+    {name:"Collaborate", part:3, url:"skills/speaking/cycle.html?part=3"},
+    {name:"Discuss",     part:4, url:"skills/speaking/cycle.html?part=4"}
   ]
 };
   

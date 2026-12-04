@@ -41,7 +41,18 @@
     css.textContent = 'html.sring .wr-foot,html.sring .wr-stages,html.sring .stage-row,html.sring .onward{display:none!important}' +
       'html.sring[data-do=listen] #spk,html.sring[data-do=speak] #lis{display:none!important}';
     document.head.appendChild(css);
-    var back = function () {
+    /* 4 Dec 2026 (the owner: "it says Part 2, but there is a back arrow that says Part 2… should the subtitle tell the
+       user the page they are visiting?"): the back link names the Part, the subtitle names the stop, in the ring's words */
+    var Q = new URLSearchParams(location.search), VIEW = Q.get('view') || 'list', MODE = Q.get('mode') || '';
+    var STOP = here === 'practise' ? (DO === 'speak' ? '07 Speak' : '01 Listen')
+      : here === 'structures' ? (MODE === 'mine' ? '06 Rehearse' : '02 Learn')
+      : here === 'games' ? (VIEW === 'play' ? '04 Game' : '03 Useful expressions')
+      : /\/sort\.html$/.test(path) ? '05 Sort it' : '';
+    var title = function () { var t = document.querySelector('.app-subtitle'), want = 'Speaking \u00b7 ' + STOP; if (!t || !STOP) return;
+      if (t.textContent !== want) t.textContent = want;
+      /* a page that writes its own subtitle later (after its data loads) is put back to the stop's name */
+      if (!t.__stopWatch && window.MutationObserver) { t.__stopWatch = 1; new MutationObserver(function () { if (t.textContent !== want) t.textContent = want; }).observe(t, { childList: true, characterData: true, subtree: true }); } };
+    var back = function () { title();
       [].forEach.call(document.querySelectorAll('a.back-link,#back,a.back'), function (a) {
         if (a.tagName !== 'A') { a.onclick = function (e) { e.preventDefault(); location.href = RING; }; return; }
         a.href = RING; a.target = '_top'; a.textContent = '\u2190 Part ' + part;

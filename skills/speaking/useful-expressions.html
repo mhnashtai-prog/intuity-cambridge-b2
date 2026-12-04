@@ -408,14 +408,16 @@ function ueItems(){
   var out=[]; (part?[part]:[1,2,3,4]).forEach(function(k){ var d=P[k]; if(!d) return;
     var heads=(d.phraseBank||[]).map(function(g){ return g.heading.replace(/^\d+\s*·\s*/,''); });
     (d.phraseBank||[]).forEach(function(g,gi){ g.phrases.forEach(function(ph,pi){
-      var u=uses(k,ph).filter(function(l){ return l.who; }), ln=u.length?u[Math.floor(Math.random()*u.length)]:null;
+      /* 4 Dec 2026: the Part's topic first (the ring's one topic), any topic when it has no line for this phrase */
+      var RT=''; try{ RT=localStorage.getItem('intuity.speak.topic.p'+k)||''; }catch(e){}
+      var u0=uses(k,ph).filter(function(l){ return l.who; }), ut=u0.filter(function(l){ return l.tid===RT; }), u=ut.length?ut:u0, ln=u.length?u[Math.floor(Math.random()*u.length)]:null;
       out.push({k:k,gi:gi,pi:pi,ph:ph,job:heads[gi],heads:heads,ln:ln}); }); }); });
   var withLine=out.filter(function(x){ return x.ln; });
   return withLine.length>=8?withLine:out;
 }
 function ueRound(same){
   var items=same&&UE?UE.items:null;
-  if(!items){ items=ueItems().sort(function(){ return Math.random()-.5; }).slice(0,8).map(function(x){
+  if(!items){ items=ueItems().sort(function(){ return Math.random()-.5; }).sort(function(a,b){ var t=function(x){ var r=''; try{ r=localStorage.getItem('intuity.speak.topic.p'+x.k)||''; }catch(e){} return x.ln&&x.ln.tid===r?0:1; }; return t(a)-t(b); }).slice(0,8).map(function(x){
       var others=x.heads.filter(function(h){ return h!==x.job; }).sort(function(){ return Math.random()-.5; }).slice(0,2);
       return Object.assign({},x,{opts:[x.job].concat(others).sort(function(){ return Math.random()-.5; })}); }); }
   UE={items:items,pos:0,kept:0,missed:0,run:0,best:0,res:[],n:(UE?UE.n:0)+(same?0:1),part:part};
@@ -484,12 +486,12 @@ Promise.all([1,2,3,4].map(function(k){ return get(URL_[k]); }).concat([1,2,3,4].
     var n=r[4+i]; if(!n||!n.bank) return;
     var old=r[i]||{}, tabs={}, byId={}; (old.chapters||old.tasks||[]).forEach(function(x){ tabs[x.id]=x.tab; byId[x.id]=x; });
     /* 3 Dec 2026: each line keeps who said it and what Maya asked, so the Game can show the exchange (ueItems) */
-    var who=function(w){ return (n.cast&&n.cast[w]&&n.cast[w].name)||w; }, L=[], add=function(t,src,sp,q){ L.push({t:t,src:src,who:sp,q:q||''}); };
+    var CT='', who=function(w){ return (n.cast&&n.cast[w]&&n.cast[w].name)||w; }, L=[], add=function(t,src,sp,q){ L.push({t:t,src:src,who:sp,q:q||'',tid:CT}); };
     var turn=function(tn,src,q){ tn.stages.forEach(function(s){ add(s.t,src+' · '+who(tn.who),who(tn.who),q||tn.q); }); };
-    if(k===1) n.topics.forEach(function(tp){ tp.turns.forEach(function(tn){ turn(tn,tabs[tp.id]||tp.id); }); });
-    if(k===2) n.pairs.forEach(function(pr){ var o=byId[pr.id]||{}; [['tomas','tomas',o.question],['beatriz','beatriz',o.question],['tomasFollow','tomas',o.followUp],['beatrizFollow','beatriz',o.followUp]].forEach(function(x){ if(pr[x[0]]) turn({who:x[1],stages:pr[x[0]]},tabs[pr.id]||pr.id,x[2]); }); });
-    if(k===3) n.tasks.forEach(function(tk){ var o=byId[tk.id]||{}; tk.discuss.forEach(function(tn){ turn(tn,tabs[tk.id]||tk.id,o.question); }); tk.decide.forEach(function(tn){ turn(tn,tabs[tk.id]||tk.id,o.decide); }); });
-    if(k===4) n.topics.forEach(function(tp){ tp.questions.forEach(function(q){ [q.answer].concat(q.join).forEach(function(tn){ turn(tn,tabs[tp.id]||tp.id,typeof q.question==='string'?q.question:q.q); }); }); });
+    if(k===1) n.topics.forEach(function(tp){ CT=tp.id; tp.turns.forEach(function(tn){ turn(tn,tabs[tp.id]||tp.id); }); });
+    if(k===2) n.pairs.forEach(function(pr){ CT=pr.id; var o=byId[pr.id]||{}; [['tomas','tomas',o.question],['beatriz','beatriz',o.question],['tomasFollow','tomas',o.followUp],['beatrizFollow','beatriz',o.followUp]].forEach(function(x){ if(pr[x[0]]) turn({who:x[1],stages:pr[x[0]]},tabs[pr.id]||pr.id,x[2]); }); });
+    if(k===3) n.tasks.forEach(function(tk){ CT=tk.id; var o=byId[tk.id]||{}; tk.discuss.forEach(function(tn){ turn(tn,tabs[tk.id]||tk.id,o.question); }); tk.decide.forEach(function(tn){ turn(tn,tabs[tk.id]||tk.id,o.decide); }); });
+    if(k===4) n.topics.forEach(function(tp){ CT=tp.id; tp.questions.forEach(function(q){ [q.answer].concat(q.join).forEach(function(tn){ turn(tn,tabs[tp.id]||tp.id,typeof q.question==='string'?q.question:q.q); }); }); });
     NEWL[k]=L; P[k]=Object.assign({},old,{phraseBank:Object.keys(n.bank).map(function(h){ return {heading:h,phrases:n.bank[h]}; })}); });
   draw(); });
 </script>

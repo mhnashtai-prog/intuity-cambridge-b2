@@ -1412,7 +1412,7 @@ function bChunks(text){
   return ch.map(c=>c.join(' '));
 }
 let BLD=null;
-if(new URLSearchParams(location.search).get('test')) window.BTEST=()=>BLD;   /* automated checks only */
+if(new URLSearchParams(location.search).get('test')){ window.BTEST=()=>BLD; window.BOPEN=()=>OPEN; }   /* automated checks only */
 /* BUILD IT ON ITS OWN CARD (owner, 5 Dec 2026: "as soon as a pill is clicked, that section becomes a separate modal
    card with all the words and phrases"; the tiles had shared the screen with the whole essay). Build it opens the
    signature card (Sort it's look: caramel kicker with the ✕ on its line, the part's name in Anton, the line growing in
@@ -1422,7 +1422,9 @@ if(new URLSearchParams(location.search).get('test')) window.BTEST=()=>BLD;   /* 
 function partOf(si){ const m=OPEN; return si===0?'opening':si===m.secs.length-1?'ending':'main points'; }
 function startBuild(si){
   const m=OPEN, el=document.querySelector(`#cMain .bs[data-si="${si}"]`); if(!m||!el) return; const box=el.querySelector('.fc-in'); if(!box) return;
-  const text=box.innerText.replace(/\s+/g,' ').trim();
+  /* a report's headings (.fc-h) are the card's, not sentences to build: they step out while the text is read */
+  const hs=[...box.querySelectorAll('.fc-h')]; hs.forEach(h=>{ h.dataset.d=h.style.display; h.style.display='none'; });
+  const text=box.innerText.replace(/\s+/g,' ').trim(); hs.forEach(h=>{ h.style.display=h.dataset.d||''; });
   /* a sentence may end on a gap (…), so a capital after … starts the next one */
   const sents=text.split(/(?<=[.!?…])\s+(?=[A-Z"“‘])/).map(x=>x.trim()).filter(x=>x&&x.replace(/[….\s]/g,''));
   if(!sents.length) return;
@@ -1449,7 +1451,7 @@ function deal1(){ const b=BLD;
    in the main points each sentence opens its own body paragraph, so the box is a list, one bullet a paragraph; a sorted
    sentence sits on its bullet, and the line in hand wears a green arrow, with "Next body paragraph" until his first tap. */
 function drawB(){ const b=BLD; if(!b) return; const box=document.getElementById('bmIn'); if(!box) return;
-  const body=b.si!==0&&b.si!==OPEN.secs.length-1&&b.sents.length>1;
+  const body=b.si!==0&&b.si!==OPEN.secs.length-1&&b.sents.length>1&&!(OPEN.secs[b.si].aFlat&&b.el.classList.contains('isA'));
   const now=b.got.length?`<span class="bnow">${esc(b.got.join(' '))}</span>`:'';
   let line;
   if(body){ const lis=b.sents.slice(0,b.k).map(x=>`<li class="ok"><span class="bok">${esc(x)}</span></li>`).join('');
@@ -1473,10 +1475,11 @@ function drawB(){ const b=BLD; if(!b) return; const box=document.getElementById(
    (data/writing/say-it-another-way/essays.json, built by tools/build-say-it-another-way.py). A gap without the key word,
    or over five words, gets a nudge and keeps the try; then one check: Yes (and another way, if there is one), or Not
    yet with one way shown. His answer is kept on the phone (intuity.tf.essays). */
-let TF=null, TFP=null;
-function loadTF(){ if(TF) return Promise.resolve(TF); if(!TFP) TFP=fetch('/data/writing/say-it-another-way/essays.json').then(r=>r.json()).then(d=>{ TF=d.items||{}; }).catch(()=>{ TF={}; }); return TFP; }
-function tfFor(b){ const q=curQ(); return b.si===0&&b.el.classList.contains('isA')&&TF&&q&&TF[q.id]?Object.assign({id:q.id},TF[q.id]):null; }
-const tfNZ=x=>String(x||'').toLowerCase().replace(/[’´ʼ′‘]/g,"'").replace(/\bcan't\b/g,'cannot').replace(/\bwon't\b/g,'will not').replace(/n't\b/g,' not').replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
+const TF={}, TFP={};
+function loadTF(t){ t=t||(OPEN&&OPEN.type); if(!GATASK.includes(t)) return Promise.resolve(); if(TF[t]) return Promise.resolve(TF[t]);
+  if(!TFP[t]) TFP[t]=fetch('/data/writing/say-it-another-way/'+t+'.json').then(r=>r.json()).then(d=>{ TF[t]=d.items||{}; }).catch(()=>{ TF[t]={}; }); return TFP[t]; }
+function tfFor(b){ const m=OPEN, id=gaId(m), T=m&&TF[m.type]; return b.si===0&&b.el.classList.contains('isA')&&T&&id&&T[id]?Object.assign({id,task:m.type},T[id]):null; }
+const tfNZ=x=>String(x||'').toLowerCase().replace(/[’´ʼ′‘]/g,"'").replace(/'m\b/g,' am').replace(/'re\b/g,' are').replace(/'ve\b/g,' have').replace(/'ll\b/g,' will').replace(/\bcan't\b/g,'cannot').replace(/\bwon't\b/g,'will not').replace(/n't\b/g,' not').replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
 function tfHTML(tf){ const sp=/^[.,;:!?]/.test(tf.post)?'':' ';
   return `<div class="tf"><p class="tf-k">Say it another way</p><p class="tf-from">${esc(tf.from)}</p>`+
     `<p class="tf-key"><span>Key word</span><b>${esc(tf.key)}</b></p>`+
@@ -1493,7 +1496,7 @@ function wireTF(tf,box){ const inp=box.querySelector('.tf-in'), go=box.querySele
     msg.innerHTML=ok?`✓ Yes.${other?` Another way: <b>${esc(other)}</b>`:''}`:`Not yet. One way: <b>${esc(one)}</b>`;
     try{ if(window.SFX&&SFX.isOn()) (ok?(SFX.correct||SFX.soft||SFX.pop):(SFX.soft||SFX.pop))(); }catch(e){}
     try{ if(ok&&window.Cheer&&Cheer.tick) Cheer.tick(msg); }catch(e){}
-    try{ const k='intuity.tf.essays', all=JSON.parse(localStorage.getItem(k)||'{}'); all[tf.id]={a:inp.value.trim(),ok,at:Date.now()}; localStorage.setItem(k,JSON.stringify(all)); }catch(e){}
+    try{ const k='intuity.tf.'+(tf.task||'essays'), all=JSON.parse(localStorage.getItem(k)||'{}'); all[tf.id]={a:inp.value.trim(),ok,at:Date.now()}; localStorage.setItem(k,JSON.stringify(all)); }catch(e){}
     const g=box.querySelector('.bm-go'); if(g){ g.classList.remove('soft'); g.focus({preventScroll:true}); } };
   go.onclick=check; inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); check(); } });
   setTimeout(()=>{ try{ inp.focus({preventScroll:true}); }catch(e){} },250); }
@@ -1656,28 +1659,46 @@ function restoreKept(m){ if(!BUILDONLY) return; let k=null; try{ k=JSON.parse(lo
    paragraph, the ending its last paragraph; the key phrases keep their marks. The other versions are still one › away.
    A part on Answer A wears "Answer A · 02 Samples", so the pupil sees it is the text he read, now his to rebuild; the
    question then goes on to 07 Write (intuity.loop.<task>, read once by write.html). Essays first, as the question picker. */
-const GASRC={essays:'/data/writing/samples/essays.json'}; let GA=null, GAP=null;
-function loadGA(){ if(GA) return Promise.resolve(); if(!GAP) GAP=fetch(GASRC.essays).then(r=>r.json()).then(d=>{ GA={};
-    (d.texts||[]).forEach(t=>{ const v=(t.versions||[]).find(x=>/^guided$/i.test(x.label)); if(v) GA[t.id]=v.paras.map(p=>p[1]); }); }).catch(()=>{ GA={}; });
-  return GAP; }
+/* 5 Dec 2026, the owner: "yes, please" to emails, reviews and reports following the essays. Their Answer A comes in from
+   02 Samples' Rebuild line, which notes the text in hand (sessionStorage intuity.ga.<task>, the Samples id); essays keep
+   their question picker as well. Where a part has more lines than Answer A has paragraphs (an email's or review's three
+   main lines from two body paragraphs), the lines follow the text in reading order and the Build it card shows them as
+   one paragraph, not as bullets (S.aFlat). A report's Recommendation part takes its Recommendations and Conclusion. */
+const GATASK=['essays','emails','reviews','reports']; const GA={}, GAP={};
+function loadGA(t){ if(GA[t]) return Promise.resolve(); if(!GAP[t]) GAP[t]=fetch('/data/writing/samples/'+t+'.json').then(r=>r.json()).then(d=>{ const o={};
+    (d.texts||[]).forEach(x=>{ const v=(x.versions||[]).find(y=>/^guided$/i.test(y.label)); if(v) o[x.id]=v.paras.map(p=>p[1]); }); GA[t]=o; }).catch(()=>{ GA[t]={}; });
+  return GAP[t]; }
+function gaId(m){ if(!m||!GATASK.includes(m.type)) return '';
+  if(m.type==='essays'){ const q=curQ(); return (q&&q.id)||''; }
+  try{ return sessionStorage.getItem('intuity.ga.'+m.type)||''; }catch(e){ return ''; } }
 const gaHTML=t=>esc(t).replace(/«([^»]+)»/g,'<span class="k">$1</span>');
 const gaSents=p=>String(p||'').split(/(?<=[.!?])\s+(?=[«A-Z"“‘])/).filter(Boolean);
-function gaLines(paras,si,nSec,n){
+function spread(ss,n){ if(!ss.length) return null; if(n===1) return [ss.join(' ')]; if(ss.length<n) return null; return ss.slice(0,n-1).concat([ss.slice(n-1).join(' ')]); }
+/* the body: each paragraph's first sentence, and where the part has more lines than paragraphs, the next sentences of
+   the first paragraphs, all in reading order */
+function bodyLines(ps,n){ if(!ps.length) return null; const ss=ps.map(gaSents); if(n===1) return [ss.map(x=>x[0]).join(' ')];
+  if(ps.length>=n) return {lines:ss.slice(0,n).map(x=>x[0]),flat:false};
+  const extra=n-ps.length, out=[]; ss.forEach((x,i)=>{ out.push(x[0]); if(i<extra&&x[1]) out.push(x[1]); });
+  return out.length===n?{lines:out,flat:true}:null; }
+function gaLines(paras,si,nSec,n,task){
   if(!paras||paras.length<3) return null;
-  if(si===0||si===nSec-1){ const ss=gaSents(si===0?paras[0]:paras[paras.length-1]); if(!ss.length) return null;
-    if(n===1) return [ss.join(' ')]; if(ss.length<n) return null; return ss.slice(0,n-1).concat([ss.slice(n-1).join(' ')]); }
-  const tops=paras.slice(1,-1).map(p=>gaSents(p)[0]).filter(Boolean);
-  if(n===1) return [tops.join(' ')]; return tops.length>=n?tops.slice(0,n):null; }
+  const rep=task==='reports'&&paras.length>=4, last=nSec-1;
+  if(si===0) return {lines:spread(gaSents(paras[0]),n),flat:false};
+  if(si===last){ if(rep){ const r=gaSents(paras[paras.length-2]), c=gaSents(paras[paras.length-1]);
+      return {lines:n===1?[r.concat(c).join(' ')]:n===2?[r.join(' '),c.join(' ')]:spread(r.concat(c),n),flat:false}; }
+    return {lines:spread(gaSents(paras[paras.length-1]),n),flat:false}; }
+  const b=bodyLines(paras.slice(1,rep?-2:-1),n); if(!b) return null; return Array.isArray(b)?{lines:b,flat:false}:b; }
 function applyA(){
-  const m=OPEN; if(!BUILDONLY||!m||m.saved||TYPE!=='essays') return;
-  const q=curQ(), want=(q&&q.id)||''; if((m.aFor||'')===want) return;
-  if(!GA){ loadGA().then(()=>{ if(OPEN===m) applyA(); }); return; }
-  m.aFor=want; const paras=want&&GA[want];
-  m.secs.forEach((S,si)=>{ const lines=paras?gaLines(paras,si,m.secs.length,S.lines.length):null;
+  const m=OPEN; if(!BUILDONLY||!m||m.saved||!GATASK.includes(m.type)) return;
+  const want=gaId(m), tag=m.type+':'+want; if((m.aFor||(m.type+':'))===tag) return;
+  if(!GA[m.type]){ loadGA(m.type).then(()=>{ if(OPEN===m) applyA(); }); return; }
+  m.aFor=tag; const paras=want&&GA[m.type][want];
+  m.secs.forEach((S,si)=>{ const g=paras?gaLines(paras,si,m.secs.length,S.lines.length,m.type):null, lines=g&&g.lines;
+    S.aFlat=!!(g&&g.flat);
     S.lines.forEach((L,li)=>{ ensureOptions(m,si,li);
       const at=L.h.findIndex(o=>o&&o.ga); if(at>=0){ const was=L.i; L.h.splice(at,1); L.i=was===at?0:was>at?was-1:was; }
       if(lines&&lines[li]){ L.h.unshift({html:gaHTML(lines[li]),ga:true}); L.i=0; } }); });
-  if(want) try{ sessionStorage.setItem('intuity.loop.essays',want); }catch(e){}
+  if(want&&m.type==='essays') try{ sessionStorage.setItem('intuity.loop.essays',want); }catch(e){}
   paint(); keepNow(); }
 /* YOUR QUESTION IN THE FRAME (16 Nov 2026, a learner's review: "I was hoping the frame would
    turn into the beginning of my essay"). On Models, "Choose a question" opens the task's

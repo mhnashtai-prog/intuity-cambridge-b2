@@ -150,7 +150,7 @@
       '<p class="sg-n">' + words + ' words' + (/^Guided$/i.test(x.label) ? ' · built from the plan' : '') + '</p>' +
       /* 1 Dec 2026 (an expert's walk: the Guided answers all run "This is because… For example…"; Cambridge's Organisation
          rewards a range of linkers, as the coursebooks teach): after the Guided answer, one quiet line to an Option */
-      (/^Guided$/i.test(x.label) && task === 'essays' ? '<button type="button" class="sg-cmp sg-reb" id="reb">Rebuild Answer A in Build your own ›</button>' : '') +
+      (/^Guided$/i.test(x.label) && LOOP[task] ? '<button type="button" class="sg-cmp sg-reb" id="reb">Rebuild Answer A in Build your own ›</button>' : '') +
       (/^Guided$/i.test(x.label) && t.versions[1] ? '<button type="button" class="sg-cmp" id="cmp">Now compare ' + lab(t, 1) + ': the same plan, other linkers ›</button>' : '');
     if ($('reb')) $('reb').onclick = function () { rebuild(t); };
     if ($('cmp')) $('cmp').onclick = function () { v = 1; paint(); scrollTo({ top: 0, behavior: 'smooth' }); };
@@ -161,14 +161,29 @@
   /* THE LOOP (owner, 5 Dec 2026: "bind these to our guided samples… a loop of repetition, from Samples to the Write it
      tile"): Answer A's question becomes the question in hand; Build your own then opens on its type with Answer A's
      sentences to rebuild, and 07 Write opens on the same question (intuity.loop.essays) */
+  /* 5 Dec 2026: emails, reviews and reports follow the essays. Each task's question goes where its own pages read it
+     (QKEY, the Plan pages' keys), so Build your own opens on the right kind of model; the text in hand is noted for
+     Build your own (intuity.ga.<task>) and for Write it (intuity.loop.<task>, in Write it's own ids: an email's
+     formal-email-2 is its email-2-f) */
+  var LOOP = { essays: '/skills/writing/essays/data/essay-questions.json', emails: ['/skills/writing/emails/data/emails-questions-formal.json', '/skills/writing/emails/data/emails-questions-informal.json'],
+    reviews: '/skills/writing/reviews/data/review-questions.json', reports: '/skills/writing/reports/data/report-questions.json' };
+  var QKEY = { essays: 'currentQuestion', emails: 'currentEmailQuestion', reviews: 'currentReviewQuestion', reports: 'currentReportQuestion' };
   var QL = null;
+  function listOf(d) { return Array.isArray(d) ? d : (d.questions || d.emails || Object.keys(d).map(function (k) { return d[k]; }).filter(Array.isArray)[0] || []); }
   function rebuild(t) {
-    var go = function () { location.href = '/skills/writing/build.html?type=essays'; };
-    var set = function (list) { var q = (list || []).filter(function (x) { return x.id === t.id; })[0];
-      try { if (q) sessionStorage.setItem('currentQuestion', JSON.stringify(q)); sessionStorage.setItem('intuity.loop.essays', t.id); } catch (e) {} go(); };
+    var go = function () { location.href = '/skills/writing/build.html?type=' + task; };
+    var m = task === 'emails' && /^(formal|informal)-email-(\d+)$/.exec(t.id), wid = m ? 'email-' + m[2] + (m[1] === 'formal' ? '-f' : '-i') : t.id;
+    var set = function (lists) {
+      var q = null;
+      if (m) { var l = lists[m[1] === 'formal' ? 0 : 1] || [], x = l.filter(function (y) { return y.id === 'email-' + m[2]; })[0];
+        if (x) { var dd = x.questionData || x; q = { id: wid, questionId: wid, question: dd.question, mainQuestion: dd.question, formality: m[1], type: x.type || dd.type || '', taskType: dd.taskType || x.type || '' }; } }
+      else q = (lists[0] || []).filter(function (y) { return y.id === t.id; })[0];
+      try { if (q) sessionStorage.setItem(QKEY[task], JSON.stringify(q)); sessionStorage.setItem('intuity.loop.' + task, wid); sessionStorage.setItem('intuity.ga.' + task, t.id); } catch (e) {}
+      go(); };
     if (QL) return set(QL);
-    fetch('/skills/writing/essays/data/essay-questions.json').then(function (r) { return r.json(); })
-      .then(function (d) { QL = Array.isArray(d) ? d : (d.questions || []); set(QL); }).catch(go);
+    var srcs = [].concat(LOOP[task]);
+    Promise.all(srcs.map(function (u) { return fetch(u).then(function (r) { return r.json(); }).then(listOf).catch(function () { return []; }); }))
+      .then(function (ls) { QL = ls; set(ls); }).catch(go);
   }
   function go(n) { i = Math.max(0, Math.min(texts.length - 1, n)); v = 0; paint(); scrollTo(0, 0); }
   function qShut() { qOpen = false; $('qCard').classList.remove('open'); $('qBtn').setAttribute('aria-expanded', 'false'); $('qBtn').focus(); }

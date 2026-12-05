@@ -297,3 +297,9 @@ p = ROOT / 'data/challenge/game-writing-essay.json'
 p.write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n')
 from collections import Counter
 print(p.relative_to(ROOT), len(rounds), dict(Counter(r['game'] for r in rounds)))
+# the board's index (5 Dec 2026): boardgame.html asks only for the topics listed there
+ix = ROOT / 'data/challenge/game-index.json'
+idx = json.loads(ix.read_text())
+if 'writing-essay' not in idx['ids']:
+    idx['ids'] = sorted(idx['ids'] + ['writing-essay'])
+    ix.write_text(json.dumps(idx, ensure_ascii=False, indent=1))

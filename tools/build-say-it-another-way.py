@@ -125,12 +125,25 @@ REPORTS = {
    ['and give an evaluation of', 'and provide an evaluation of', 'and make an evaluation of', 'and offer an evaluation of', 'and present an evaluation of']),
 }
 
+ARTICLES = {
+ 'changes': ('WONDERED', 'Who has never ___ life would be after a big change?',
+   ['wondered how different', 'wondered just how different', 'wondered how very different']),
+ 'famous': ('IMPORTANT', 'Why do so many people think fame ___?',
+   ['is so important', 'is that important', 'is really important', 'is such an important thing', 'is so very important']),
+ 'technology': ('ROLE', "It's hard to deny that technology ___ our lives.",
+   ['plays a huge role in', 'plays a big role in', 'plays a major role in', 'plays an important role in', 'plays a vital role in', 'plays a key role in', 'has a huge role in', 'plays an enormous role in']),
+ 'place': ('RETURN', 'Why do people ___ some places again and again?',
+   ['return to', 'always return to', 'want to return to', 'choose to return to', 'keep wanting to return to']),
+ 'health': ('HARD', 'Why is it ___ so many students to stay healthy?',
+   ['so hard for', 'really hard for', 'that hard for', 'so very hard for']),
+}
+
 def first_sentence(p):
     p = p.replace('«', '').replace('»', '')
     return re.split(r'(?<=[.!?])\s+', p)[0]
 GREET = re.compile(r'^(Dear [^,]+|Hi [^,]+|Hello [^,]+|Hey [^,]+),\s*')
 d = ROOT / 'data/writing/say-it-another-way'; d.mkdir(parents=True, exist_ok=True)
-for task, ITEMS in (('essays', ESSAYS), ('emails', EMAILS), ('reviews', REVIEWS), ('reports', REPORTS)):
+for task, ITEMS in (('essays', ESSAYS), ('emails', EMAILS), ('reviews', REVIEWS), ('reports', REPORTS), ('articles', ARTICLES)):
     src = json.load(open(ROOT / 'data/writing/samples' / (task + '.json')))
     out = {}
     for t in src['texts']:

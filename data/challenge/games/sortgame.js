@@ -49,7 +49,7 @@
 .sg-pile li{font-size:.84rem;line-height:1.35;color:var(--sentence);background:var(--sheet,#FEFCF9);border-radius:var(--r-box,16px);padding:.25rem .45rem}
 .sg-pile.sg-wrong{border-color:var(--wrong,#B4653A);background:rgba(180,81,58,.07)}
 .sg-pile li.sg-missed{color:var(--wrong,#B4653A)}
-.sg-pile li.sg-missed::after{content:' \u2715';font-size:.72em;margin-left:.3em}
+.sg-pile li.sg-missed::after{content:' · not yet';font-size:.72em;margin-left:.2em}   /* criticism-free: no crosses on tiles */
 .sg-pile:disabled{cursor:default}
 @media(prefers-reduced-motion:reduce){.sg-card{animation:none!important}}
 .sg-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;z-index:2}

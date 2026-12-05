@@ -57,9 +57,9 @@
     const trail = s => { const m = String(s).match(/[.,!?;:]+$/); return m ? m[0] : ''; };
     const lead  = s => { const m = String(s).match(/^['‘"]+/); return m ? m[0] : ''; };
     const opts = ctx.shuffle([r.pick.fix].concat(r.pick.others || []));
-    host.innerHTML = `<p class="cg-prompt">One word or phrase in this sentence is wrong. <b>Tap it</b>, then choose what should replace it.</p>
+    host.innerHTML = `<p class="cg-prompt">One word or phrase in this sentence needs changing. <b>Tap it</b>, then choose what should replace it.</p>
       <div class="ht-board" id="htBoard">${words.map((w, i) => `<button class="ht-w${i >= a && i <= b ? ' ht-err' : ''}" type="button" data-i="${i}">${ctx.esc(w)}</button>`).join('')}</div>
-      <div class="ht-foot"><span class="gk-hint" id="htHint" aria-live="polite">Tap the part that's wrong</span></div>`;
+      <div class="ht-foot"><span class="gk-hint" id="htHint" aria-live="polite">Tap the part to change</span></div>`;
     const board = host.querySelector('#htBoard'), btns = [...board.querySelectorAll('.ht-w')], hint = host.querySelector('#htHint');
     const err = btns.slice(a, b + 1);
     let misses = 0, tip = null;
@@ -128,9 +128,9 @@
     render(host, r, ctx){
       if (r.pick && spanAt(r.sentence.trim().split(/\s+/), r.pick.span)) return choose(host, r, ctx);
       const words = r.sentence.trim().split(/\s+/);
-      host.innerHTML = `<p class="cg-prompt">One part of this sentence is wrong. Hunt it down — tap the wrong word or words — then type the fix.</p>
+      host.innerHTML = `<p class="cg-prompt">One part of this sentence needs changing. Hunt it down — tap the word or words — then type the fix.</p>
         <div class="ht-board" id="htBoard">${words.map((w, i) => `<button class="ht-w" type="button" data-i="${i}">${ctx.esc(w)}</button>`).join('')}</div>
-        <div class="ht-foot"><span class="ht-status"><span class="gk-ring" id="htRing">0</span><span class="gk-hint" id="htHint">Tap the wrong word or words</span></span>
+        <div class="ht-foot"><span class="ht-status"><span class="gk-ring" id="htRing">0</span><span class="gk-hint" id="htHint">Tap the word or words to change</span></span>
           <button class="cg-btn" type="button" id="htCheck" disabled>Check</button></div>`;
       const board = host.querySelector('#htBoard'), btns = [...board.querySelectorAll('.ht-w')], ring = host.querySelector('#htRing'),
             hint = host.querySelector('#htHint'), check = host.querySelector('#htCheck');
@@ -160,7 +160,7 @@
       const refresh = () => {
         ring.textContent = hit.size;
         /* the ring counts the struck words, so the line beside it says so */
-        hint.textContent = hit.size ? (hit.size === 1 ? '1 word struck' : hit.size + ' words struck') + ' — now type the right word in the gap' : 'Tap the wrong word or words';
+        hint.textContent = hit.size ? (hit.size === 1 ? '1 word struck' : hit.size + ' words struck') + ' — now type the right word in the gap' : 'Tap the word or words to change';
         check.disabled = !hit.size;
         if (hit.size) place(); else if (inp){ inp.remove(); }
       };

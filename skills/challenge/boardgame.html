@@ -224,6 +224,7 @@ body.board-page .board-toggle .viewtog{margin:0}
 .dial-b .pend-hang::before{top:-10px;height:10px} .dial-b .pend-hang::after{top:-13px;width:6px;height:6px}
 @keyframes pendCalm{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 .dial-b .pend-dial span{font-size:calc(var(--dial) * .12);font-weight:700;line-height:1.12;max-width:62%;text-align:center}
+.dial-b .pend-dial span.long{font-size:calc(var(--dial) * .095);max-width:80%}   /* a linker of two or three words (This happens because) stays inside its ring */
 .dial-b.cg-ok .pend-dial{--mark-sweep:var(--good)} .dial-b.cg-no .pend-dial{--mark-sweep:var(--bad)} .dial-b.cg-picked .pend-dial{--mark-sweep:var(--ink)}
 .dial-b.cg-no{opacity:.5;cursor:default}
 .cg-done .dial-b .pend-hang{animation:none;transform:rotate(0)}
@@ -506,11 +507,12 @@ body.look-rings .nc-dial{transition:box-shadow .2s,transform .2s}
 <script src="/data/challenge/games/defuse.js?v=4"></script>
 <script src="/data/challenge/games/forge.js?v=3"></script>
 <script src="/data/challenge/games/knockout.js?v=2"></script>
-<script src="/data/challenge/games/sortgame.js?v=5"></script>
+<script src="/data/challenge/games/sortgame.js?v=6"></script>
+<script src="/data/challenge/games/swipe.js?v=1"></script>
 <script src="/data/challenge/games/pegs.js?v=4"></script>
 <script src="/data/challenge/games/pairs.js?v=7"></script>
 <script src="/data/challenge/games/flip.js?v=3"></script>
-<script src="/data/challenge/games/hunt.js?v=7"></script>
+<script src="/data/challenge/games/hunt.js?v=8"></script>
 <script src="/tools/intuity-log.js?v=1"></script>
 <script src="/tools/intuity-ring.js?v=1"></script>
 <script src="/data/challenge/challenge-mixes.js?v=20261129a"></script>
@@ -528,8 +530,8 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
    Hard: produce under constraint · Middle: produce or pair · Gentle: recognise.
    Centre takes one hard; corners the other two hard and two middle; edges
    the last middle and the three gentle. Each board plays all nine. */
-const HARD=['hunt','flip','forge'], MID=['pairs','pegs','defuse'], EASY=['pendulum','knockout','sortgame'];
-const TIER={hunt:3,flip:3,forge:3,pairs:2,pegs:2,defuse:2,pendulum:1,knockout:1,sortgame:1};
+const HARD=['hunt','flip','forge'], MID=['pairs','pegs','defuse'], EASY=['pendulum','knockout','sortgame','swipe'];
+const TIER={hunt:3,flip:3,forge:3,pairs:2,pegs:2,defuse:2,pendulum:1,knockout:1,sortgame:1,swipe:1};   /* swipe: Either or on Revision's tilting deck (5 Dec 2026) */
 const PTS={1:100,2:150,3:200};
 const CENTRE=4, CORNERS=[0,2,6,8], EDGES=[1,3,5,7];
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -579,7 +581,8 @@ async function load(){
        hardest — written for this board alone, never used by the Board, the
        Ultimate or Defuse. A topic without one yet plays the Board's rounds. */
     let d=null;
-    try{ const g=await fetch('/data/challenge/game-'+id+'.json',{cache:'no-store'}); if(g.ok){ const x=await g.json(); if((x.rounds||[]).length) d=x; } }catch(e){}
+    /* ?old=1 plays the Board's rounds even where the topic has its own (5 Dec 2026: the Words board's switch back) */
+    if(P.get('old')!=='1') try{ const g=await fetch('/data/challenge/game-'+id+'.json',{cache:'no-store'}); if(g.ok){ const x=await g.json(); if((x.rounds||[]).length) d=x; } }catch(e){}
     if(!d) d=await (await fetch('/data/challenge/'+t.file,{cache:'no-store'})).json();
     rounds=(d.rounds||[]).slice();
     for(const im of d.imports||[]){ try{ const x=await (await fetch(im.file,{cache:'no-store'})).json(); (x.rounds||[]).forEach(r=>rounds.push(Object.assign({game:im.game},r))); }catch(e){} }
@@ -756,9 +759,12 @@ function openCell(i){
   const c=cells[i]; if(over||busy||c.mark||c.done||!c.r) return;
   const g=G[c.k]; cur={i,ok:false}; settled=false;
   const who=mode==='solo'?'':`<span class="nc-turn">${esc(NAMES[mode][turn])}</span>`;
-  openCard(`<div class="kick">${esc(topic.label)} · ${mode==='q'?'Tile '+String(i+1).padStart(2,'0'):POS[i]} · ${PTS[TIER[c.k]]} ${who}</div><h2 id="fTitle">${esc(g.title)}</h2>
+  openCard(`<div class="kick">${esc(topic.label)} · ${mode==='q'?'Tile '+String(i+1).padStart(2,'0'):POS[i]}${c.r.title?' · '+esc(g.title):''} · ${PTS[TIER[c.k]]} ${who}</div><h2 id="fTitle">${esc(c.r.title||g.title)}</h2>
     ${topic.focus?`<p class="aim">${esc(topic.focus)}</p>`:''}<div id="host"></div><p class="feedback" id="fb" aria-live="polite"></p><div class="cta" id="next" hidden></div>`);
   g.render($('host'), c.r, {exam:false, esc, shuffle, answer, nudge});
+  /* a round may say what it asks in its own words (the Words board: "Three of these give a result…") */
+  $('host').querySelectorAll('.pend-dial span').forEach(x=>{ if(x.textContent.length>9) x.classList.add('long'); });
+  if(c.r.ask){ const h=$('host'), pr=h.querySelector('.cg-prompt'); if(pr) pr.textContent=c.r.ask; else h.insertAdjacentHTML('afterbegin','<p class="cg-prompt">'+esc(c.r.ask)+'</p>'); }
 }
 function nudge(note){ if(settled) return false; $('fb').innerHTML='<b>That’s correct English</b> — but not the one we’re after. '+esc(note||''); return true; }
 /* ONE ATTEMPT. A cross has to mean something: the first answer settles the ring. */
@@ -880,7 +886,9 @@ function dealQ(){
   const take=list=>{ let k=list.length?list.shift():null;
     if(!k) k=shuffle(all).sort((a,b)=>(count[a]||0)-(count[b]||0))[0];
     count[k]=(count[k]||0)+1; return k; };
-  const plan=[0,0,0,1,1,1,1,2,2,2].map(t=>take(pool[t]));
+  /* 5 Dec 2026 (the owner: "14 different games … 10 for Challenge 2, no repeat at all"): a topic with
+     ten formats or more plays each once, gentlest at the top, hardest at the foot */
+  const plan=all.length>=QN?[].concat(...pool).slice(0,QN):[0,0,0,1,1,1,1,2,2,2].map(t=>take(pool[t]));
   cells=plan.map(k=>({k,r:pickRound(k),done:false,ok:null}));
   drawQ(); paintQ();
 }

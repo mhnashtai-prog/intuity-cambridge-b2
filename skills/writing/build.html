@@ -1399,7 +1399,7 @@ function startBuild(si){
   /* a sentence may end on a gap (…), so a capital after … starts the next one */
   const sents=text.split(/(?<=[.!?…])\s+(?=[A-Z"“‘])/).map(x=>x.trim()).filter(x=>x&&x.replace(/[….\s]/g,''));
   if(!sents.length) return;
-  BLD={si,el,sents,k:0,miss:0,tiles:[],done:false,back:document.activeElement};
+  BLD={si,el,sents,k:0,miss:0,tiles:[],done:false,back:document.activeElement};   /* deal1() lays every chunk of the part */
   const ov=document.createElement('div'); ov.id='bmod'; ov.className='bm-ov';
   ov.innerHTML=`<div class="bm-card" role="dialog" aria-modal="true" aria-labelledby="bmT">
     <div class="bm-k"><i></i><span>${esc(partOf(si))} · Build it</span><button type="button" class="bm-x" aria-label="Close">✕</button></div>
@@ -1408,9 +1408,14 @@ function startBuild(si){
   ov.addEventListener('click',e=>{ if(e.target===ov||e.target.closest('.bm-x')) closeBuild(); });
   requestAnimationFrame(()=>ov.classList.add('in'));
   deal1(); const x=ov.querySelector('.bm-x'); if(x) x.focus({preventScroll:true}); }
-function deal1(){ const b=BLD, sent=b.sents[b.k], ch=bChunks(sent);
-  let ord=ch.map((_,n)=>n); if(ch.length>1){ do{ ord=ord.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]); }while(ord.every((v,n)=>v===n)); }
-  b.ch=ch; b.tiles=ord.map(n=>({t:ch[n],used:false})); b.got=[]; b.miss=0; drawB(); }
+/* ALL AT A GLANCE (owner, 5 Dec 2026, from the ending's card: "all the words and phrases belonging to each section
+   displayed… not in stages but in whole"): every chunk of the part, all its sentences, lies on the card from the start,
+   jumbled together; he taps them in order and the part grows sentence after sentence above them (a finished sentence
+   gets its capital and full stop back). Show it, after two Not yets on one step, lays the sentence in hand. */
+function deal1(){ const b=BLD;
+  b.chs=b.sents.map(x=>bChunks(x)); const all=[]; b.chs.forEach((c,k)=>c.forEach(t=>all.push({t,used:false})));
+  let ord=all.map((_,n)=>n); if(all.length>1){ do{ ord=ord.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]); }while(ord.every((v,n)=>v===n)); }
+  b.tiles=ord.map(n=>all[n]); b.k=0; b.ch=b.chs[0]; b.got=[]; b.miss=0; drawB(); }
 function drawB(){ const b=BLD; if(!b) return; const box=document.getElementById('bmIn'); if(!box) return;
   const done=b.sents.slice(0,b.k).map(x=>`<span class="bok">${esc(x)}</span>`).join(' ');
   if(b.done){ box.innerHTML=`<p class="bm-line done">${done}</p><p class="bm-ask ok">✓ Built · read it once more</p>`+
@@ -1418,15 +1423,16 @@ function drawB(){ const b=BLD; if(!b) return; const box=document.getElementById(
     const g=box.querySelector('.bm-go'); g.onclick=closeBuild; g.focus({preventScroll:true}); return; }
   const now=b.got.length?`<span class="bnow">${esc(b.got.join(' '))}</span>`:'';
   box.innerHTML=`<p class="bm-line">${done}${done&&now?' ':''}${now}<span class="bcar"></span></p>`+
-    `<p class="bm-ask">${b.miss?'Not yet. Read what you have: which words come next?':(b.sents.length>1?`Sentence ${b.k+1} of ${b.sents.length} · `:'')+'tap the chunks in order'}</p>`+
+    `<p class="bm-ask">${b.miss?'Not yet. Read what you have: which words come next?':'tap the chunks in order'}</p>`+
     `<div class="bm-tiles">${b.tiles.map((x,n)=>x.used?'':`<button type="button" class="btile" data-n="${n}">${esc(x.t)}</button>`).join('')}</div>`+
     (b.miss>=2?`<button type="button" class="bshow">Show it</button>`:''); }
+function useTile(t){ const b=BLD, n=b.tiles.findIndex(x=>!x.used&&same(x.t,t)); if(n>=0) b.tiles[n].used=true; }
+const same=(p,q)=>p.toLowerCase().replace(/’/g,"'")===q.toLowerCase().replace(/’/g,"'");
 function tapTile(n){ const b=BLD, x=b.tiles[n], want=b.ch[b.got.length]; if(!x||x.used) return;
-  const same=(p,q)=>p.toLowerCase().replace(/’/g,"'")===q.toLowerCase().replace(/’/g,"'");
   if(same(x.t,want)){ x.used=true; b.got.push(want); b.miss=0; try{ if(window.SFX&&SFX.isOn()) (SFX.soft||SFX.pop)(); }catch(e){}
     if(b.got.length===b.ch.length) return nextSent(); drawB(); }
   else { b.miss++; drawB(); const t=document.querySelector(`#bmIn .btile[data-n="${n}"]`); if(t){ t.classList.add('nope'); setTimeout(()=>t.classList.remove('nope'),420); } } }
-function nextSent(){ const b=BLD; b.k++; if(b.k<b.sents.length) return deal1(); finishBuild(); }
+function nextSent(){ const b=BLD; b.k++; if(b.k<b.sents.length){ b.ch=b.chs[b.k]; b.got=[]; b.miss=0; return drawB(); } finishBuild(); }
 function finishBuild(){ const b=BLD; if(!b) return; b.done=true;
   const m=OPEN; m.built=m.built||{}; m.built[b.si]=sigOf(m,b.si); markBuilt(m,b.si,b.el); keepNow();
   drawB(); try{ if(window.Cheer&&Cheer.tick) Cheer.tick(document.querySelector('#bmIn .bm-ask')); }catch(e){} }
@@ -1439,7 +1445,7 @@ addEventListener('keydown',e=>{ if(e.key==='Escape'&&BLD){ e.preventDefault(); e
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#cMain .bbuild,#bmod .btile,#bmod .bshow'); if(!t) return;
   if(t.classList.contains('bbuild')){ if(BLD) closeBuild(); startBuild(+t.closest('.bs').dataset.si); return; }
   if(!BLD||BLD.done) return;
-  if(t.classList.contains('bshow')){ BLD.got=BLD.ch.slice(); return nextSent(); }
+  if(t.classList.contains('bshow')){ BLD.ch.slice(BLD.got.length).forEach(useTile); BLD.got=BLD.ch.slice(); return nextSent(); }
   tapTile(+t.dataset.n); });
 /* the first tap on an empty part shows its first version; it counts as chosen from then on */
 function pickSec(si){ const m=OPEN; if(!m) return; m.picked=m.picked||{}; m.picked[si]=true;

@@ -256,7 +256,7 @@
     return fetch('/data/writing/samples/' + t + '.json?v=3').then(function (r) { return r.json(); }).then(function (d) { DATA[t] = d.texts || []; return DATA[t]; }); }
   /* every paragraph: [text, its place, the text it is in] */
   function paras(t) { var out = []; (DATA[t] || []).forEach(function (tx) { tx.versions.forEach(function (v) { var n = v.paras.length;
-    v.paras.forEach(function (p, i) { if (p && p[1]) out.push({ s: p[1], i: i, n: n, tx: tx }); }); }); }); return out; }
+    v.paras.forEach(function (p, i) { if (p && p[1]) out.push({ s: p[1], i: i, n: n, tx: tx, g: v.label === 'Guided' }); }); }); }); return out; }
   /* the first sentence (two when the first is short), «» kept as the bold the card shows */
   function first(s) {
     var bits = s.replace(/\s+/g, ' ').trim().split(/(?<=[.!?][»”"’]?)\s+(?=[«“"A-Z])/);
@@ -308,7 +308,7 @@
         L = mid.filter(function (p) { return MINE.test(p.s); }); Rr = mid.filter(function (p) { return OTHER.test(p.s); }).concat(OTHX.map(function (t) { return { s: t }; })); }
       else if (rk === 'fi' && task === 'emails') { L = own.filter(function (p) { return p.tx.kind === 'Informal' && p.i > 0; }); Rr = own.filter(function (p) { return p.tx.kind === 'Formal' && p.i > 0; }); }
       else if (rk === 'fi') {
-        var spans = []; own.forEach(function (p) { (p.s.match(/«[^»]+»/g) || []).forEach(function (m) { var w = m.slice(1, -1).trim(); if (w.split(' ').length >= 4 && w.length < 90) spans.push(w); }); });
+        var spans = []; (own.filter(function (p) { return p.g; }).length > 3 ? own.filter(function (p) { return p.g; }) : own).forEach(function (p) { (p.s.match(/«[^»]+»/g) || []).forEach(function (m) { var w = m.slice(1, -1).trim(); if (w.split(' ').length >= 4 && w.length < 90) spans.push(w); }); });
         var f = pick(spans.map(function (w) { return { t: '«' + w.replace(/[,:]$/, '') + ' …»' }; }), 4).map(function (x) { return { t: x.t, side: 1 }; });
         var c = shuf(CHATTY).slice(0, 4).map(function (c) { return { t: c[0], side: 0, up: c[1] }; });
         return shuf(f.concat(c));
@@ -321,7 +321,13 @@
         L = fair(r.l); Rr = fair(r.r);
       }
       var toCard = function (side) { return function (p) { return { t: first(p.s), side: side }; }; };
-      var a = pick(L.map(toCard(0)), 4), b = pick(Rr.map(toCard(1)), 4);
+      /* 5 Dec 2026 (owner: Answer A "was created for that purpose… repetition"): Answer A's sentences first, the other
+         answers only to fill a side that Answer A cannot */
+      var side = function (list, sd) { var a = pick(list.filter(function (p) { return p.g; }).map(toCard(sd)), 4);
+        if (a.length < 4) { var have = a.map(function (x) { return x.t; });
+          a = a.concat(pick(list.filter(function (p) { return !p.g; }).map(toCard(sd)).filter(function (x) { return have.indexOf(x.t) < 0; }), 4 - a.length)); }
+        return a; };
+      var a = side(L, 0), b = side(Rr, 1);
       return shuf(a.concat(b));
     });
   }

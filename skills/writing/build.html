@@ -378,6 +378,20 @@ html.bm-on,html.bm-on body{overflow:hidden}
 .bm-nx{font:600 .66rem/1.9 'Geist Mono',monospace;font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:#4F6E63}
 @keyframes bmarr{50%{transform:translateX(4px)}}
 #bmod .bm-tiles.dense{gap:6px}#bmod .bm-tiles.dense .btile{padding:8px 12px;font-size:.9rem}
+.tf{margin:16px 0 6px;padding-top:14px;border-top:1px solid rgba(20,17,14,.12)}
+.tf-k{margin:0 0 8px;font:600 .64rem/1.3 'Geist Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#7A5C3A}
+.tf-from{margin:0 0 10px;font:400 .98rem/1.45 Geist,system-ui,sans-serif;color:#5C5852}
+.tf-key{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}
+.tf-key span{font:600 .6rem/1 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#6B645C}
+.tf-key b{font:400 1.25rem/1 Anton,Impact,sans-serif;letter-spacing:.04em;color:#14110E}
+.tf-frame{margin:0;font:400 1.05rem/2 Geist,system-ui,sans-serif;color:#14110E}
+.tf-in{box-sizing:border-box;width:16em;max-width:100%;padding:4px 8px;border:0;border-bottom:2px solid #C2956E;border-radius:4px 4px 0 0;background:rgba(194,149,110,.12);font:500 1rem/1.4 Geist,system-ui,sans-serif;color:#14110E;outline:none}
+.tf-in:focus{background:rgba(194,149,110,.2)}
+.tf-ask{margin:6px 0 8px;font:500 .72rem/1.35 'Geist Mono',monospace;letter-spacing:.06em;color:#6B645C}
+.tf-go{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:40px;padding:0 20px;border-radius:999px;background:#14110E;color:#FBF8F3;font:600 .88rem/1 Geist,system-ui,sans-serif}
+.tf-msg{margin:6px 0 0;min-height:1.2em;font:400 .95rem/1.45 Geist,system-ui,sans-serif;color:#5C5852}
+.tf-msg.ok{color:#4F6E63}.tf-msg.ny{color:#7A5C3A}.tf-msg b{color:#14110E;font-weight:600}
+.bm-go.soft{background:rgba(118,118,128,.12);color:#14110E}
 .bm-ask{margin:12px 0 10px;font:500 .72rem/1.35 'Geist Mono',monospace;letter-spacing:.06em;color:#6B645C}
 .bm-ask.ok{color:#4F6E63;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
 .bm-tiles{display:flex;flex-wrap:wrap;gap:8px}
@@ -1412,7 +1426,8 @@ function startBuild(si){
   /* a sentence may end on a gap (…), so a capital after … starts the next one */
   const sents=text.split(/(?<=[.!?…])\s+(?=[A-Z"“‘])/).map(x=>x.trim()).filter(x=>x&&x.replace(/[….\s]/g,''));
   if(!sents.length) return;
-  BLD={si,el,sents,k:0,miss:0,tiles:[],done:false,back:document.activeElement};   /* deal1() lays every chunk of the part */
+  BLD={si,el,sents,k:0,miss:0,tiles:[],done:false,back:document.activeElement};
+  if(si===0&&el.classList.contains('isA')) loadTF();   /* deal1() lays every chunk of the part */
   const ov=document.createElement('div'); ov.id='bmod'; ov.className='bm-ov';
   ov.innerHTML=`<div class="bm-card" role="dialog" aria-modal="true" aria-labelledby="bmT">
     <div class="bm-k"><i></i><span>${esc(partOf(si))} · ${el.classList.contains('isA')?'Answer A':'Build it'}</span><button type="button" class="bm-x" aria-label="Close">✕</button></div>
@@ -1442,14 +1457,46 @@ function drawB(){ const b=BLD; if(!b) return; const box=document.getElementById(
     line=`<ul class="bm-line bm-ul${b.done?' done':''}">${lis}${cur}</ul>`; }
   else { const done=b.sents.slice(0,b.k).map(x=>`<span class="bok">${esc(x)}</span>`).join(' ');
     line=`<p class="bm-line${b.done?' done':''}">${done}${b.done?'':`${done&&now?' ':''}${now}<span class="bcar"></span>`}</p>`; }
-  if(b.done){ box.innerHTML=line+`<p class="bm-ask ok">✓ Built · read it once more</p>`+
-      `<div class="bm-acts"><button type="button" class="bm-go">Done</button></div>`;
-    const g=box.querySelector('.bm-go'); g.onclick=closeBuild; g.focus({preventScroll:true}); return; }
+  if(b.done){ const tf=tfFor(b);
+    box.innerHTML=line+`<p class="bm-ask ok">✓ Built · read it once more</p>`+(tf?tfHTML(tf):'')+
+      `<div class="bm-acts"><button type="button" class="bm-go${tf?' soft':''}">Done</button></div>`;
+    const g=box.querySelector('.bm-go'); g.onclick=closeBuild; if(tf) wireTF(tf,box); else g.focus({preventScroll:true}); return; }
   const ask=b.miss?'Not yet. Read what you have: which words come next?':
     (body?(b.k?`Paragraph ${b.k} sorted · now paragraph ${b.k+1}`:'tap the chunks in order · one bullet a paragraph'):'tap the chunks in order');
   box.innerHTML=line+`<p class="bm-ask">${ask}</p>`+
     `<div class="bm-tiles${b.tiles.length>12?' dense':''}">${b.tiles.map((x,n)=>x.used?'':`<button type="button" class="btile" data-n="${n}">${esc(x.t)}</button>`).join('')}</div>`+
     (b.miss>=2?`<button type="button" class="bshow">Show it</button>`:''); }
+/* SAY IT ANOTHER WAY (owner, 5 Dec 2026: "rewrite using knowledge… very much in the style of key word transformation,
+   never more than 5 words"; "this should be in the models page which is in the mid-stage of the learning loop"): once
+   Answer A's opening is built, the card asks for its first sentence in other words, as Use of English Part 4 does: one
+   KEY WORD, unchanged, and 2 to 5 words in the gap. Hand-written, every accepted answer listed
+   (data/writing/say-it-another-way/essays.json, built by tools/build-say-it-another-way.py). A gap without the key word,
+   or over five words, gets a nudge and keeps the try; then one check: Yes (and another way, if there is one), or Not
+   yet with one way shown. His answer is kept on the phone (intuity.tf.essays). */
+let TF=null, TFP=null;
+function loadTF(){ if(TF) return Promise.resolve(TF); if(!TFP) TFP=fetch('/data/writing/say-it-another-way/essays.json').then(r=>r.json()).then(d=>{ TF=d.items||{}; }).catch(()=>{ TF={}; }); return TFP; }
+function tfFor(b){ const q=curQ(); return b.si===0&&b.el.classList.contains('isA')&&TF&&q&&TF[q.id]?Object.assign({id:q.id},TF[q.id]):null; }
+const tfNZ=x=>String(x||'').toLowerCase().replace(/[’´ʼ′‘]/g,"'").replace(/\bcan't\b/g,'cannot').replace(/\bwon't\b/g,'will not').replace(/n't\b/g,' not').replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
+function tfHTML(tf){ const sp=/^[.,;:!?]/.test(tf.post)?'':' ';
+  return `<div class="tf"><p class="tf-k">Say it another way</p><p class="tf-from">${esc(tf.from)}</p>`+
+    `<p class="tf-key"><span>Key word</span><b>${esc(tf.key)}</b></p>`+
+    `<p class="tf-frame">${esc(tf.pre)} <input type="text" class="tf-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="The missing words, 2 to 5, with the key word">${sp}${esc(tf.post)}</p>`+
+    `<p class="tf-ask">2 to 5 words, with the key word as it is</p><div class="bm-acts tf-acts"><button type="button" class="tf-go">Check</button></div><p class="tf-msg" aria-live="polite"></p></div>`; }
+function wireTF(tf,box){ const inp=box.querySelector('.tf-in'), go=box.querySelector('.tf-go'), msg=box.querySelector('.tf-msg');
+  const check=()=>{ const a=tfNZ(inp.value), n=a?a.split(' ').length:0;
+    if(!a){ inp.focus(); return; }
+    if(!new RegExp('\\b'+tf.key.toLowerCase()+'\\b').test(a)){ msg.innerHTML=`Use the key word as it is: <b>${esc(tf.key)}</b>.`; inp.focus(); return; }
+    if(n<2||n>5){ msg.innerHTML=`That is ${n} word${n===1?'':'s'}. The gap takes 2 to 5, with <b>${esc(tf.key)}</b>.`; inp.focus(); return; }
+    const ok=tf.accept.some(x=>tfNZ(x)===a), one=tf.accept[0], other=tf.accept.find(x=>tfNZ(x)!==a);
+    inp.readOnly=true; go.parentNode.style.display='none'; box.querySelector('.tf-ask').hidden=true;
+    msg.className='tf-msg '+(ok?'ok':'ny');
+    msg.innerHTML=ok?`✓ Yes.${other?` Another way: <b>${esc(other)}</b>`:''}`:`Not yet. One way: <b>${esc(one)}</b>`;
+    try{ if(window.SFX&&SFX.isOn()) (ok?(SFX.correct||SFX.soft||SFX.pop):(SFX.soft||SFX.pop))(); }catch(e){}
+    try{ if(ok&&window.Cheer&&Cheer.tick) Cheer.tick(msg); }catch(e){}
+    try{ const k='intuity.tf.essays', all=JSON.parse(localStorage.getItem(k)||'{}'); all[tf.id]={a:inp.value.trim(),ok,at:Date.now()}; localStorage.setItem(k,JSON.stringify(all)); }catch(e){}
+    const g=box.querySelector('.bm-go'); if(g){ g.classList.remove('soft'); g.focus({preventScroll:true}); } };
+  go.onclick=check; inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); check(); } });
+  setTimeout(()=>{ try{ inp.focus({preventScroll:true}); }catch(e){} },250); }
 function useTile(t){ const b=BLD, n=b.tiles.findIndex(x=>!x.used&&same(x.t,t)); if(n>=0) b.tiles[n].used=true; }
 const same=(p,q)=>p.toLowerCase().replace(/’/g,"'")===q.toLowerCase().replace(/’/g,"'");
 function tapTile(n){ const b=BLD, x=b.tiles[n], want=b.ch[b.got.length]; if(!x||x.used) return;

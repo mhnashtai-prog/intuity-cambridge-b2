@@ -237,6 +237,155 @@ T = {
 }
 
 
+
+# ── more by hand (owner, 5 Dec 2026: "the target is always no repeat and variety and challenge is the aim"):
+#    twelve of each hand-written exercise a task, so a pupil plays many boards before one comes back ──
+MORE = {
+ 'email': dict(
+  choose=[
+   ('Yours ___, (you began: Dear Ms Lopes)', 'sincerely', ['faithfully', 'truly', 'kindly'], 'Dear + a name → Yours sincerely.'),
+   ('I am writing ___ response to your advertisement.', 'in', ['as', 'for', 'on'], 'In response to …'),
+   ('I would be ___ if you could send me a timetable.', 'grateful', ['thankful', 'pleased', 'glad'], 'I would be grateful if you could …'),
+   ('Please do not ___ to contact me if you need more information.', 'hesitate', ['doubt', 'wait', 'delay'], 'Please do not hesitate to contact me.'),
+   ('I am ___ to hear that you are moving to Lisbon!', 'thrilled', ['thrilling', 'excite', 'exciting'], 'Thrilled is how you feel; thrilling is what thrills you.'),
+   ('I am writing to ___ about the service I received.', 'complain', ['claim', 'reclaim', 'protest'], 'Complain about. From Portuguese: reclamar is complain, never reclaim.')],
+  order=[['how about dinner', 'at that Italian place', 'you love,', 'and then meeting the others afterwards?'],
+         ['you must be', 'over the moon,', 'and I want to hear', 'every detail'],
+         ['in addition,', 'I am particularly interested', 'in the accommodation', 'you offer'],
+         ['my train was cancelled', 'at the last minute,', "and the next one wasn't", 'for another two hours'],
+         ["don't be too hard", 'on yourself', 'if you need', 'a quiet evening or two'],
+         ['over the past year,', 'I have gained valuable experience', 'in dealing', 'with the public']],
+  flip=[
+   ('Please send me the details.', 'COULD', 'I would be grateful if', 'the details.', ['you could send me', 'you could send']),
+   ('Sorry about the delay.', 'APOLOGISE', 'I', 'the delay.', ['apologise for', 'would like to apologise for', 'must apologise for']),
+   ("Here's my CV.", 'ATTACHED', 'Please find', '.', ['attached my CV', 'my CV attached', 'my CV attached to this email']),
+   ("I'm writing because of your ad.", 'RESPONSE', 'I am writing', 'your advertisement.', ['in response to']),
+   ('Tell me if you need anything else.', 'HESITATE', 'Please', 'contact me if you need anything else.', ["do not hesitate to", "don't hesitate to"]),
+   ('I want my money back.', 'REFUND', 'I would like', '.', ['a refund', 'a full refund', 'to request a refund', 'to ask for a refund'])],
+  slips=[
+   ('Dear Sir or Madam, … Yours sincerely, Ana Costa', 'sincerely', ['faithfully'], 'Dear Sir or Madam ends with Yours faithfully; sincerely goes with a name.'),
+   ('I am looking forward to meet you next week.', 'meet', ['meeting'], 'Looking forward to + -ing.'),
+   ('I have attached my CV, as you asked me.', 'asked me', ['asked', 'requested'], 'As you asked: no me after it.'),
+   ('Please, could you send me the timetable?', 'Please,', ['Could', 'Please'], 'Please opens a polite request without a comma, or sits after could: Could you please …'),
+   ('I am writing to complain about the bad attendance at the hotel.', 'attendance', ['service'], 'From Portuguese: atendimento is service; attendance is who turns up.'),
+   ('I hope you are fine and your family too.', 'fine and your family too', ['well and that your family is too', 'well, and your family too'], 'I hope you and your family are well.')]),
+ 'article': dict(
+  choose=[
+   ('Have you ever ___ what life was like before the internet?', 'wondered', ['asked', 'questioned', 'doubted'], 'Have you ever wondered …?'),
+   ('It is ___ believed that breakfast is the most important meal.', 'widely', ['largely', 'broadly', 'wide'], 'It is widely believed that …'),
+   ('___ said that, there are some drawbacks.', 'Having', ['Being', 'Saying', 'Getting'], 'Having said that, …'),
+   ("You'd be ___ to find anyone who doesn't own a phone.", 'hard-pressed', ['hard-pushed', 'hardly', 'hard'], "You'd be hard-pressed to find …"),
+   ('Take my brother, for ___ .', 'example', ['case', 'sample', 'model'], 'Take …, for example.'),
+   ('So, next ___ you feel tired, go for a walk.', 'time', ['moment', 'once', 'day'], 'Next time you …, …')],
+  order=[["it's hard to deny", 'that technology', 'plays a huge part', 'in our lives'],
+         ['staying up late to study', 'may seem useful,', 'but a tired brain', 'remembers very little'],
+         ['going to bed', 'at the same time each night', 'helps you feel fresh', 'for the next day'],
+         ['if I could be famous', 'for anything,', 'it would be', 'a scientific discovery'],
+         ['why do so many people', 'attach', 'such importance', 'to fame?'],
+         ['in short,', "there's something truly unforgettable", 'about a place that makes', 'history feel completely alive']],
+  flip=[
+   ('Many people think breakfast matters most.', 'WIDELY', 'It', 'breakfast matters most.', ['is widely believed that', 'is widely thought that']),
+   ('Do you ever think about where your food comes from?', 'WONDERED', 'Have', 'where your food comes from?', ['you ever wondered']),
+   ('My cousin is a good example.', 'TAKE', '', ', for example.', ['Take my cousin']),
+   ('Nearly everyone has a phone.', 'HARD-PRESSED', "You'd be", "someone without a phone.", ['hard-pressed to find']),
+   ('So, in conclusion, give it a try.', 'WHY', '', 'give it a try?', ['So why not', 'Why not']),
+   ('There is a bad side too.', 'DOWNSIDE', 'There is', 'too.', ['a downside', 'a downside to it'])],
+  slips=[
+   ('Nowadays, the most of teenagers have a smartphone.', 'the most of', ['most'], 'Most teenagers, with no the and no of.'),
+   ('It depends of how much time you have.', 'of', ['on'], 'From Portuguese "depende de": it depends on.'),
+   ('People is spending more time online than ever.', 'is', ['are'], 'People is plural: people are.'),
+   ('Doing sport makes you feeling better.', 'feeling', ['feel'], 'Make + person + bare verb: makes you feel.'),
+   ('I am agree that phones can be useful.', 'am agree', ['agree'], 'From Portuguese "estou de acordo": I agree, never I am agree.'),
+   ('Everybody have their own way of relaxing.', 'have', ['has'], 'Everybody is singular: everybody has.')]),
+ 'review': dict(
+  choose=[
+   ('The film is ___ the hype.', 'worth', ['worthy', 'value', 'valuable'], 'Worth the hype: worth + noun.'),
+   ('The plot is ___ predictable, but the acting saves it.', 'rather', ['quite a', 'very much', 'much'], 'Rather predictable: rather + adjective.'),
+   ('The first thing that ___ out is the photography.', 'stands', ['comes', 'goes', 'sticks'], 'The first thing that stands out is …'),
+   ('It was a ___ disappointing ending.', 'slightly', ['lightly', 'slight', 'little'], 'Slightly + adjective.'),
+   ('The staff were ___ helpful.', 'extremely', ['extreme', 'extremly', 'excessive'], 'Extremely + adjective.'),
+   ('If you are ___ about history, this is the place for you.', 'passionate', ['passioned', 'passion', 'passionating'], 'Passionate about …')],
+  order=[['another aspect', 'worth mentioning', 'is that lessons', 'take place in small groups'],
+         ['the first thing', 'that stands out', 'is its utterly captivating', 'underwater photography'],
+         ['I guarantee', 'that it will make', 'your trip', 'far richer'],
+         ['when it comes to choosing', 'a self-help book,', 'the number of options', 'can be overwhelming'],
+         ['what strikes you immediately', 'is that he performs alone,', 'with just his guitar', 'and a loop pedal'],
+         ['the short sections', 'on local customs', 'helped me avoid', 'some embarrassing mistakes']],
+  flip=[
+   ('It was worth the money.', 'WORTH', 'It was', '.', ['worth every cent', 'worth every penny', 'well worth the money', 'worth the money']),
+   ('The plot was a bit boring.', 'RATHER', 'The plot was', '.', ['rather dull', 'rather boring', 'rather slow', 'rather predictable']),
+   ('Some things were not great.', 'DRAWBACKS', 'It had', '.', ['a few drawbacks', 'some drawbacks', 'its drawbacks']),
+   ('The photos are amazing at first sight.', 'STANDS', 'The first thing that', 'is the photography.', ['stands out']),
+   ('I liked it more than I thought I would.', 'EXCEEDED', 'It', '.', ['exceeded my expectations', 'exceeded all my expectations']),
+   ('If you like music, go!', 'MISS', 'If you like music, do not', '.', ['miss it', "miss this"])],
+  slips=[
+   ('The film was very interesting and very excited.', 'excited', ['exciting'], 'Exciting is what the film is; excited is how you feel.'),
+   ('I advise you to not miss it.', 'to not miss', ['not to miss'], 'Advise someone not to …'),
+   ('The actors were very good, specially the main character.', 'specially', ['especially'], 'Especially = above all.'),
+   ('It is a film that you will enjoy it.', 'enjoy it', ['enjoy'], 'That already stands for the film: you will enjoy.'),
+   ('The museum has many informations about local history.', 'informations', ['information'], 'Information has no plural.'),
+   ('I went to the concert with my friends last saturday.', 'saturday', ['Saturday'], 'Days of the week take a capital in English.')]),
+ 'report': dict(
+  choose=[
+   ('The information was ___ through a questionnaire.', 'collected', ['picked', 'taken', 'caught'], 'The information was collected through …'),
+   ('One ___ aspect worth noting is the friendly staff.', 'positive', ['positively', 'positivity', 'possible'], 'One positive aspect worth noting is …'),
+   ('Less ___, however, was the noise.', 'satisfactory', ['satisfied', 'satisfying', 'satisfaction'], 'Less satisfactory, however, was …'),
+   ('The ___ majority of students agreed.', 'vast', ['great big', 'huge big', 'large big'], 'The vast majority of …'),
+   ('It is ___ that the club opens earlier.', 'recommended', ['recommendable', 'recommending', 'recommend'], 'It is recommended that …'),
+   ('Overall, the trip was a ___ success.', 'considerable', ['considerate', 'considering', 'consider'], 'Considerable = large; considerate = kind to others.')],
+  order=[['one major concern', 'expressed was that', 'some recycling bins', 'were not emptied regularly'],
+         ['this is mainly due', 'to the fact that', 'there are not enough staff', 'to supervise longer hours'],
+         ['it was generally agreed', 'that the school offers', 'a pleasant', 'learning environment'],
+         ['the information was collected', 'through a questionnaire', 'conducted among', 'over 200 students'],
+         ['there was a broad consensus', 'that it provides a safe place', 'for teenagers to meet', 'after school'],
+         ['as a result,', 'motivation fell', 'slightly', 'during the second week']],
+  flip=[
+   ('We asked 200 students.', 'CONDUCTED', 'A survey was', 'among 200 students.', ['conducted']),
+   ('Almost all students liked it.', 'MAJORITY', 'The', 'students liked it.', ['vast majority of', 'great majority of', 'majority of']),
+   ('The noise was not so good.', 'SATISFACTORY', 'Less', ', however, was the noise.', ['satisfactory']),
+   ('I suggest opening earlier.', 'RECOMMENDED', 'It is', 'the club opens earlier.', ['recommended that']),
+   ('This report looks at the canteen.', 'PURPOSE', 'The', 'assess the canteen.', ['purpose of this report is to', 'purpose of the report is to']),
+   ('The good thing is the staff are kind.', 'NOTING', 'One positive aspect', 'the staff are kind.', ['worth noting is that', 'worth noting is'])],
+  slips=[
+   ('The majority of students was satisfied.', 'was', ['were'], 'The majority of students: plural verb, were.'),
+   ('I recommend to open the library earlier.', 'to open', ['opening', 'that the library opens'], 'Recommend + -ing, or recommend that …'),
+   ('Students complained for the noise.', 'for', ['about'], 'Complain about.'),
+   ('The canteen should offer more healthy food options and cheaper.', 'and cheaper', ['at lower prices', 'and lower prices'], 'Keep the list parallel: healthier options at lower prices.'),
+   ('In conclusion, I think that the club is a good idea, in my opinion.', 'in my opinion', ['I think', 'In conclusion'], 'I think and in my opinion say the same: keep one.'),
+   ('A survey was realised among 200 students.', 'realised', ['conducted', 'carried out'], 'From Portuguese "realizar": conduct or carry out a survey; realise means notice.')]),
+ 'story': dict(
+  choose=[
+   ('As soon as she opened the door, she ___ that something was wrong.', 'realised', ['realized it', 'noticed it', 'realising'], 'Realised that …'),
+   ('Hardly ___ he left when it began to rain.', 'had', ['did', 'was', 'has'], 'Hardly had he … when …'),
+   ('Her heart was ___ as she opened the letter.', 'pounding', ['pounded', 'punching', 'hammered'], 'Her heart was pounding.'),
+   ('He was ___ to the spot, unable to move.', 'frozen', ['freezed', 'freezing', 'froze'], 'Frozen to the spot.'),
+   ('Moments ___, the lights went out.', 'later', ['after', 'afterwards', 'before'], 'Moments later, …'),
+   ('In the ___, they found the way home.', 'end', ['final', 'finish', 'last'], 'In the end = finally. At the end of = at the last part of.')],
+  order=[['as the plane climbed', 'into the clouds,', 'Emma pretended', 'to look at her phone'],
+         ['three rows ahead,', 'waving wildly,', 'sat her grandmother,', 'whom she had not seen for five years'],
+         ['to his surprise,', 'the sender seemed friendly,', 'so Matt', 'replied'],
+         ['after a while,', 'every movement', 'felt easier', 'than the last'],
+         ['when he saw the postman', 'coming up to his door,', 'Matt ran', 'to open it'],
+         ['she had never flown alone before,', 'and as she found her seat,', 'she could hear', 'her own heartbeat']],
+  flip=[
+   ('She was very scared and could not move.', 'FROZEN', 'She was', 'with fear.', ['frozen to the spot', 'frozen']),
+   ('A few seconds after that, the lights went out.', 'MOMENTS', '', ', the lights went out.', ['Moments later']),
+   ('Finally, they found the way home.', 'END', '', ', they found the way home.', ['In the end']),
+   ('He left, and immediately it began to rain.', 'HARDLY', '', 'when it began to rain.', ['Hardly had he left']),
+   ('Her heart was beating fast.', 'POUNDING', 'Her heart was', '.', ['pounding']),
+   ('She suddenly understood that she was lost.', 'DAWNED', 'It', 'she was lost.', ['suddenly dawned on her that', 'dawned on her that'])],
+  slips=[
+   ('Yesterday I have seen a strange man in the park.', 'have seen', ['saw'], 'A finished time (yesterday) takes the past simple: saw.'),
+   ('He was so nervous that he couldn’t to speak.', 'to speak', ['speak'], "Could + bare verb: couldn't speak."),
+   ('When we arrived to the station, it was dark.', 'to', ['at'], 'Arrive at a place (in a city or country).'),
+   ('She remembered that she forgot her keys.', 'forgot', ['had forgotten'], 'The earlier past: she had forgotten.'),
+   ('Hardly had he left than it began to rain.', 'than', ['when'], 'Hardly … when; No sooner … than.'),
+   ('I was very boring on the long journey.', 'boring', ['bored'], 'Bored is how you feel.')]),
+}
+for _t, _m in MORE.items():
+    T[_t]['choose'] += _m['choose']; T[_t]['order'] += _m['order']; T[_t]['slips'] += _m['slips']
+    _f = T[_t]['flip']; T[_t]['flip'] = (_f[0], _f[1], _f[2] + _m['flip'])
+
 # other words with the same first letter that make the phrase just as good (never a Not yet for them)
 ALSO = {'great': ['good']}
 
@@ -246,8 +395,11 @@ def build(task):
     B, C = bank(task), T[task]
     rounds = []
 
+    seenk = set()
     def add(game, title, ask, r, n):
-        rounds.append(dict(game=game, title=title, ask=ask, id='gw%s-%s-%02d' % (task[:2], game, n), **r))
+        k = game + json.dumps(r, sort_keys=True, ensure_ascii=False)
+        if k in seenk: return   # never the same round twice
+        seenk.add(k); rounds.append(dict(game=game, title=title, ask=ask, id='gw%s-%s-%02d' % (task[:2], game, n), **r))
 
     # 1 · Either or (Swipe)
     left, right, (lt, lk), (rt, rk), lwhy, rwhy, ask = C['either']
@@ -255,7 +407,7 @@ def build(task):
     if lt == 'email': L, R = body_lines('email', 'Informal'), body_lines('email', 'Formal')
     random.shuffle(L); random.shuffle(R)
     li, ri = iter(L * 3), iter(R * 3)
-    for n in range(8):
+    for n in range(12):
         k = random.choice([2, 2, 1, 3])
         cards = [{'t': next(ri), 'side': 1, 'why': rwhy} for _ in range(k)] + [{'t': next(li), 'side': 0, 'why': lwhy} for _ in range(4 - k)]
         random.shuffle(cards)
@@ -268,7 +420,7 @@ def build(task):
         if len(ps) < 3 or job not in PAIR: continue
         imp = [p for p in ALLJOB.get(PAIR[job], []) if clean(p['t']) not in {clean(q['t']) for q in ps}]
         if not imp: continue
-        for _ in range(2 if len(ps) >= 4 else 1):
+        for _ in range(3 if len(ps) >= 4 else 2):
             three = [clean(p['t']) for p in random.sample(ps, 3)]; odd = clean(random.choice(imp)['t'])
             n += 1
             add('odd', 'Odd one out', 'Three of these %s. Knock out the one that doesn\'t.' % low1(JOBNAME[job]),
@@ -291,7 +443,7 @@ def build(task):
     real = lambda x: [w for w in x.replace('…', ' ').replace(',', ' ').split()]
     # each half must carry real words: never "However, | …" or "The | aim of …"
     halves = [h for h in dict.fromkeys(halves) if len(real(h[1])) >= 2 and (len(real(h[0])) >= 2 or len(h[0].strip(',')) >= 5)]
-    for n in range(8):
+    for n in range(12):
         random.shuffle(halves); pick = []
         for h in halves:
             if len(pick) < 4 and all(h[0] != p[0] and h[1].split()[0] != p[1].split()[0] for p in pick): pick.append(h)
@@ -301,7 +453,7 @@ def build(task):
 
     # 4 · Sort: three of the task's jobs, two phrases each
     bins, jobs = C['sort']
-    for n in range(8):
+    for n in range(12):
         items = []
         for k, j in enumerate(jobs):
             for p in random.sample(B[j], min(2, len(B[j]))): items.append([clean(p['t']), k])
@@ -318,12 +470,12 @@ def build(task):
     # 6 · Replace the chunk (Swing): same job, same grammar; the near misses from the job next door
     n = 0
     for job, ps in B.items():
-        if job not in PAIR or n >= 8: continue
+        if job not in PAIR or n >= 12: continue
         near = [clean(p['t']) for p in ALLJOB.get(PAIR[job], []) if clean(p['t']) not in {clean(q['t']) for q in ps}]
         for p in ps:
             if p['t'].startswith('…'): continue
             same = [q for q in ps if q is not p and q.get('g') == p.get('g') and not q['t'].startswith('…')]
-            if not same or len(near) < 3 or n >= 8: continue
+            if not same or len(near) < 3 or n >= 12: continue
             right = clean(random.choice(same)['t']); n += 1
             add('pendulum', 'Replace the chunk', 'Which one can replace «%s» and keep the meaning?' % clean(p['t']),
                 {'context': clean(p['t']), 'line': '___', 'options': [right] + random.sample(near, 3), 'answer': right,
@@ -341,7 +493,7 @@ def build(task):
     gp = [p for ps in B.values() for p in ps if key_of(p['t']) and len(key_of(p['t'])) >= 3
           and len(re.sub(r'\[[^\]]+\]', '', p['t']).replace('…', '').replace(',', ' ').split()) >= 2]
     random.shuffle(gp)
-    for n, p in enumerate(gp[:10]):
+    for n, p in enumerate(gp[:16]):
         k = key_of(p['t']); line = re.sub(r'\[[^\]]+\]', '___', p['t'], count=1).replace('[', '').replace(']', '')
         add('gap', 'Type the key word', 'Type the word that completes the phrase. Its first letter is in brackets.',
             {'prompt': line + ' (%s…)' % k[0], 'answer': list(dict.fromkeys([k, k.lower()] + ALSO.get(k.lower(), []))), 'tag': 'phrases',

@@ -669,10 +669,20 @@ function vocabRounds(items){
 }
 
 /* ══ DEAL A BOARD ══ */
+/* NO REPEAT (owner, 5 Dec 2026: "the target is always no repeat and variety and challenge is the aim"): the phone
+   remembers every question he has answered, across visits, and deals unseen ones first; only when a format's
+   whole pool has been seen does its memory start again. A due Not yet still comes back first. */
+const rkey=r=>r.id||(r.game||'')+':'+(r.prompt||r.sentence||r.context||r.q||JSON.stringify(r).slice(0,80));
+const B2SEEN=()=>'intuity.board2.seen.'+(topic&&topic.id||'x');
+function b2Get(){ try{ return JSON.parse(localStorage.getItem(B2SEEN())||'{}')||{}; }catch(e){ return {}; } }
+function b2Put(s){ try{ localStorage.setItem(B2SEEN(),JSON.stringify(s)); }catch(e){} }
+if(P.get('test')) window.B2_TEST={ids:()=>cells.map(c=>c.r&&c.r.id), answerAll:()=>{ const sn=b2Get(); cells.forEach(c=>{ if(c.r) sn[rkey(c.r)]=1; }); b2Put(sn); }};   /* automated checks only */
 function pickRound(k){
   const due=r=>{ try{ return r.id&&window.IntuityRing&&IntuityRing.isDue(r.id)?1:0; }catch(e){ return 0; } };
-  let rs=shuffle((by[k]||[]).filter(r=>!used.has(r)));
-  if(!rs.length){ (by[k]||[]).forEach(r=>used.delete(r)); rs=shuffle(by[k]||[]); }
+  const all=by[k]||[], seen=b2Get();
+  let rs=shuffle(all.filter(r=>!used.has(r)&&!seen[rkey(r)]));
+  if(!rs.length){ all.forEach(r=>delete seen[rkey(r)]); b2Put(seen); rs=shuffle(all.filter(r=>!used.has(r))); }
+  if(!rs.length){ all.forEach(r=>used.delete(r)); rs=shuffle(all); }
   if(mode!=='duo') rs.sort((a,b)=>due(b)-due(a));        /* your waiting mistakes first */
   const r=rs[0]; if(r) used.add(r); return r;
 }
@@ -786,6 +796,7 @@ function remember(r,ok){
   if(!r||!r.id) return;
   try{ if(window.IntuityRing){ ok?IntuityRing.right(r.id):IntuityRing.miss(r.id,{topic:topic.id,part:r.part}); } }catch(e){}
   try{ if(window.INTUITY) INTUITY.log(topic.id, r.id, ok, {game:'noughts-'+mode}); }catch(e){}
+  try{ const sn=b2Get(); sn[rkey(r)]=1; b2Put(sn); }catch(e){}
 }
 function showNext(fn,ms){
   clearTimeout(autoT); if(autoOff) autoOff();

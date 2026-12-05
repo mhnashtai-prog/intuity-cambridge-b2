@@ -229,6 +229,8 @@ body.board-page .board-toggle .viewtog{margin:0}
 .dial-b .pend-hang::before{top:-10px;height:10px} .dial-b .pend-hang::after{top:-13px;width:6px;height:6px}
 @keyframes pendCalm{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 .dial-b .pend-dial span{font-size:calc(var(--dial) * .12);font-weight:700;line-height:1.12;max-width:62%;text-align:center}
+.dial-b .pend-dial span.long{font-size:calc(var(--dial) * .095);max-width:80%}
+#host .cg-line{white-space:pre-line}   /* a Skills question names its paragraphs on lines of their own */
 .dial-b.cg-ok .pend-dial{--mark-sweep:var(--good)} .dial-b.cg-no .pend-dial{--mark-sweep:var(--bad)} .dial-b.cg-picked .pend-dial{--mark-sweep:var(--ink)}
 .dial-b.cg-no{opacity:.5;cursor:default}
 .cg-done .dial-b .pend-hang{animation:none;transform:rotate(0)}
@@ -357,6 +359,8 @@ body.calm .look.no b,body.calm .review .no{color:var(--soft,#5C4E52)}
 <script src="/data/challenge/games/pairs.js?v=7"></script>
 <script src="/data/challenge/games/flip.js?v=3"></script>
 <script src="/data/challenge/games/hunt.js?v=8"></script>
+<script src="/data/challenge/games/swipe.js?v=1"></script>
+<script src="/data/challenge/games/spot.js?v=1"></script>
 <!-- what happened (the report reads it) and what to bring back (the Ring) -->
 <script src="/tools/intuity-log.js?v=1"></script>
 <script src="/tools/intuity-ring.js?v=1"></script>
@@ -525,13 +529,21 @@ async function choose(id){
          which the Board and Defuse never use — so nothing here has been seen in a
          Board set. A topic without an Ultimate file yet plays its usual rounds. */
       let d=null; ownUltimate=false;
-      if(!BOARD||mode==='exam'){ try{ const u=await fetch(BASE+t.file.replace(/^challenge-/,'ultimate-'),{cache:'no-store'}); if(u.ok){ const x=await u.json(); if((x.rounds||[]).length){ d=x; ownUltimate=true; } } }catch(e){} }
+      /* CHALLENGE 1 · SKILLS (5 Dec 2026, the owner: "please go ahead with Challenge 1"): a topic listed in
+         skills-index.json plays its skills-<topic>.json, fourteen exercises in the track's order, one a tile;
+         ?old=1 plays the Ultimate as before */
+      if(BOARD&&mode==='exam'&&P.get('old')!=='1'){ try{ const ix=await (await fetch(BASE+'skills-index.json',{cache:'no-store'})).json();
+        const f=t.file.replace(/^challenge-/,'skills-');
+        if((ix.files||[]).indexOf(f)>=0){ const u=await fetch(BASE+f,{cache:'no-store'}); if(u.ok){ const x=await u.json(); if((x.rounds||[]).length&&x.deck){ d=x; ownUltimate=true; } } } }catch(e){} }
+      if(!d&&(!BOARD||mode==='exam')){ try{ const u=await fetch(BASE+t.file.replace(/^challenge-/,'ultimate-'),{cache:'no-store'}); if(u.ok){ const x=await u.json(); if((x.rounds||[]).length){ d=x; ownUltimate=true; } } }catch(e){} }
       if(!d) d=await (await fetch(BASE+t.file,{cache:'no-store'})).json();
       let rounds=(d.rounds||[]).slice();
+      /* a Skills round names its interface (play) and its data format (game): the tile plays the interface */
+      if(d.deck) rounds=rounds.map(r=>Object.assign({},r,{fmt:r.game,game:r.play||r.game}));
       for(const im of d.ultimate?[]:(d.imports||[])){
         try{ const x=await (await fetch(im.file,{cache:'no-store'})).json(); (x.rounds||[]).forEach(r=>rounds.push(Object.assign({game:im.game},r))); }catch(e){}
       }
-      pool=rounds.filter(r=>G[r.game]); topic={id,label:d.topic||t.label,focus:t.focus||'',exam:d.exam||null,productive:d.productive||0};
+      pool=rounds.filter(r=>G[r.game]); topic={id,label:d.topic||t.label,focus:(d.deck&&d.focus)||t.focus||'',exam:d.exam||null,productive:d.productive||0,deck:d.deck||null};
     }
     if(!pool.length) throw new Error('no rounds');
     /* THE BOARD'S CHALLENGE PLAYS THE WHOLE TOPIC. Split into sets of about
@@ -563,6 +575,7 @@ async function choose(id){
    and Forge play the choose and pendulum sentences); a game without it
    plays only rounds written for it. */
 function draw(){
+  if(topic&&topic.deck) return drawDeck();
   const items=vocabItems;
   const by={}; pool.forEach(r=>(by[r.game]=by[r.game]||[]).push(r));
 
@@ -683,6 +696,20 @@ function draw(){
     if(!r) r=by[k][0];
     used.add(r); out[i]=Object.assign({},r,{game:g,src:r.game}); });
   return out;
+}
+/* THE SKILLS DECK (5 Dec 2026): one tile an exercise, in the order the topic gives (reading the task,
+   then the paragraph, then the sentence, then writing), each in its own interface, none repeated. A
+   round he has had in this Challenge is not dealt again while its exercise has unseen ones; once all
+   are seen, that exercise's memory starts again (CLAUDE.md: no repeat, variety, challenge). */
+function drawDeck(){
+  const seen=seenGet();
+  const out=topic.deck.slice(0,N).map(k=>{
+    const rs=shuffle(pool.filter(r=>r.game===k)); if(!rs.length) return null;
+    let fresh=rs.filter(r=>!r.id||!seen[r.id]);
+    if(!fresh.length){ rs.forEach(r=>{ delete seen[r.id]; }); try{ localStorage.setItem(SEENKEY(),JSON.stringify(seen)); }catch(e){} fresh=rs; }
+    return Object.assign({},fresh[0],{src:fresh[0].fmt||k});
+  }).filter(Boolean);
+  return out.length===N?out:out.concat(shuffle(pool).slice(0,N-out.length));
 }
 /* ══ THE TRACK — the sketch as one band, cut into cells ══
    Every cell is the same path, dashed to show only its own stretch, so the
@@ -916,7 +943,7 @@ function openCell(i){
   /* …but the TOPIC is not a secret: every card says what is being
      practised, and in one plain line what that means — a learner who chose
      the tab by accident, or came back after a break, still knows the aim */
-  openCard(`<div class="kick">${esc(topic.label)} · Tile ${String(i+1).padStart(2,'0')} of ${N}</div><h2 id="fTitle">${esc(g.title)}</h2>${mode==='exam'&&CAMBRIDGE[r.game]?`<div class="partno">Use of English · ${CAMBRIDGE[r.game]}</div>`:''}
+  openCard(`<div class="kick">${esc(topic.label)} · Tile ${String(i+1).padStart(2,'0')} of ${N}${r.title?' · '+esc(g.title):''}</div><h2 id="fTitle">${esc(r.title||g.title)}</h2>${mode==='exam'&&CAMBRIDGE[r.game]?`<div class="partno">Use of English · ${CAMBRIDGE[r.game]}</div>`:''}
     ${topic.focus&&!aimShown?`<p class="aim">${esc(topic.focus)}</p>`:''}<div id="host"></div><p class="feedback" id="fb" aria-live="polite"></p><div class="cta" id="next" hidden><button class="btn fill" type="button" id="nextBtn">Continue</button></div>`);
   /* exam:false even in the Challenge: every answer is shown straight away now,
      so the formats draw right and wrong as they do in Game. ONE attempt is
@@ -924,6 +951,9 @@ function openCell(i){
      percentage measures exactly what it did before. */
   aimShown=true;   /* the aim once per run: after the first tile, the kick line names the topic */
   g.render($('host'), r, {exam:false, esc, shuffle, answer, nudge});
+  /* a round may say what it asks in its own words (the Skills deck); long words stay inside Swing's rings */
+  $('host').querySelectorAll('.pend-dial span').forEach(x=>{ if(x.textContent.length>9) x.classList.add('long'); });
+  if(r.ask){ const h=$('host'), pr=h.querySelector('.cg-prompt'); if(pr) pr.textContent=r.ask; else h.insertAdjacentHTML('afterbegin','<p class="cg-prompt">'+esc(r.ask)+'</p>'); }
   paint();
 }
 /* RIGHT, BUT NOT THIS ONE. Some rounds list alsoRight: answers that are

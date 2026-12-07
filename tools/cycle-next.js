@@ -41,7 +41,7 @@
   var here = -1;
   stops.list.forEach(function (s, i) {
     if (here >= 0) return;
-    try { var u = new URL(s[1], location.origin); if (u.pathname !== location.pathname) return;
+    try { var u = new URL(s[1], location.origin); if (u.pathname !== (/\/writing\/five\.html$/.test(location.pathname) ? '/skills/writing/build.html' : location.pathname)) return;   /* 7 Dec 2026: 5 sentences is 03 Models' other view */
       if (SPK && ['do', 'mode', 'view'].some(function (k) { return (u.searchParams.get(k) || '') !== (P.get(k) || (k === 'view' && /useful-expressions/.test(u.pathname) ? 'list' : '')); })) return;
       here = i; } catch (e) {}
   });

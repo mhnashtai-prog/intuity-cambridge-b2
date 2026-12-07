@@ -14,7 +14,7 @@ function CYC(k) { try { return localStorage.getItem('intuity.cycle') !== '0' && 
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
   function withMap(fn) {
     if (window.BE2_MAP && BE2_MAP.roofOf) return fn();
-    var s = document.createElement('script'); s.src = '/tools/be2-map.js?v=59'; s.onload = fn; document.head.appendChild(s);
+    var s = document.createElement('script'); s.src = '/tools/be2-map.js?v=60'; s.onload = fn; document.head.appendChild(s);
   }
   /* THE WRITING TAB (14 Nov 2026): the section tab every Writing page already
      uses (Games, the Sentence pages, How it's marked): mono, 11px, bold, a
@@ -24,7 +24,7 @@ function CYC(k) { try { return localStorage.getItem('intuity.cycle') !== '0' && 
     'text-transform:uppercase;text-decoration:none;-webkit-tap-highlight-color:transparent}' +
     '.roof a.on{color:#14110E;box-shadow:none;background:rgba(118,118,128,.12);border-radius:999px}' +   /* 27 Nov 2026: header tabs grey, no underline */
     '.roof a:focus-visible{outline:2px solid #C2956E;outline-offset:2px}' +
-    /* 1 Dec 2026: four tabs (Models · 5 sentences · Build your own · Study cards) stay on one line on a phone */
+    /* 1 Dec 2026: the tabs (Models · Build your own · Study cards; 5 sentences is a view of Models since 7 Dec 2026) stay on one line on a phone */
     '@media(max-width:430px){.roof{flex-wrap:nowrap;gap:0}.roof a{padding:.45rem .46rem;letter-spacing:.035em;font-size:.65rem}}' +
     '.roofed .back-link{white-space:nowrap}' +
     /* the Level badge makes way for the tabs (it said the same on every page) */

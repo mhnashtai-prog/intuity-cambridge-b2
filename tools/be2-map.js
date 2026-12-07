@@ -182,9 +182,9 @@ var TASKROOFS = {
     /* 1 Dec 2026 (the owner: "when the user clicks Models, the default is our old gallery view of the
        models"; the four tabs: Models, The five, Build your own, Ready-made; renamed 1 Dec 2026, in a UK coursebook's words: Models · 5 sentences · Build your own · Study cards): the gallery of finished
        models, ‹ 1 / 13 ›, is the first tab and the ring's 03 Models */
-    {name:"Models", url:"skills/writing/build.html?type={k}&view=models&embed=1"},
-    /* 19 Nov 2026 (the owner): "Basics" on trial; a class poll against "5 Sentences" decides */
-    {name:"5 sentences", url:"skills/writing/five.html?task={k}"},
+    /* 7 Dec 2026 (the owner: "the model mode and 5 sentences could be merged into one page"): one tab, Models, with a
+       5 SENTENCES | MODELS toggle under the tabs (tools/models-five.js); 5 sentences (five.html) stands under this tab too */
+    {name:"Models", url:"skills/writing/build.html?type={k}&view=models&embed=1", also:"skills/writing/five.html"},
     /* 22 Nov 2026 (the owner): the Guided essay straight after Basics, essays only: the core
        phrases of Basics seen at once in a whole essay (introduce, then the model, then variety) */
     /* 25 Nov 2026: Guided left these tabs; it is step 4 of the practice track */
@@ -273,10 +273,10 @@ var PILLS = {
     var found = null;
     Object.keys(TASKROOFS).forEach(function (r) {
       var items = TASKROOFS[r].items.filter(function (x) { return !x.only || x.only.indexOf(k) >= 0; })
-        .map(function (x) { return { name: x.name, url: fill(x.url) }; });
+        .map(function (x) { return { name: x.name, url: fill(x.url), also: x.also }; });
       /* the same page may stand twice (build.html: the Models gallery with embed=1, Build your own without) */
       items.forEach(function (x, i) { var xu = new URL('/' + x.url, location.origin);
-        if (!found && xu.pathname === u.pathname && (xu.searchParams.get('embed') === '1') === (u.searchParams.get('embed') === '1')) found = { key: r, task: k, roof: { name: TASKROOFS[r].name, items: items }, i: i }; });
+        if (!found && ((xu.pathname === u.pathname && (xu.searchParams.get('embed') === '1') === (u.searchParams.get('embed') === '1')) || (x.also && '/' + x.also === u.pathname))) found = { key: r, task: k, roof: { name: TASKROOFS[r].name, items: items }, i: i }; });
     });
     return found;
   }

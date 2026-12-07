@@ -64,7 +64,7 @@
         a.href = RING; a.target = '_top'; a.textContent = '\u2190 Part ' + part;
       });
     };
-    var nx = document.createElement('script'); nx.src = '/tools/cycle-next.js?v=6'; nx.defer = true;
+    var nx = document.createElement('script'); nx.src = '/tools/cycle-next.js?v=7'; nx.defer = true;
     var go = function () { back(); setTimeout(back, 400); document.body.appendChild(nx); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     return;

@@ -209,7 +209,21 @@ html.roofed-task .pr-tabs{display:none}
      so Recall it would be a second one here; the activities are Finish · Sort · Switch */
   const IN_TASK=TASKS.includes(q.get('task'));
   if(IN_TASK){ if(KIND==='recall') KIND='finish'; const rb=document.querySelector('#kind [data-v="recall"]'); if(rb) rb.remove(); }
-  const SORT_TASKS=['essays','reports','reviews'].filter(k=>D.tasks[k]), PARTS=[['intro','Introduction'],['body','Body'],['end','Conclusion']];
+  /* ONE TASK, ITS OWN SORT (7 Dec 2026, the owner: inside the essays' ring Sort it asked about reviews and reports;
+     "design a Sort it that only tests each task type"): opened for a task, Sort it deals that task's phrases only and
+     asks one thing, which part of this task the phrase belongs to, in the task's own words (a report's Findings, an
+     email's Closing), with why in the same words. Outside a task the old mix of essays, reports and reviews stays. */
+  const ONE=IN_TASK&&!!D.tasks[TASK];
+  const PARTN={essays:['Introduction','Body','Conclusion'],emails:['Opening','Main part','Closing'],story:['Beginning','Middle','Ending'],
+    articles:['Opening','Body','Ending'],reviews:['Opening','Body','Ending'],reports:['Introduction','Findings','Conclusion']};
+  const WHYP={essays:{intro:'An introduction sets out the issue and what the essay will do.',body:'A body paragraph develops one point, with a reason or an example.',end:'The conclusion sums up and gives your view.'},
+    emails:{intro:'An email opens with the greeting and why you are writing.',body:'The main part asks your questions or gives your news.',end:'An email closes by thanking, asking for a reply or signing off.'},
+    story:{intro:'A story begins by setting the scene.',body:'The middle is where things happen.',end:'The ending resolves the story or looks back on it.'},
+    articles:{intro:'An article opens with a hook that talks to the reader.',body:'The body says what makes it special, with your view.',end:'An article ends with a last thought or a recommendation.'},
+    reviews:{intro:'A review opens by saying what it is about and catching the reader.',body:'The body describes what is good, and what is not.',end:'A review ends by recommending it, or not.'},
+    reports:{intro:'A report opens with its aim.',body:'The findings say what people think, what works and what does not.',end:'A report ends with its conclusion and recommendations.'}};
+  const SORT_TASKS=ONE?[TASK]:['essays','reports','reviews'].filter(k=>D.tasks[k]),
+    PARTS=ONE?[['intro',PARTN[TASK][0]],['body',PARTN[TASK][1]],['end',PARTN[TASK][2]]]:[['intro','Introduction'],['body','Body'],['end','Conclusion']];
   const WHY={essays:'An essay weighs up an issue in a neutral voice.',reports:'A report is formal: findings and recommendations about a place or an event.',reviews:'A review talks to the reader and gives an opinion of something.',
     intro:'It sets the scene.',body:'It develops one point.',end:'It sums up or recommends.'};
   /* shuffled bags, so a phrase or topic does not come back until the others have */
@@ -397,7 +411,7 @@ html.roofed-task .pr-tabs{display:none}
     clearTimeout(AUTO);
     if(!RD||RD.end) newRound(false);
     if(RD.pos>=RD.q.length){ RD.end=true; SORT=null; return; }
-    SORT=RD.items[RD.q[RD.pos]]; SORT.pick={};
+    SORT=RD.items[RD.q[RD.pos]]; SORT.pick=ONE?{task:TASK}:{};
   }
   /* the tally appears once there is something to count (8 Nov 2026: a first-timer saw three zeros to decode) */
   const hud=()=>(RD.pos===0)?'<span class="so-hud" hidden></span>':
@@ -414,7 +428,8 @@ html.roofed-task .pr-tabs{display:none}
     /* 8 Nov 2026, from the teacher's sketch: the card holds only the phrase; the choices sit under it,
        a dot under each to fill, and Check when both are filled, so a pupil can change their mind first */
     $('pick').hidden=false;
-    $('pick').innerHTML=`<span class="so-ask">Where does this phrase belong?</span>`+row('task',SORT_TASKS.map(t=>[t,D.tasks[t].label]))+row('part',PARTS);
+    $('pick').innerHTML=ONE?`<span class="so-ask">Where does it go in your ${esc(D.tasks[TASK].label.toLowerCase())}?</span>`+row('part',PARTS)
+      :`<span class="so-ask">Where does this phrase belong?</span>`+row('task',SORT_TASKS.map(t=>[t,D.tasks[t].label]))+row('part',PARTS);
     $('bCheck').hidden=false; $('bCheck').disabled=true;
     $('pick').querySelectorAll('.so-row').forEach(r=>r.onclick=e=>{ const b=e.target.closest('button'); if(!b||r.classList.contains('done')) return;
       r.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',String(x===b))); SORT.pick[r.dataset.r]=b.dataset.v;
@@ -436,7 +451,8 @@ html.roofed-task .pr-tabs{display:none}
     RD.pos++;
     const T=D.tasks[k].label, Pt=PARTS.find(y=>y[0]===P.s)[1];
     const w=$('soWhy'); w.hidden=false;
-    w.innerHTML='<b>'+esc(head)+'</b> '+(ok?'':'It’s <b>'+esc(T)+' · '+esc(Pt)+'</b>. ')+esc(okT?(ok?WHY[k]:''):WHY[k])+(okP||ok?'':' '+esc(WHY[P.s]));
+    w.innerHTML=ONE?'<b>'+esc(head)+'</b> '+(ok?'':'It goes in the <b>'+esc(Pt)+'</b>. ')+esc(WHYP[TASK][P.s])
+      :'<b>'+esc(head)+'</b> '+(ok?'':'It’s <b>'+esc(T)+' · '+esc(Pt)+'</b>. ')+esc(okT?(ok?WHY[k]:''):WHY[k])+(okP||ok?'':' '+esc(WHY[P.s]));
     const h=$('card').querySelector('.so-hud'); if(h) h.outerHTML=hud();
     if(window.Cheer){
       if(ok){ $('pick').querySelectorAll('.so-row button.ok .pl').forEach(b=>Cheer.right(b,first));
@@ -445,9 +461,9 @@ html.roofed-task .pr-tabs{display:none}
     }
     try{ if(window.INTUITY) INTUITY.log('writing',x.id,ok,{game:'sort',task:k,part:P.s}); }catch(e){}
     if(ok||!first) rv('writing-sort',{id:k+':'+D.tasks[k].prompts.indexOf(P),correct:ok&&first,
-      prompt:P.p.replace(/\{T\}|\{t\}|\{k\}/g,'…').replace(/…(\s*…)+/g,'…'),ask:'Which task, and which part?',
-      answer:T+' · '+Pt,given:ok?'':((D.tasks[x.pick.task]||{}).label||'')+' · '+((PARTS.find(y=>y[0]===x.pick.part)||[])[1]||''),rule:WHY[P.s],
-      opts:(()=>{ const all=[]; SORT_TASKS.forEach(t=>PARTS.forEach(p=>all.push(D.tasks[t].label+' · '+p[1]))); const want=T+' · '+Pt,
+      prompt:P.p.replace(/\{T\}|\{t\}|\{k\}/g,'…').replace(/…(\s*…)+/g,'…'),ask:ONE?'Which part of the '+T.toLowerCase()+'?':'Which task, and which part?',
+      answer:ONE?Pt:T+' · '+Pt,given:ok?'':ONE?((PARTS.find(y=>y[0]===x.pick.part)||[])[1]||''):((D.tasks[x.pick.task]||{}).label||'')+' · '+((PARTS.find(y=>y[0]===x.pick.part)||[])[1]||''),rule:ONE?WHYP[TASK][P.s]:WHY[P.s],
+      opts:ONE?PARTS.map(p=>p[1]):(()=>{ const all=[]; SORT_TASKS.forEach(t=>PARTS.forEach(p=>all.push(D.tasks[t].label+' · '+p[1]))); const want=T+' · '+Pt,
         gv=ok?'':((D.tasks[x.pick.task]||{}).label||'')+' · '+((PARTS.find(y=>y[0]===x.pick.part)||[])[1]||'');
         return [want].concat(gv&&gv!==want?[gv]:[]).concat(all.filter(a=>a!==want&&a!==gv).sort(()=>Math.random()-.5)).slice(0,4); })()});
     $('bNext').hidden=false;
@@ -458,8 +474,9 @@ html.roofed-task .pr-tabs{display:none}
     $('bNext').hidden=true;
     try{ if(window.INTUITY) INTUITY.session('writing','sort',{kept:RD.kept,missed:RD.missed}); }catch(e){}
     /* a score to beat: your own best round (8 Nov 2026) */
-    let best=0; try{ best=+localStorage.getItem('intuity.best.sort')||0; }catch(e){}
-    const newBest=RD.kept>best; if(newBest) try{ localStorage.setItem('intuity.best.sort',String(RD.kept)); }catch(e){}
+    const BKEY='intuity.best.sort'+(ONE?'.'+TASK:'');   /* each task its own best */
+    let best=0; try{ best=+localStorage.getItem(BKEY)||0; }catch(e){}
+    const newBest=RD.kept>best; if(newBest) try{ localStorage.setItem(BKEY,String(RD.kept)); }catch(e){}
     $('card').innerHTML=`<span class="fc-k">Sort · Round ${RD.n} done</span><span class="so-big">${RD.kept} / ${ROUND}</span>`+
       `<span class="so-praise">${esc(praise(RD.kept))}</span>`+
       `<span class="so-sub">${RD.missed?RD.missed+' to come back to':'all first go'}${RD.best>=3?' · best run '+RD.best:''}</span>`+

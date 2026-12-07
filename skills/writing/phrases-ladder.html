@@ -207,6 +207,9 @@ h1.t{margin:.8rem 0 .2rem;font:800 clamp(2.1rem,10vw,3rem)/1 'Geist',sans-serif;
 .sbar b{color:var(--ink)}
 .sbar .test{margin-left:auto}
 .back{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font:700 .8rem/1 'Geist',sans-serif;letter-spacing:.02em;text-transform:none;color:var(--ink);cursor:pointer}
+.ltog-wrap{display:flex;justify-content:center;margin:.2rem 0 .9rem}
+.ltog{display:inline-flex}
+.gx{display:block;width:100%;height:560px;border:0;background:transparent;margin-top:.2rem}
 .showme{display:block;margin:1.2rem auto 0;border:none;background:none;padding:10px;font:600 .9rem/1 'Geist',sans-serif;color:var(--car2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 
 /* the Portuguese-speaker slip: struck out, then the right form slides in */
@@ -887,12 +890,41 @@ function forms(t){ const b=bare(t), head=bare(plain(t).split('…')[0]), s1=slot
   if(s1){ const cut=x=>x.slice(s1.length).trim(); out.push(cut(b),cut(head)); } return out.filter(Boolean); }
 const best=(v,t)=>Math.max(...forms(t).map(f=>sim(v,f)));
 const varOf=r=>r===1?0:r===2?1:r===3?2:r===4?1+DAYN%2:0;
+/* ONE SENTENCE | FIVE SENTENCES (7 Dec 2026, the owner: the pupils missed the Gap-fill line under the ladder; "when a step
+   is clicked in the practice mode, a toggle switch can offer them the sentence or the 5 sentences, because the 5 gapfill
+   sentences are useful"): a practice opens on the ladder's own one sentence at a time; its other side is the Gap-fill
+   for the same paragraph, its jobs' cards of five (expressions-gapfill.html &jobs= &embed=1), inside the practice.
+   The choice is kept for the tab's session. A paragraph's jobs are its own ids, except the essay's ladder, which has its
+   own moves, and the story's, whose Gap-fill works on kinds of word. */
+const GAPJ={
+  essay:{'Introduction':['start','opinion'],'First point':['reason','example'],'Second point':['contrast','add'],'Your own idea':['add','result'],'Conclusion':['finish','opinion']},
+  story:{'Scene':['time','tenses'],'Something happens':['moves','tenses'],'Tension':['adverbs','moves'],'The turn':['feelings','adverbs'],'Looking back':['feelings','time']}
+};
+const GTASK={essay:'essays',email:'emails',article:'articles',review:'reviews',report:'reports',story:'story'};
+function gapJobs(list){ const R=rungs(), out=[];
+  list.forEach(x=>{ const g=R.find(g=>g.list.some(y=>y.id===x.id)), ids=g?((GAPJ[F]||{})[g.name]||g.list.map(y=>y.id)):[x.id];
+    ids.forEach(id=>{ if(out.indexOf(id)<0) out.push(id); }); });
+  return out.slice(0,4); }
+const fiveOn=()=>{ try{ return sessionStorage.getItem('be2.ladder.five')==='1'; }catch(e){ return false; } };
+function togHTML(on){ return `<div class="ltog-wrap"><div class="mode-toggle ltog" role="tablist" aria-label="How many sentences">
+    <button type="button" role="tab" data-five="0" aria-selected="${!on}">1 sentence</button><button type="button" role="tab" data-five="1" aria-selected="${on}">5 sentences</button></div></div>`; }
+function wireTog(){ $('app').querySelectorAll('.ltog [data-five]').forEach(b=>b.onclick=()=>{ const on=b.dataset.five==='1'; if(on===fiveOn()) return;
+  try{ sessionStorage.setItem('be2.ladder.five',on?'1':'0'); }catch(e){} sfx('pop'); hush();
+  if(on) five(); else if(S.res.length>S.at) next(); else ask(); }); }
+function five(){
+  const src='/skills/writing/expressions-gapfill.html?task='+(GTASK[F]||'essays')+'&jobs='+encodeURIComponent(S.jobs.join(','))+'&embed=1';
+  $('app').innerHTML=`<div class="sbar"><button type="button" class="back" id="back">‹ Back</button><span>${esc(S.label)} · gap-fill</span></div>${togHTML(true)}
+    <iframe class="gx" id="gx" title="Gap-fill: five sentences a card" src="${src}" scrolling="no"></iframe>`;
+  $('back').onclick=()=>{ S=null; home(); }; wireTog(); scrollTo(0,0); }
+addEventListener('message',e=>{ if(e.origin!==location.origin||!e.data||!e.data.gapx) return; const f=$('gx'); if(!f) return;
+  if(e.data.h) f.style.height=Math.max(320,e.data.h)+'px'; if(e.data.top) scrollTo(0,0); });
 function start(only,label,extra){
   /* mixed: the lowest rungs first (they need it most), new phrases last */
   const list=only||POOL.filter(due).sort((a,b)=>{ const ra=st(a.id).rung, rb=st(b.id).rung; return (ra===0)-(rb===0)||ra-rb; }).slice(0,PER);
-  S={list,at:0,score:0,run:0,res:[],label:(extra?'Extra · ':'')+(label||'Mixed'),extra:!!extra}; sfx('unlock'); ask();
+  S={list,at:0,score:0,run:0,res:[],label:(extra?'Extra · ':'')+(label||'Mixed'),extra:!!extra}; S.jobs=gapJobs(list); sfx('unlock');
+  if(fiveOn()&&S.jobs.length) five(); else ask();
 }
-function head(x,s){ return `<div class="sbar"><button type="button" class="back" id="back">‹ Back</button><span>${esc(S.label)} · <b>${S.at+1}</b> / ${S.list.length}</span>${FREE?'<span class="test">TEST</span>':''}</div>
+function head(x,s){ return `<div class="sbar"><button type="button" class="back" id="back">‹ Back</button><span>${esc(S.label)} · <b>${S.at+1}</b> / ${S.list.length}</span>${FREE?'<span class="test">TEST</span>':''}</div>${S.jobs&&S.jobs.length?togHTML(false):''}
   <div class="rung">${stepsHTML(rOf(s))} Step ${rOf(s)} · ${esc(STEP[rOf(s)])}${S.extra?' · extra practice':''}</div>
   <h2 class="job">${esc(x.job)}</h2>`; }
 function ask(){
@@ -909,7 +941,7 @@ function ask(){
   else { const tp=topic(); body=`<p class="ask">Use it in a sentence of your own about <b>${esc(tp)}</b>.</p><p class="big" style="font-size:clamp(1.3rem,6vw,1.8rem)">${showT(t,'k')}</p>${x.p.g?`<p class="gram">${esc(x.p.g)}</p>`:''}
       <form class="field" id="f"><textarea id="in" rows="3" autocomplete="off" spellcheck="true" placeholder="Your sentence"></textarea><button class="go">Check</button></form><div id="fb"></div>`; }
   $('app').innerHTML=head(x,s)+body; scrollTo(0,0);
-  $('back').onclick=()=>{ S=null; home(); };
+  $('back').onclick=()=>{ S=null; home(); }; wireTog();
   $('app').insertAdjacentHTML('beforeend','<button type="button" class="showme" id="show">I don’t know. Show me</button>');
   $('show').onclick=()=>{ $('show').remove(); const f=$('f'); if(f){ f.querySelectorAll('input,textarea').forEach(i=>i.disabled=true); const b=f.querySelector('button'); if(b) b.remove(); }
     $('opts')&&$('opts').querySelectorAll('button').forEach(y=>y.disabled=true); fill(false); result(false,'',false,null,true); };

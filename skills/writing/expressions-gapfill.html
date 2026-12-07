@@ -24,6 +24,9 @@
 html,body{background:var(--paper);overflow-x:clip}
 body{margin:0;color:var(--ink);font-family:Geist,system-ui,sans-serif;min-height:100dvh}
 [hidden]{display:none!important}
+html.gx-embed,html.gx-embed body{background:transparent;min-height:0}
+html.gx-embed .header,html.gx-embed .hp-pill,html.gx-embed .ri-pill,html.gx-embed .nx-wrap,html.gx-embed .nx-pill,html.gx-embed .cn-pill{display:none!important}
+html.gx-embed #app{padding:4px 2px 8px}
 .header{position:sticky;top:0;z-index:5}
 #app{max-width:560px;margin:0 auto;padding:18px 16px 120px;box-sizing:border-box}
 .deck{position:relative;margin-top:10px}
@@ -96,7 +99,12 @@ const SISTER = { essay: ['article', 'report', 'review'], article: ['essay', 'rev
 /* the owner's own lines (5 Dec 2026) and Answer A's openers, beside the bank's */
 const EXTRA = { essay: { start: ['It is common [knowledge] that …', 'There has been a huge [increase] in …', 'Over the past five years, more and [more] people …',
   'No one can [deny] the fact that …', 'Nowadays, the [issue] of … has become increasingly serious.', 'It is [worth] weighing up whether …'] } };
-const PER = 5, CARDS = 4, RK = 'intuity.gapx.' + task + '.run2', SK = 'intuity.gapx.' + task + '.seen', BK = 'intuity.gapx.' + task + '.best';
+/* ONE PARAGRAPH (7 Dec 2026, the owner: the pupils missed the Gap-fill line under the ladder; "when a step is clicked
+   in the practice mode, a toggle switch can offer them the sentence or the 5 sentences"): &jobs= deals only those jobs,
+   in that order (a ladder paragraph's), and &embed=1 is the page inside the ladder's practice, its header hidden and
+   its height told to the ladder. A paragraph's unsubmitted round is kept on its own. */
+const JOBS = (P.get('jobs') || '').split(',').map(x => x.trim()).filter(Boolean), EMBED = P.get('embed') === '1' && window.parent !== window;
+const PER = 5, CARDS = 4, RK = 'intuity.gapx.' + task + '.run2' + (JOBS.length ? '.' + JOBS.join('+') : ''), SK = 'intuity.gapx.' + task + '.seen', BK = 'intuity.gapx.' + task + '.best' + (JOBS.length ? '.' + JOBS.join('+') : '');
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -113,6 +121,15 @@ let D = null, R = null, at = 0;
   const i = st.list.findIndex(s => s[0] === 'Useful expressions'); if (i >= 0) $('sub').textContent = 'Writing · ' + String(i + 1).padStart(2, '0') + ' Useful expressions';
 } catch (e) {} })();
 $('back').href = '/skills/writing/phrases-ladder.html?task=' + task;
+if (EMBED) {
+  document.documentElement.classList.add('gx-embed');
+  const tell = m => { try { parent.postMessage(Object.assign({ gapx: 1 }, m), location.origin); } catch (e) {} };
+  const h = () => tell({ h: Math.ceil($('app').getBoundingClientRect().height) + 8 });
+  try { new ResizeObserver(h).observe($('app')); } catch (e) { setInterval(h, 500); }
+  addEventListener('load', h);
+  /* a scroll to the top inside the frame (a new card, the result) is the ladder's to make */
+  const sTo = window.scrollTo.bind(window); window.scrollTo = function (x, y) { if (+y === 0 || (x && x.top === 0)) tell({ top: 1 }); else sTo.apply(window, arguments); };
+}
 
 function pool() {
   /* stories work on words, not phrases (owner, 5 Dec 2026): their cards come from data/writing/story-words.json */
@@ -131,7 +148,8 @@ function pool() {
 /* what he has had comes last: jobs and lines never dealt first, then the oldest */
 function deal() {
   const seen = get(SK, { jobs: {}, lines: {} }), age = (m, k) => m[k] || 0, jobs = pool();
-  const pick = shuffle(jobs).sort((a, b) => age(seen.jobs, a.id) - age(seen.jobs, b.id)).slice(0, Math.min(CARDS, jobs.length));
+  const only = JOBS.map(id => jobs.find(j => j.id === id)).filter(Boolean);
+  const pick = only.length ? only.slice(0, CARDS) : shuffle(jobs).sort((a, b) => age(seen.jobs, a.id) - age(seen.jobs, b.id)).slice(0, Math.min(CARDS, jobs.length));
   const now = Date.now();
   const cards = pick.map(j => { seen.jobs[j.id] = now;
     const ls = shuffle(j.lines).sort((a, b) => age(seen.lines, a.t) - age(seen.lines, b.t)).slice(0, PER);

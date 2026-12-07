@@ -79,7 +79,7 @@ def lead(p, n=6):
 
 # play = the interface (the tile's game), game = the round's data format (what its renderer reads)
 GAME_OF = {'match': 'match', 'swipe': 'either', 'choose': 'choose', 'pendulum': 'pendulum', 'defuse': 'choose', 'evidence': 'evidence',
-           'sortgame': 'sort', 'pegs': 'match', 'knockout': 'odd', 'refer': 'refer', 'order': 'order', 'forge': 'order', 'pairs': 'gap', 'hunt': 'correct'}
+           'sortgame': 'sort', 'pegs': 'match', 'knockout': 'odd', 'refer': 'refer', 'order': 'order', 'forge': 'order', 'pairs': 'gap', 'hunt': 'correct', 'notes': 'notes'}
 rounds, deck = [], []
 def add(play, title, ask, r, key):
     n = sum(1 for x in rounds if x['_k'] == key) + 1
@@ -157,34 +157,52 @@ for t in ESS:
              'note': 'Leaving a note out costs marks for Content, however good the rest is.'}, 'missing')
 deck.append('choose')
 
-# ── 04 · Your own idea (Swing) · the strongest idea for the third paragraph ─────
+# ── 04 · Your own idea (The notes) · the idea for the third paragraph ─────────
+# 7 Dec 2026 (owner: "the screen gives them a question with two ideas and then a choice of three ideas … the one
+# closest to the question"; the four pendulums before it were "incomprehensible"): the exam paper with 1. and 2.
+# printed and 3. left for the pupil, and three ideas under it. The two that are not right are written by hand for
+# each essay, as the slips B2 writers make: a note said again in other words (R, with the note's number), and an
+# idea that does not answer this question (O) or a story instead of a point (S).
 PERSONAL = ['my holidays', 'my best friend', 'my cousin', 'last summer', 'my birthday', 'my favourite film']
 pool = [t for t in ESS if all(len(x) <= 22 for x in notes(t))]
-# 7 Dec 2026 (the pupils found the four pendulums "incomprehensible"): the question and its two notes stand first
-# (qfirst) and the ask says what to tap. The idea from another question is chosen by hand, one clearly off this
-# question's topic: drawn at random it could read as a fair answer ("attention and care" for friends or family,
-# "money" for fashion). The random draw stays, so the rest of the board is unchanged.
-FAR = {'life-better-today': 'sponsorship deals', 'work-money-enjoyment': 'ecosystem balance', 'endangered-animals': 'trying products on',
-       'friends-vs-family': 'better batteries', 'environment-pollution': 'sponsorship deals', 'protect-environment': 'long-distance friends',
-       'fashion-industry': 'national identity', 'learning-languages': 'better batteries', 'learning-history': 'trying products on',
-       'technology-social-interaction': 'ecosystem balance', 'online-shopping': 'national identity', 'sports-money': 'ecosystem balance',
-       'self-employment': 'renewable energy', 'advertising-society': 'ecosystem balance', 'helping-others': 'better batteries',
-       'school-sports': 'consumer manipulation', 'advertising-children': 'renewable energy', 'family-size': 'sponsorship deals',
-       'technology-future': 'national identity', 'gap-year': 'better batteries', 'childhood-obesity': 'national identity',
-       'social-media-addiction': 'renewable energy', 'work-from-home': 'ecosystem balance', 'electric-cars': 'long-distance friends',
-       'online-learning': 'sponsorship deals', 'pets-wellbeing': 'renewable energy'}
+OWN = {'life-better-today': ('better medicine', 1, 'my great-grandmother', 'S'),
+       'work-money-enjoyment': ('long working hours', 1, 'famous millionaires', 'O'),
+       'endangered-animals': ('pandas and tigers', 1, 'pets at home', 'O'),
+       'friends-vs-family': ('going out together', 1, "my cousin's party", 'S'),
+       'environment-pollution': ('cars and buses', 1, 'weather forecasts', 'O'),
+       'protect-environment': ('recycling bins', 1, 'the climate long ago', 'O'),
+       'fashion-industry': ('expensive brands', 2, 'my new trainers', 'S'),
+       'learning-languages': ('having fun', 1, 'exam grades', 'O'),
+       'learning-history': ('past mistakes', 1, 'maths lessons', 'O'),
+       'technology-social-interaction': ('Instagram and TikTok', 2, 'my new phone', 'S'),
+       'online-shopping': ('shopping from home', 1, 'online banking', 'O'),
+       'sports-money': ('long training hours', 2, 'my favourite player', 'S'),
+       'self-employment': ('being your own boss', 1, 'school holidays', 'O'),
+       'advertising-society': ('useful information', 1, 'TV programmes', 'O'),
+       'helping-others': ('helping your parents', 1, 'my cousin', 'S'),
+       'school-sports': ('working together', 1, "sports stars' pay", 'O'),
+       'advertising-children': ('wasting money', 2, 'my little brother', 'S'),
+       'family-size': ('the money it costs', 1, 'my best friend', 'S'),
+       'technology-future': ('video calls', 1, 'old computers', 'O'),
+       'gap-year': ('work experience', 1, 'my trip to Spain', 'S'),
+       'childhood-obesity': ('school lunches', 1, 'my favourite snack', 'S'),
+       'social-media-addiction': ('online friends', 1, 'mobile phone prices', 'O'),
+       'work-from-home': ('no travel to work', 1, "my mum's job", 'S'),
+       'electric-cars': ('cheaper fuel', 2, 'car colours', 'O'),
+       'online-learning': ('studying any time', 1, 'school buildings', 'O'),
+       'pets-wellbeing': ('vet bills', 2, 'my dog Max', 'S')}
+WHY = {'O': '«%s» does not answer this question', 'S': '«%s» is a story, not a point'}
 for t in ESS:
     ns = notes(t)
     if len(ns[2]) > 22 or len(ns[0]) > 22: continue
-    other = random.choice([x for x in pool if x['id'] != t['id']])
-    opts = [ns[2], ns[0], FAR.get(t['id']) or note(other['points'][2]), random.choice(PERSONAL)]
-    if len(set(opts)) < 4: continue
-    add('pendulum', 'Your own idea', 'The question gives you two notes. Your third paragraph needs an idea of your own. Tap the best one.',
-        {'context': question(t) + ' Notes: ' + ns[0] + ', ' + ns[1] + '.', 'line': 'Your own idea: ___', 'qfirst': True,
-         'options': opts, 'answer': ns[2], 'labels': ['The question', 'Your third paragraph'], 'tag': 'planning',
-         'note': '«%s» is new and answers the question. «%s» repeats a note, «%s» belongs to another question, and «%s» is a story, not a point.'
-                 % (ns[2], ns[0], opts[2], opts[3])}, 'ownidea')
-deck.append('pendulum')
+    random.choice([x for x in pool if x['id'] != t['id']]); random.choice(PERSONAL)   # the old draws stay, so the rest of the board is unchanged
+    if t['id'] not in OWN: continue
+    rep, k, off, kind = OWN[t['id']]
+    add('notes', 'Your own idea', 'Which idea would you write about in your third paragraph? Tap it.',
+        {'game': 'notes', 'question': question(t), 'notes': [ns[0], ns[1]], 'options': [ns[2], rep, off], 'answer': ns[2], 'tag': 'planning',
+         'note': '«%s» is new and answers the question. «%s» says note %d again in other words, and %s.'
+                 % (ns[2], rep, k, WHY[kind] % off)}, 'ownidea')
+deck.append('notes')
 
 # ── 05 · Say the question another way (Defuse) · the opening sentence ─────────
 for t in ESS:

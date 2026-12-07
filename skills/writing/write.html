@@ -202,6 +202,8 @@ body{background:var(--bg,#F3F1ED)}
 .plan-pill{display:flex;width:max-content;align-items:center;box-sizing:border-box;margin:16px auto 0;height:40px;padding:0 18px;border-radius:999px;border:1px solid #C9C1B4;background:rgba(250,248,245,.92);font:700 .7rem 'Geist Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#3A3530;text-decoration:none}
 </style>
 <script src="/tools/be2-brand.js?v=20261205a"></script>
+<script src="/tools/intuity-overflow.js?v=3"></script>
+<script src="/tools/writing-topics.js?v=1"></script>
 </head>
 <body>
 <div class="top">
@@ -212,6 +214,7 @@ body{background:var(--bg,#F3F1ED)}
       <span class="header-spacer">Level <b>B2</b></span>
     </div>
   </header>
+  <nav class="wt-row" id="wtRow" data-overflow hidden></nav>
   <div class="helps" id="helps" hidden role="toolbar" aria-label="Help">
     <button type="button" data-h="model">Models</button><button type="button" data-h="cards">Study cards</button><button type="button" data-h="ph">Phrases</button><button type="button" data-h="ps">Structure</button>
   </div>
@@ -446,8 +449,12 @@ document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closes
   const id=String(q.id||'').replace(/-[if]$/,'');
   try{ sessionStorage.setItem(PLANS[K][1],JSON.stringify({id:id,questionId:id,question:q.q,mainQuestion:q.q,formality:q.informal?'informal':'formal'})); }catch(err){} },true);
 /* ═══ THE GATE: choose the question ═══ */
+/* the topics (7 Dec 2026, the owner: "the mode tabs provided the topics like food, TV, concerts, books, film"): on the
+   question picker only, the question in hand's topic lit; a tap goes to that topic's first question. Writing hides it. */
+function topics(on){ const el=$('wtRow'); if(!el) return; if(!on||!window.WTOPICS){ el.hidden=true; return; }
+  WTOPICS.row(el,K,QS.map(q=>q.id),QS[qi].id,k=>{ qi=k; store.set(AT,qi); gate(); }); }
 function gate(){
-  $('helps').hidden=true; $('bar').hidden=true;
+  $('helps').hidden=true; $('bar').hidden=true; topics(true);
   const q=QS[qi], d=store.get(dKey(q),null), n=store.get(DONE,0), going=d&&textOf(d).trim()&&!d.done;
   document.documentElement.style.setProperty('--mark-pct',Math.max(4,Math.min(100,n*10))+'%');
   $('stage').innerHTML='<section class="gate">'+
@@ -470,7 +477,7 @@ function gate(){
    follow, as after typing; Type it up opens the empty page with the clock's time kept. */
 let deskT=null;
 function desk(){
-  Q=QS[qi]; clearInterval(deskT);
+  Q=QS[qi]; clearInterval(deskT); topics(false);
   const t0=Date.now(), LIM=40*60;
   $('helps').hidden=true; $('bar').hidden=false;
   $('stage').innerHTML='<section class="desk"><p class="dclock" id="dclock">00:00</p><p class="dsub">about 40 minutes · '+MIN+'–'+MAX+' words</p>'+qHTML(Q)+
@@ -504,7 +511,7 @@ const METER0=document.getElementById('meter').innerHTML;
 function meterReset(){ $('meter').innerHTML=METER0; }
 /* ═══ THE PAGE: empty, the pupil's own ═══ */
 function write(){
-  clearInterval(deskT); meterReset();
+  clearInterval(deskT); meterReset(); topics(false);
   Q=QS[qi]; D=store.get(dKey(Q),null);
   if(!D||D.done&&!D.reopen) D={text:K==='story'&&Q.open?Q.q+' ':'',start:Date.now()};
   if(D.paras){ D.text=textOf(D); delete D.paras; }
@@ -702,7 +709,8 @@ Promise.all([
   fetch('/data/writing/portfolio.json').then(r=>r.ok?r.json():null).catch(()=>null)
 ]).then(([ds,port])=>{
   PORT=port;
-  ds.forEach((d,di)=>{ if(!d) return; const list=Array.isArray(d)?d:(d.questions||d.emails||[]); list.forEach(x=>{ try{ const q=T.norm(x); if(q&&q.q){ if(di>0) q.extra=1; QS.push(q); } }catch(e){} }); });
+  /* only the write-more files are extra (7 Dec 2026: an email's informal questions, its second file, read "Extra question") */
+  ds.forEach((d,di)=>{ if(!d) return; const list=Array.isArray(d)?d:(d.questions||d.emails||[]); list.forEach(x=>{ try{ const q=T.norm(x); if(q&&q.q){ if(/write-more/.test(T.src[di])) q.extra=1; QS.push(q); } }catch(e){} }); });
   if(!QS.length){ $('stage').innerHTML='<p style="text-align:center">The questions didn’t load. Check your connection and reload.</p>'; return; }
   /* the loop (5 Dec 2026): a question taken from Answer A in 02 Samples or Build your own opens here once */
   let loop=null; try{ const l=sessionStorage.getItem('intuity.loop.'+K); if(l&&l!==sessionStorage.getItem('intuity.loop.'+K+'.seen')&&QS.some(q=>q.id===l)){ loop=l; sessionStorage.setItem('intuity.loop.'+K+'.seen',l); } }catch(e){}

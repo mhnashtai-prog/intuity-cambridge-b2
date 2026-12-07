@@ -35,9 +35,9 @@
     var INSIDE = [
       ['Watch', /\/writing\/(watch|how-essay|how-answer)\.html$/],
       ['Samples', /\/writing\/samples\.html$/],
-      ['Models', /\/writing\/(build|five|cue-cards-print)\.html$/],
+      ['Models', /\/writing\/(build|cue-cards-print)\.html$/],
       ['Useful expressions', /\/writing\/(phrases-ladder|phrases)\.html$/],
-      ['Exercises', /\/writing\/(practice|recall)\.html$/],
+      ['Exercises', /\/writing\/(practice|recall|five)\.html$/],   /* 7 Dec 2026: 5 sentences moved to 05 */
       ['Games', /\/writing\/games\/|\/challenge\/(challenge|boardgame)\.html$/],
       ['Write', /\/writing\/(write\.html|[a-z]+\/[a-z]+-plan\.html)$/]
     ];

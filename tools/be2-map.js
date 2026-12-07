@@ -182,9 +182,9 @@ var TASKROOFS = {
     /* 1 Dec 2026 (the owner: "when the user clicks Models, the default is our old gallery view of the
        models"; the four tabs: Models, The five, Build your own, Ready-made; renamed 1 Dec 2026, in a UK coursebook's words: Models · 5 sentences · Build your own · Study cards): the gallery of finished
        models, ‹ 1 / 13 ›, is the first tab and the ring's 03 Models */
-    /* 7 Dec 2026 (the owner: "the model mode and 5 sentences could be merged into one page"): one tab, Models, with a
-       5 SENTENCES | MODELS toggle under the tabs (tools/models-five.js); 5 sentences (five.html) stands under this tab too */
-    {name:"Models", url:"skills/writing/build.html?type={k}&view=models&embed=1", also:"skills/writing/five.html"},
+    /* 7 Dec 2026 (the owner: "the kid is here to find a model and leave"; "a simplified page will benefit the kid"):
+       Models is the gallery alone; 5 sentences, a learning routine, moved to the Exercises roof */
+    {name:"Models", url:"skills/writing/build.html?type={k}&view=models&embed=1"},
     /* 22 Nov 2026 (the owner): the Guided essay straight after Basics, essays only: the core
        phrases of Basics seen at once in a whole essay (introduce, then the model, then variety) */
     /* 25 Nov 2026: Guided left these tabs; it is step 4 of the practice track */
@@ -202,7 +202,9 @@ var TASKROOFS = {
   practise:{ name:"Exercises", items:[
     /* "Exercises", not "Practice" or "Rounds": the door is Practise it (14 Nov 2026) */
     {name:"Exercises", url:"skills/writing/practice.html?task={k}"},
-    {name:"Recall", url:"skills/writing/recall.html?task={k}"}
+    {name:"Recall", url:"skills/writing/recall.html?task={k}"},
+    /* 7 Dec 2026: 5 sentences (its Learn them ladder and ○○○○○) is an exercise, so it lives with the drills, 05 Exercises */
+    {name:"5 sentences", url:"skills/writing/five.html?task={k}"}
   ]}
 };
 var TASKVARS = {

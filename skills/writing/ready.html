@@ -146,7 +146,8 @@
     reason: 'Linkers: giving a reason', example: 'Linkers: giving an example', contrast: 'Linkers: the other side', result: 'Linkers: the result',
     people: 'What people think', good: 'What is good', bad: 'The drawback', recommend: 'Recommending', ask: 'Asking politely', react: 'Reacting to news',
     happen: 'Making things happen', time: 'Moving through time', feel: 'Feelings', tension: 'Building tension', finish: 'Conclusion', signoff: 'Signing off',
-    topic: 'Topic sentence', word: 'Word choice', register: 'Register', plan: 'Essay plan', polish: 'Accuracy', rebuild: 'Building a sentence', flip: 'Saying it better' };
+    topic: 'Topic sentence', word: 'Word choice', register: 'Register', plan: 'Essay plan', polish: 'Accuracy', rebuild: 'Building a sentence', flip: 'Saying it better',
+    starter: 'Starting a sentence', sort: 'Where it goes', switch: 'Saying it the essay way' };
   var ASK = { start: 'Which one is a good opening sentence for the ' + W + '?', 'open-email': 'Which one opens the email?', opinion: 'Which one says what your ' + W + ' argues?',
     reader: 'Which one talks to the reader?', add: 'Which one adds another point?', reason: 'Which one gives a reason?', example: 'Which one gives an example?',
     contrast: 'Which one shows the other side?', result: 'Which one says what happens as a result?', people: 'Which one says what people think?',
@@ -175,6 +176,9 @@
     if (id === 'topic') return ['03 Models', 'See how each paragraph starts', '/skills/writing/build.html?type=' + task + '&view=models&embed=1'];
     if (id === 'rebuild' || id === 'flip') return ['06 Games', 'Challenge 2 rebuilds and rewrites sentences', '/skills/challenge/boardgame.html?section=writing&topic=writing-' + W];
     if (id === 'word' || id === 'register') return ['Revision', 'Formal or informal?, on swipe cards', '/skills/writing/revision.html?task=' + task];
+    if (id === 'starter') return ['05 Exercises', 'Start it: the phrase, piece by piece', '/skills/writing/practice.html?task=' + task + '&kind=finish'];
+    if (id === 'sort') return ['05 Exercises', 'Sort it: where each phrase goes', '/skills/writing/practice.html?task=' + task + '&kind=sort'];
+    if (id === 'switch') return ['05 Exercises', 'Switch it: say it the essay way', '/skills/writing/practice.html?task=' + task + '&kind=switch'];
     return ['04 Useful expressions', 'Climb the phrases that ' + JOBNAME[id], '/skills/writing/phrases-ladder.html?task=' + task];
   };
   var INFORMAL = [['On the flip side, …', 'On the other hand, …'], ['Plus, …', 'What is more, …'], ['I reckon that …', 'I firmly believe that …'],
@@ -334,8 +338,65 @@
     for (var k = 0; k + w.length <= toks.length; k++) if (w.every(function (x, j) { return NORM(toks[k + j]) === NORM(x); })) { at = k; break; }
     if (at < 0) return []; var hit = w.map(function (_, j) { return at + j; });
     return [{ t: 'tap', s: 'polish', ask: 'Tap a word you would change.', toks: toks, hit: hit, fix: r.sentence.replace(r.wrong, r.answer[0]), note: r.note }]; }
+  /* FROM YOUR EXERCISES (7 Dec 2026, the owner: "Start it, Sort it and Switch it are very good for recall and retention;
+     these can be used in the Progress test… if they improve and replace the other exercises for better"): one card of
+     each, made from the Exercises' own material (data/writing/practice.json, switch.json), the phrases he left Not yet
+     there first (his Daily 5 deck, be2.review.v1: writing-finish, writing-sort, writing-switch), else ones this phone
+     has not had in a paper. So the test checks, days later, whether the Exercises stuck. */
+  var PRAC = null, SW = [];
+  var PARTN = { essays: ['Introduction', 'Body', 'Conclusion'], emails: ['Opening', 'Main part', 'Closing'], story: ['Beginning', 'Middle', 'Ending'],
+    articles: ['Opening', 'Body', 'Ending'], reviews: ['Opening', 'Body', 'Ending'], reports: ['Introduction', 'Findings', 'Conclusion'] }[task];
+  var PIDX = { intro: 0, body: 1, end: 2 };
+  function missed(topic, test) {   /* the Exercises' Not yets in his review deck, the latest first */
+    var d = store('be2.review.v1') || {};
+    return Object.keys(d).map(function (k) { return d[k]; }).filter(function (c) { return c && c.topic === topic && c.misses > 0 && test(String(c.id)); })
+      .sort(function (a, b) { return a.last < b.last ? 1 : -1; }).map(function (c) { return String(c.id); });
+  }
+  function freshOf(tag, ids) {   /* else one this phone has not had in a paper */
+    var sk = KEY + '.seenx', seen = store(sk) || {}, f = ids.filter(function (i) { return !seen[tag + i]; });
+    if (!f.length) { ids.forEach(function (i) { delete seen[tag + i]; }); f = ids; }
+    var pick = shuf(f)[0]; if (pick != null) { seen[tag + pick] = 1; store(sk, seen); } return pick; }
+  var CAP = function (t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; };
+  function starterQ() {
+    if (!PRAC || !PRAC.tasks[task]) return [];
+    var ps = PRAC.tasks[task].prompts, ok1 = function (p) { return p && p.ex && p.ex.end && /…\s*$/.test(p.p) && (p.p.match(/…/g) || []).length === 1; };
+    var idx = ps.map(function (p, i) { return ok1(p) ? i : -1; }).filter(function (i) { return i > -1; });
+    var mine = missed('writing-finish', function (id) { return id.indexOf('start:' + task + ':') === 0; }).map(function (id) { return +id.split(':')[2]; }).filter(function (i) { return idx.indexOf(i) > -1; });
+    /* the pieces as Sort it cuts them: the small words that lead in, then one content word; a lone last word joins the one before */
+    var SMALL = /^(a|an|the|in|on|at|of|to|for|with|by|from|this|that|these|those|it|is|are|was|were|be|been|i|we|you|my|our|your|their|its|and|but|or|so|as|there|one|more|most|very|can|could|would|should|will|has|have|had|not|no)$/i;
+    var phOf = function (P) { return P.p.replace(/\s*…\s*$/, '').replace(/\{T\}/g, CAP(P.ex.t)).replace(/\{t\}/g, P.ex.t).replace(/\{k\}/g, P.ex.k || '').replace(/\s+/g, ' ').trim(); };
+    var cut = function (ph) { var out = [], cur = []; ph.split(' ').forEach(function (x) { cur.push(x); if (!SMALL.test(x.replace(/[^A-Za-z']/g, '')) || /[,;:]$/.test(x)) { out.push(cur.join(' ')); cur = []; } });
+      if (cur.length) { if (out.length) out[out.length - 1] += ' ' + cur.join(' '); else out.push(cur.join(' ')); }
+      if (out.length > 1 && out[out.length - 1].split(' ').length === 1 && !/,$/.test(out[out.length - 2])) { var l = out.pop(); out[out.length - 1] += ' ' + l; }
+      return out; };
+    idx = idx.filter(function (j) { var n = cut(phOf(ps[j])).length; return n >= 3 && n <= 6; });   /* three to six pieces, as Sort it */
+    mine = mine.filter(function (j) { return idx.indexOf(j) > -1; });
+    var i = mine.length ? mine[0] : freshOf('st', idx); if (i == null) return [];
+    var P = ps[i], items = cut(phOf(P));
+    var show = items.map(function (_, j) { return j; }); do { show = shuf(show); } while (show.every(function (v, j) { return v === j; }));
+    return [{ t: 'order', s: 'starter', fmt: 'Start it', title: 'Start it', mine: mine.length > 0,
+      ask: 'Tap the pieces in order to start the sentence that ends: “… ' + P.ex.end + '”', items: items, show: show }];
+  }
+  function sortQ() {
+    if (!PRAC || !PRAC.tasks[task] || !PARTN) return [];
+    var ps = PRAC.tasks[task].prompts, idx = ps.map(function (p, i) { return PIDX[p.s] != null ? i : -1; }).filter(function (i) { return i > -1; });
+    var mine = missed('writing-sort', function (id) { return id.indexOf(task + ':') === 0; }).map(function (id) { return +id.split(':')[1]; }).filter(function (i) { return idx.indexOf(i) > -1; });
+    var i = mine.length ? mine[0] : freshOf('so', idx); if (i == null) return [];
+    var P = ps[i], key = PARTN[PIDX[P.s]], txt = P.p.replace(/\{T\}|\{t\}|\{k\}/g, '…').replace(/…(\s*…)+/g, '…');
+    return [{ s: 'sort', fmt: 'Sort it', title: 'Where it goes', mine: mine.length > 0, ask: 'Where does it go in your ' + W + '?  “' + txt + '”',
+      opts: PARTN.map(function (n) { return { t: n, job: 'part:' + n }; }), key: key }];
+  }
+  function switchQ() {
+    if (task !== 'essays' || !SW.length) return [];
+    var idx = SW.map(function (_, i) { return i; });
+    var mine = missed('writing-switch', function () { return true; }).map(Number).filter(function (i) { return idx.indexOf(i) > -1; });
+    var i = mine.length ? mine[0] : freshOf('sw', idx); if (i == null) return [];
+    var it = SW[i];
+    return [{ s: 'switch', fmt: 'Switch it', title: 'Switch it', mine: mine.length > 0, ask: 'Which says it the essay way?  “' + it.e + '”',
+      opts: shuf([{ t: it.ok, job: 'sw:ok' }].concat((it.no || []).slice(0, 3).map(function (n) { return { t: n.t, job: 'sw:no', why: n.why }; }))), key: it.ok }];
+  }
   function buildEssays() {
-    var qs = [].concat(openQ(), aimQ(), orderQ('para'), gapQs(), orderQ('plan'), formQs(), chunkQ(), endQ(), slipQ());
+    var qs = [].concat(openQ(), aimQ(), orderQ('para'), gapQs().slice(0, 3), starterQ(), orderQ('plan'), sortQ(), formQs().slice(0, 1), switchQ(), chunkQ(), endQ(), slipQ());
     return { v: 3, qs: qs, ans: {}, done: false, second: false };
   }
   function ok(q, a) {
@@ -355,15 +416,15 @@
       var mc = jobQ(id).slice(0, 1), ty = keyQ(id, mc.map(function (q) { return q.key; }));
       qs = qs.concat(mc, ty.length ? ty : jobQ(id).slice(1, 2));
     });
-    qs = qs.concat(chunkQ(), flipQ(), proofQ());
+    qs = qs.concat(starterQ(), sortQ(), chunkQ(), flipQ(), proofQ());
     return { v: 3, qs: qs, ans: {}, done: false, second: false };
   }
-  var TAGNAME = function (j) { return j === 'topic' ? 'a topic sentence' : j === 'opening' ? 'an opening' : j === 'ending' ? 'an ending' : j === 'formal' ? 'formal' : j === 'informal' ? 'informal' : JOBNAME[j] || j; };
+  var TAGNAME = function (j) { if (/^part:/.test(j)) return 'the ' + j.slice(5).toLowerCase(); if (j === 'sw:ok') return 'the essay way'; if (j === 'sw:no') return 'not yet the essay way'; return j === 'topic' ? 'a topic sentence' : j === 'opening' ? 'an opening' : j === 'ending' ? 'an ending' : j === 'formal' ? 'formal' : j === 'informal' ? 'informal' : JOBNAME[j] || j; };
 
   var TITLE = { start: 'Opening sentence', 'open-email': 'Opening', opinion: AIM, reader: 'The reader', add: 'Adding', reason: 'Reason', example: 'Example',
     contrast: 'Other side', result: 'Result', people: 'People think', good: 'The good', bad: 'Drawback', recommend: 'Recommend', ask: 'Asking', react: 'Reacting',
     happen: 'Action', time: 'Time', feel: 'Feelings', tension: 'Tension', finish: 'Conclusion', signoff: 'Sign-off', topic: 'Topic sentence', word: 'Word choice', register: 'Register', plan: 'Essay plan', polish: 'Proofreading', rebuild: 'Rebuild it', flip: 'Say it better' };
-  var DOES = function (j) { return JOBNAME[j] || ('is ' + TAGNAME(j)); };
+  var DOES = function (j) { if (/^part:/.test(j)) return 'goes in ' + TAGNAME(j); if (/^sw:/.test(j)) return 'is ' + TAGNAME(j); return JOBNAME[j] || ('is ' + TAGNAME(j)); };
   var FMT = { mc: 'Choose one', gap: 'Type it', order: 'Tap in order', form: 'Make it formal', tap: 'Tap a word' };
   function body(q, i, a) {
     var D = P.done, h = '', good = D && ok(q, a), cl = D ? (good ? ' right' : ' ny') : '';
@@ -395,14 +456,14 @@
     });
     h += '</div>';
     if (D && a != null && q.opts[a].t !== q.key) { var rk = q.opts.findIndex(function (o) { return o.t === q.key; });
-      h += '<p class="why">Yours ' + esc(DOES(q.opts[a].job)) + '; the answer ' + esc(DOES(q.opts[rk].job)) + '.</p>'; }
+      h += '<p class="why">' + (q.opts[a].why ? esc(q.opts[a].why) : 'Yours ' + esc(DOES(q.opts[a].job)) + '; the answer ' + esc(DOES(q.opts[rk].job)) + '.') + '</p>'; }
     return h;
   }
   function paint() {
     var html = '<div class="qs">';
     P.qs.forEach(function (q, i) {
       var t = q.t || 'mc', kick = P.v ? (q.fmt || FMT[t]) : ((LABEL[q.s] || q.s) === TITLE[q.s] ? TASKS[task].replace(/ies$/, 'y').replace(/s$/, '') : LABEL[q.s]);
-      html += '<div class="qc q' + (P.done ? ' done' : '') + '" data-q="' + i + '"><div class="kick"><i></i>' + ('0' + (i + 1)).slice(-2) + ' · ' + esc(kick) + '</div>' +
+      html += '<div class="qc q' + (P.done ? ' done' : '') + '" data-q="' + i + '"><div class="kick"><i></i>' + ('0' + (i + 1)).slice(-2) + ' · ' + esc(kick) + (q.mine ? ' · from your Exercises' : '') + '</div>' +
         '<h3>' + esc(q.title || TITLE[q.s] || LABEL[q.s]) + '</h3><p class="stem">' + esc(q.t ? q.ask : (ASK[q.s] || q.ask)) + '</p>' + body(q, i, P.ans[i]) + '</div>';
     });
     $('paper').innerHTML = html + '</div>';
@@ -460,8 +521,10 @@
   }
 
   Promise.all([fetch('/data/writing/phrases-by-job.json').then(function (r) { return r.json(); }), fetch('/data/writing/samples/' + task + '.json?v=3').then(function (r) { return r.json(); }),
-    fetch('/data/challenge/game-writing-' + W + '.json?v=1').then(function (r) { return r.ok ? r.json() : { rounds: [] }; }).catch(function () { return { rounds: [] }; })]).then(function (d) {
-    JOBS = d[0].jobs; TEXTS = d[1].texts || []; ROUNDS = d[2].rounds || [];
+    fetch('/data/challenge/game-writing-' + W + '.json?v=1').then(function (r) { return r.ok ? r.json() : { rounds: [] }; }).catch(function () { return { rounds: [] }; }),
+    fetch('/data/writing/practice.json?v=5').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+    fetch('/data/writing/switch.json?v=1').then(function (r) { return r.ok ? r.json() : { items: [] }; }).catch(function () { return { items: [] }; })]).then(function (d) {
+    JOBS = d[0].jobs; TEXTS = d[1].texts || []; ROUNDS = d[2].rounds || []; PRAC = d[3]; SW = (d[4] && d[4].items) || [];
     P = store(KEY + '.run');
     if (!P || !P.qs || !P.qs.length || (P.v !== 3 && !P.done && !Object.keys(P.ans || {}).length)) { P = build(); store(KEY + '.run', P); }
     if (P.done) result();

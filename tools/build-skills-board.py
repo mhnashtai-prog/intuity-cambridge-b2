@@ -160,14 +160,27 @@ deck.append('choose')
 # ── 04 · Your own idea (Swing) · the strongest idea for the third paragraph ─────
 PERSONAL = ['my holidays', 'my best friend', 'my cousin', 'last summer', 'my birthday', 'my favourite film']
 pool = [t for t in ESS if all(len(x) <= 22 for x in notes(t))]
+# 7 Dec 2026 (the pupils found the four pendulums "incomprehensible"): the question and its two notes stand first
+# (qfirst) and the ask says what to tap. The idea from another question is chosen by hand, one clearly off this
+# question's topic: drawn at random it could read as a fair answer ("attention and care" for friends or family,
+# "money" for fashion). The random draw stays, so the rest of the board is unchanged.
+FAR = {'life-better-today': 'sponsorship deals', 'work-money-enjoyment': 'ecosystem balance', 'endangered-animals': 'trying products on',
+       'friends-vs-family': 'better batteries', 'environment-pollution': 'sponsorship deals', 'protect-environment': 'long-distance friends',
+       'fashion-industry': 'national identity', 'learning-languages': 'better batteries', 'learning-history': 'trying products on',
+       'technology-social-interaction': 'ecosystem balance', 'online-shopping': 'national identity', 'sports-money': 'ecosystem balance',
+       'self-employment': 'renewable energy', 'advertising-society': 'ecosystem balance', 'helping-others': 'better batteries',
+       'school-sports': 'consumer manipulation', 'advertising-children': 'renewable energy', 'family-size': 'sponsorship deals',
+       'technology-future': 'national identity', 'gap-year': 'better batteries', 'childhood-obesity': 'national identity',
+       'social-media-addiction': 'renewable energy', 'work-from-home': 'ecosystem balance', 'electric-cars': 'long-distance friends',
+       'online-learning': 'sponsorship deals', 'pets-wellbeing': 'renewable energy'}
 for t in ESS:
     ns = notes(t)
     if len(ns[2]) > 22 or len(ns[0]) > 22: continue
     other = random.choice([x for x in pool if x['id'] != t['id']])
-    opts = [ns[2], ns[0], note(other['points'][2]), random.choice(PERSONAL)]
+    opts = [ns[2], ns[0], FAR.get(t['id']) or note(other['points'][2]), random.choice(PERSONAL)]
     if len(set(opts)) < 4: continue
-    add('pendulum', 'Your own idea', 'The exam gives two notes; the third paragraph is your own idea. Which is the best one?',
-        {'context': question(t) + ' Notes: ' + ns[0] + ', ' + ns[1] + '.', 'line': 'Your own idea: ___',
+    add('pendulum', 'Your own idea', 'The question gives you two notes. Your third paragraph needs an idea of your own. Tap the best one.',
+        {'context': question(t) + ' Notes: ' + ns[0] + ', ' + ns[1] + '.', 'line': 'Your own idea: ___', 'qfirst': True,
          'options': opts, 'answer': ns[2], 'labels': ['The question', 'Your third paragraph'], 'tag': 'planning',
          'note': '«%s» is new and answers the question. «%s» repeats a note, «%s» belongs to another question, and «%s» is a story, not a point.'
                  % (ns[2], ns[0], opts[2], opts[3])}, 'ownidea')

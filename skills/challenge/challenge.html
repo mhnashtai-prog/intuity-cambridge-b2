@@ -236,6 +236,7 @@ body.board-page .board-toggle .viewtog{margin:0}
 .cg-done .dial-b .pend-hang{animation:none;transform:rotate(0)}
 .cg-done .dial-b:not(.cg-ok):not(.cg-picked){opacity:.35}
 .cg-sent{border-top:1px solid var(--rule);padding-top:.6rem}
+.cg-sent.cg-first{border-top:0;border-bottom:1px solid var(--rule);padding:0 0 .7rem}   /* the question first (7 Dec 2026) */
 .cg-lab{display:block;font-family:var(--f-display);font-size:.78rem;letter-spacing:0;color:var(--faint);margin:0 0 .15rem}
 .cg-act{font-size:.95rem;color:var(--dim);margin:0 0 .5rem}
 .cg-sent .cg-line{margin:.1rem 0 0}
@@ -340,7 +341,7 @@ body.calm .look.no b,body.calm .review .no{color:var(--soft,#5C4E52)}
 <!-- one sound engine and one mute for every INTUITY page -->
 <script src="/skills/grammar-rules/intuity-sound.js"></script>
 <script src="/data/challenge/games/choose.js?v=2"></script>
-<script src="/data/challenge/games/pendulum.js?v=3"></script>
+<script src="/data/challenge/games/pendulum.js?v=4"></script>
 <script src="/data/challenge/games/gap.js?v=4"></script>
 <script src="/data/challenge/games/order.js?v=4"></script>
 <script src="/data/challenge/games/odd.js?v=3"></script>
@@ -359,7 +360,7 @@ body.calm .look.no b,body.calm .review .no{color:var(--soft,#5C4E52)}
 <script src="/data/challenge/games/pairs.js?v=7"></script>
 <script src="/data/challenge/games/flip.js?v=3"></script>
 <script src="/data/challenge/games/hunt.js?v=8"></script>
-<script src="/data/challenge/games/swipe.js?v=1"></script>
+<script src="/data/challenge/games/swipe.js?v=2"></script>
 <script src="/data/challenge/games/spot.js?v=1"></script>
 <!-- what happened (the report reads it) and what to bring back (the Ring) -->
 <script src="/tools/intuity-log.js?v=1"></script>
@@ -923,7 +924,7 @@ function lookAgain(i){
   cur=null;
   openCard(`<div class="kick">Tile ${String(i+1).padStart(2,'0')} · Look again</div><h2 id="fTitle">${esc(g.title)}</h2>
     <p class="cg-line">${clueHTML(qText(r),r)}</p>
-    <p class="look ${e.ok?'ok':'no'}"><b>${head}</b>${!e.ok&&e.given&&e.given!=='(shown)'?` · you wrote <i>${esc(e.given)}</i>`:''}</p>
+    <p class="look ${e.ok?'ok':'no'}"><b>${head}</b>${!e.ok&&e.given&&e.given!=='(shown)'?` · you ${TYPED[r.game]?'wrote':'chose'} <i>${esc(e.given)}</i>`:''}</p>
     <p class="feedback">${e.ok?'':kwtWhy(r,e.given)}The answer: <b>${esc(sol)}</b>${tagNote(r)}</p>
     ${waiting?`<p class="ring-line">${CALM?'It comes back first next time, so you can get it on your own.':'Still to fix — it will come back first next time.'}</p>`:''}
     <div class="cta"><button class="btn fill" type="button" id="lookClose">Back to the track</button></div>`);
@@ -992,7 +993,7 @@ function answerCore(ok,given){
     const tag=cur.r.tag?' · '+esc(cur.r.tag):'';
     fb.innerHTML=ok?'<b>Right'+tag+'.</b> '+esc(cur.r.note||'')
                    :(CALM?'<b>Here it is'+tag+'.</b> ':'<b>Not this time'+tag+'.</b> ')+kwtWhy(cur.r,given)+(cur.r.unit==='sentences'?'Here is the paragraph in order. ':'The answer: <b>'+esc(sol.replace(/[.!?]$/,''))+'</b>. ')+esc(cur.r.note||'');   /* 9 Nov 2026: a paragraph is shown whole in the card, not run together here */
-    const last=doneSet.size>=N; showNext(last?()=>finish(true):()=>{ closeCard(); }, last?'See your result':undefined, ok?1100:3200); return false;
+    const last=doneSet.size>=N; showNext(last?()=>finish(true):()=>{ closeCard(); }, last?'See your result':(ok?undefined:'Carry on'), ok?1100:3200, !ok); return false;
   }
   if(ok){
     celebrate(cur.i, !tries);
@@ -1055,10 +1056,22 @@ function burst(i,first){
    wait. (Choosing the next tile on the track stays the student's move:
    that IS the game.) */
 let autoT=null, autoOff=null;
-function showNext(fn,label,ms){
+/* HOLD (7 Dec 2026, the pupils: "if they touch the screen, the modal card closes"): after a Not yet the card
+   waits for its own Carry on button. It never closes on a touch anywhere or by itself, so the pupil can scroll
+   and read the answer and why; a right answer still moves on by itself, or on a tap. */
+function showNext(fn,label,ms,hold){
   clearTimeout(autoT); if(autoOff) autoOff();
   ms=ms||1100;
-  const n=$('next'); n.hidden=false; n.innerHTML='<span class="auto" style="--ms:'+ms+'ms" aria-hidden="true"></span>';
+  const n=$('next'); n.hidden=false;
+  if(hold){
+    n.innerHTML='<button class="btn fill" type="button" id="nextBtn">'+esc((label||'Carry on')+' \u203a')+'</button>';
+    const go=()=>{ if(autoOff) autoOff(); fn(); };
+    const key=e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } };
+    const arm=setTimeout(()=>{ document.addEventListener('keydown',key,true); },300);
+    autoOff=()=>{ clearTimeout(arm); document.removeEventListener('keydown',key,true); autoOff=null; };
+    $('nextBtn').onclick=go; return;
+  }
+  n.innerHTML='<span class="auto" style="--ms:'+ms+'ms" aria-hidden="true"></span>';
   const done=()=>{ clearTimeout(autoT); if(autoOff) autoOff(); fn(); };
   const tap=e=>{ if(e.target.closest&&e.target.closest('#fx')) return; done(); };
   const key=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); done(); } };
@@ -1088,7 +1101,7 @@ function showMe(){
   log.push({i:cur.i,r:cur.r,g:cur.g,ok:false,given:'(shown)'}); doneSet.add(cur.i);
   const h=$('host'); h.dataset.locked='1'; h.querySelectorAll('input,button').forEach(x=>x.disabled=true);
   paint(); markClue(); $('fb').innerHTML='<b>The answer: '+esc(sol)+'</b>'+(cur.r.tag?' · '+esc(cur.r.tag):'')+'. '+esc(cur.r.note||'')+' It will come back, so you can get it on your own.';
-  const last=doneSet.size>=N; showNext(last?()=>finish(true):()=>{ closeCard(); }, last?'See your result':'Carry on');
+  const last=doneSet.size>=N; showNext(last?()=>finish(true):()=>{ closeCard(); }, last?'See your result':'Carry on', 0, true);
 }
 /* what this run did to the learner's mistakes, in one plain line */
 function ringLine(){
@@ -1200,7 +1213,10 @@ function finish(won,again){
   $('rAgain').onclick=()=>{ dropRun(); seeResultBtn(false); closeCard(); reset(); paint(); };
 }
 $('again').onclick=()=>{ dropRun(); seeResultBtn(false); reset(); paint(); };
-$('scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') closeCard(); });
+/* a tap outside the card closes it only when it began outside too (7 Dec 2026: a swipe that ended past the card's edge closed it) */
+let scrimDown=false;
+$('scrim').addEventListener('pointerdown',e=>{ scrimDown=e.target.id==='scrim'; });
+$('scrim').addEventListener('click',e=>{ if(e.target.id==='scrim'&&scrimDown) closeCard(); scrimDown=false; });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('scrim').hidden) closeCard(); });
 
 /* ══ BOARD — the Challenge for one topic, opened from that topic's page ══

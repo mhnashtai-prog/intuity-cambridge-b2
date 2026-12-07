@@ -61,15 +61,20 @@
         grab(top);
         cnt.textContent = at ? at + ' of ' + n + ' sorted' : '';
       }
+      /* 7 Dec 2026 (the pupils: a touch on the screen counted as an answer): only a clear sideways swipe
+         answers, at least 90 px and twice as far across as down; a scroll the browser takes over
+         (pointercancel) or a drift while reading puts the card back and answers nothing */
       function grab(el){
-        let x0 = null, dx = 0;
-        el.addEventListener('pointerdown', e => { if (busy || host.dataset.locked) return; x0 = e.clientX; dx = 0; el.classList.add('drag'); try { el.setPointerCapture(e.pointerId); } catch (er) {} });
-        el.addEventListener('pointermove', e => { if (x0 == null) return; dx = e.clientX - x0;
-          el.style.transform = `translate(${dx}px,-50%) rotate(${dx / 16}deg)`;
-          sl.style.opacity = dx < -20 ? Math.min(1, -dx / 90) : 0; sr.style.opacity = dx > 20 ? Math.min(1, dx / 90) : 0; });
-        const up = () => { if (x0 == null) return; x0 = null; el.classList.remove('drag'); sl.style.opacity = sr.style.opacity = 0;
-          if (dx > 70) pick(1); else if (dx < -70) pick(0); else el.style.transform = 'translate(0,-50%) rotate(0deg)'; };
-        el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+        let x0 = null, y0 = 0, dx = 0, dy = 0;
+        const back = () => { el.style.transform = 'translate(0,-50%) rotate(0deg)'; };
+        el.addEventListener('pointerdown', e => { if (busy || host.dataset.locked) return; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; el.classList.add('drag'); try { el.setPointerCapture(e.pointerId); } catch (er) {} });
+        el.addEventListener('pointermove', e => { if (x0 == null) return; dx = e.clientX - x0; dy = e.clientY - y0;
+          const across = Math.abs(dx) > Math.abs(dy) ? dx : 0;
+          el.style.transform = `translate(${across}px,-50%) rotate(${across / 16}deg)`;
+          sl.style.opacity = across < -20 ? Math.min(1, -across / 90) : 0; sr.style.opacity = across > 20 ? Math.min(1, across / 90) : 0; });
+        const end = sure => { if (x0 == null) return; x0 = null; el.classList.remove('drag'); sl.style.opacity = sr.style.opacity = 0;
+          if (sure && Math.abs(dx) >= 90 && Math.abs(dx) > 2 * Math.abs(dy)) pick(dx > 0 ? 1 : 0); else back(); };
+        el.addEventListener('pointerup', () => end(true)); el.addEventListener('pointercancel', () => end(false));
       }
       const fly = (el, side) => { el.style.transform = `translate(${side ? 130 : -130}%,-46%) rotate(${side ? 22 : -22}deg)`; el.style.opacity = 0; };
       function pick(side){

@@ -730,17 +730,25 @@ function wireSteps(steps,tick,cue,after){
   const keep=()=>{ if(clips.length){ last=clips.slice(); m.hidden=false; } };
   const idle=msg=>{ keep(); if(last.length) showNext(); on=false; busy=false; tok++; cue(false); s.classList.remove('rec'); label(last.length?'Say it again':'Say it'); m.disabled=false; plain(msg||(last.length?'Tap Play mine to hear yourself.':hintOf())); };
   const voice=(fn,t)=>{ busy=true; label('Listening…'); const my=++tok; fn(t,()=>{ if(my!==tok) return; busy=false; label('Stop'); step(); }); };
-  m.onclick=()=>{ if(!last.length) return; hush(); let k=0, ci=0; plain('');
-    const back=()=>{ while(k<steps.length&&steps[k].maya) k++; if(k>=steps.length) return plain(''); const st=steps[k++];
+  /* 8 Dec 2026 (the owner, recording Part 2: "if a person does not reach the 1 minute or 30 seconds, the user is not able
+     to stop it voluntarily and listen to his performance"): Play mine shows as soon as his first turn is kept; a tap on it
+     during the run ends the run there and plays what he has said (Beatriz only between turns he answered) */
+  let want=false;
+  const playMine=()=>{ if(!last.length) return; hush(); let k=0, ci=0; plain('');
+    const back=()=>{ while(k<steps.length&&steps[k].maya) k++; if(k>=steps.length||ci>=last.length) return plain(''); const st=steps[k++];
       if(st.bea){ her(st.bea); return sayAs(st.bea,back); }
       if(st.rec&&last[ci]){ plain(''); return play(last[ci++],back); } back(); };
     back(); };
+  m.onclick=()=>{ if(on){ on=false; busy=false; tok++; hush(); cue(false);
+      if(MIC.rec&&MIC.rec.state==='recording'){ want=true; recStop(); } else { idle(); playMine(); } return; }
+    playMine(); };
   const step=()=>{ if(!on) return; if(j>=steps.length){ after&&after(); return idle('Tap Play mine to hear yourself.'); }
     const st=steps[j++];
     if(st.maya){ plain('Listen: Maya…'); return voice(Array.isArray(st.maya)?sayList:say,st.maya); }
     if(st.bea){ her(st.bea); return voice(sayAs,st.bea); }
     label('Stop'); plain(st.hint); const base=spent, t1=Date.now();
-    recStart(x=>{ if(st.clock) tick(base+x); if(st.at45&&x>=45) cue(true); },st.rec).then(u=>{ if(st.clock) spent+=(Date.now()-t1)/1000; clips.push(u); MIC.url=null; cue(false); step(); })
+    recStart(x=>{ if(st.clock) tick(base+x); if(st.at45&&x>=45) cue(true); },st.rec).then(u=>{ if(st.clock) spent+=(Date.now()-t1)/1000; clips.push(u); MIC.url=null; cue(false); m.hidden=false; m.disabled=false;
+      if(want){ want=false; idle(); playMine(); return; } step(); })
       .catch(()=>idle('The microphone is off. Say it aloud anyway, with the moves.')); };
   s.onclick=()=>{
     if(busy){ tok++; hush(); busy=false; label('Stop'); step(); return; }   /* skip her line */

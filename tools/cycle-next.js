@@ -9,6 +9,9 @@
    and steps aside while a results card or other dialog is open, or in a round's focus mode. */
 (function () {
   'use strict';
+  /* 8 Dec 2026 (the owner, on 5 sentences: "a pill that is replicating and goes up the screen"): a page that loads this twice
+     (its own tag and writing-chrome.js) draws one pill, never two climbing over each other */
+  if (window.__cycleNext) return; window.__cycleNext = 1;
   if (window.top !== window) return;
   var task, stops, P = new URLSearchParams(location.search);
   /* 2 Dec 2026: Speaking's ring (skills/speaking/cycle.html?part=N) uses the same pill. Its stops share pages
@@ -35,6 +38,7 @@
     var mine = P.get('task') || P.get('type') || '';
     var tm = /^writing-(\w+)/.exec(P.get('topic') || ''); if (!mine && tm) mine = TOPIC[tm[1]] || '';
     if (mine === 'narrative') mine = 'story';
+    if (mine && ['essays', 'emails', 'articles', 'reviews', 'story', 'reports'].indexOf(mine) < 0) mine = '';   /* ?type=fa,op… names card sets (Study cards), not a task */
     if (mine && mine !== task) return;
   }
 

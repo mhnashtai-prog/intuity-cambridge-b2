@@ -14,7 +14,7 @@
   'use strict';
   /* 4 Dec 2026 (audit: the ring said "Covered 100%" after seven taps, before a page had loaded): a stop where he does
      something is done once he has done it, not when it is opened. A page calls spDid(part, stop) at that moment (stop
-     0 Listen, 1 Learn, 3 Game, 4 Sort it, 5 Rehearse; 07 Speak counts its own SPOKEN), and the ring
+     0 Listen, 1 Learn, 3 Game, 4 Sort it, 5 Rehearse: codes, not the ring's numbers since its six stops of 8 Dec 2026; 06 Speak counts its own SPOKEN), and the ring
      (skills/speaking/cycle.html) reads 'intuity.scycle.did.pN'. Like a visit, it lasts a week. */
   window.spDid = function (pn, stop) { try { var k = 'intuity.scycle.did.p' + pn, o = JSON.parse(localStorage.getItem(k) || '{}');
     o[stop] = Date.now(); localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} };
@@ -44,27 +44,39 @@
     var DO = (new URLSearchParams(location.search).get('do') || '');
     document.documentElement.classList.add('sring'); if (DO) document.documentElement.setAttribute('data-do', DO);
     var css = document.createElement('style');
-    css.textContent = 'html.sring .wr-foot,html.sring .wr-stages,html.sring .stage-row,html.sring .onward{display:none!important}' +
+    css.textContent = '.sp-roof{display:flex;justify-content:center;gap:.25rem;margin:-.25rem 0 .35rem;white-space:nowrap}' +
+      '.sp-roof a{color:#4A4541;display:inline-block;padding:.45rem .7rem;font:700 .6875rem/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;-webkit-tap-highlight-color:transparent}' +
+      '.sp-roof a.on{color:#14110E;background:rgba(118,118,128,.12);border-radius:999px}' +
+      'html.sring .wr-foot,html.sring .wr-stages,html.sring .stage-row,html.sring .onward{display:none!important}' +
       'html.sring[data-do=listen] #spk,html.sring[data-do=speak] #lis{display:none!important}';
     document.head.appendChild(css);
     /* 4 Dec 2026 (the owner: "it says Part 2, but there is a back arrow that says Part 2… should the subtitle tell the
        user the page they are visiting?"): the back link names the Part, the subtitle names the stop, in the ring's words */
     var Q = new URLSearchParams(location.search), VIEW = Q.get('view') || 'list', MODE = Q.get('mode') || '';
-    var STOP = here === 'practise' ? (DO === 'speak' ? '07 Speak' : '01 Listen')
-      : here === 'structures' ? (MODE === 'mine' ? '06 Rehearse' : '02 Learn')
-      : here === 'games' ? (VIEW === 'play' ? '04 Game' : '03 Useful expressions')
-      : /\/sort\.html$/.test(path) ? '05 Sort it' : '';
+    /* 8 Dec 2026: six stops, as Writing's; Learn and Sort it are the two tabs of 03 Exercises */
+    var STOP = here === 'practise' ? (DO === 'speak' ? '06 Speak' : '01 Listen')
+      : here === 'structures' ? (MODE === 'mine' ? '05 Rehearse' : '03 Exercises')
+      : here === 'games' ? (VIEW === 'play' ? '04 Game' : '02 Useful expressions')
+      : /\/sort\.html$/.test(path) ? '03 Exercises' : '';
+    /* 03 Exercises' two tabs, Learn · Sort it, under the title line, as Writing's Exercises roof */
+    var EX = (here === 'structures' && MODE !== 'mine') || /\/sort\.html$/.test(path);
+    var tabs = function () { if (!EX || document.querySelector('nav.sp-roof')) return; var top = document.querySelector('.header-top'); if (!top) return;
+      var n = document.createElement('nav'); n.className = 'sp-roof roof'; n.setAttribute('aria-label', 'Exercises');
+      var on = /\/sort\.html$/.test(path) ? 1 : 0;
+      n.innerHTML = [['Learn', '/skills/speaking/five.html?part=' + part], ['Sort it', '/skills/speaking/sort.html?part=' + part]].map(function (t, i) {
+        return '<a href="' + t[1] + '"' + (i === on ? ' class="on" aria-current="page"' : '') + '>' + t[0] + '</a>'; }).join('');
+      top.parentNode.insertBefore(n, top.nextSibling); };
     var title = function () { var t = document.querySelector('.app-subtitle'), want = 'Speaking \u00b7 ' + STOP; if (!t || !STOP) return;
       if (t.textContent !== want) t.textContent = want;
       /* a page that writes its own subtitle later (after its data loads) is put back to the stop's name */
       if (!t.__stopWatch && window.MutationObserver) { t.__stopWatch = 1; new MutationObserver(function () { if (t.textContent !== want) t.textContent = want; }).observe(t, { childList: true, characterData: true, subtree: true }); } };
-    var back = function () { title();
+    var back = function () { title(); tabs();
       [].forEach.call(document.querySelectorAll('a.back-link,#back,a.back'), function (a) {
         if (a.tagName !== 'A') { a.onclick = function (e) { e.preventDefault(); location.href = RING; }; return; }
         a.href = RING; a.target = '_top'; a.textContent = '\u2190 Part ' + part;
       });
     };
-    var nx = document.createElement('script'); nx.src = '/tools/cycle-next.js?v=10'; nx.defer = true;
+    var nx = document.createElement('script'); nx.src = '/tools/cycle-next.js?v=11'; nx.defer = true;
     var go = function () { back(); setTimeout(back, 400); document.body.appendChild(nx); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     return;

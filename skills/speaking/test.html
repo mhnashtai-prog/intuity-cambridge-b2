@@ -209,6 +209,7 @@ html[data-do=speak] #script{background:none;box-shadow:none;border-top:0;padding
 html[data-do=speak] #script .vis.shown{margin:0 0 .4rem}
 html[data-do=speak] .deck-say:empty::before{content:'Tap Speak to begin \2193';color:var(--ink)}
 html:not([data-do=speak]) .paper-wait{display:none}
+.pl.paus{opacity:1}.pl.paus .dot{width:11px;height:12px;border-radius:0;opacity:.8;background:linear-gradient(90deg,#3A3632 0 34%,transparent 34% 66%,#3A3632 66%)}
 .pl.mine{border-color:var(--ink);color:var(--ink)}.pl.mine .tri{border-left-color:var(--sage)}
 .lbk{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#A8553A;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style>
@@ -499,7 +500,7 @@ let HIDE=null;   /* after a first go at a topic, your turns show their stage tag
 function tagsOff(i){ const el=$('L'+i); if(el) el.classList.remove('tags'); }
 /* which pill is lit: the next thing to do */
 function lit(which){ deck.lis.classList.toggle('on',which==='lis'); deck.spk.classList.toggle('on',which==='spk'); }
-function label(btn,t){ btn.querySelector('span').textContent=t; }
+function label(btn,t){ btn.querySelector('span').textContent=t; btn.classList.toggle('paus',t==='Pause'); }   /* 8 Dec 2026: Pause wears the pause sign, never the record dot */
 function mark(i){
   if(document.documentElement.getAttribute('data-do')==='speak'){ let cur=null;
     document.querySelectorAll('#script .vis').forEach(v=>{ const k=+((v.previousElementSibling||{}).id||'L-1').slice(1); v.classList.remove('shown'); if(k<=i) cur=v; });
@@ -595,10 +596,10 @@ function record(i,my){ return new Promise(async done=>{
   const t0=Date.now(); let chunks=[], r=null;
   if(st){ try{ r=new MediaRecorder(st); REC=r; r.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); }; r.start(); }catch(e){ r=null; } }
   if(!firstWord){ firstWord=true; ST.first=(ST.first||[]).concat(Math.round((performance.now()-T0)/1000)).slice(-20); save(); }
-  deck.spk.classList.add('rec'); deck.el.classList.add('rec'); lit('spk'); say('Your turn · speak now · tap when you finish');
+  deck.spk.classList.add('rec'); deck.el.classList.add('rec'); lit('spk'); deck.mine.hidden=true; say('Your turn · speak, then tap Done');
   const fmt=k=>Math.floor(k/60)+':'+String(k%60).padStart(2,'0');
-  label(deck.spk,'0:00');
-  const tick=setInterval(()=>{ const t=(Date.now()-t0)/1000; deck.prog.style.width=Math.min(100,t/secs*100)+'%'; label(deck.spk,fmt(Math.floor(t))); if(t>=secs&&ENDTURN){ const e=ENDTURN; ENDTURN=null; e(false); } },200);
+  label(deck.spk,'Done · 0:00');
+  const tick=setInterval(()=>{ const t=(Date.now()-t0)/1000; deck.prog.style.width=Math.min(100,t/secs*100)+'%'; label(deck.spk,'Done · '+fmt(Math.floor(t))); if(t>=secs&&ENDTURN){ const e=ENDTURN; ENDTURN=null; e(false); } },200);
   ENDTURN=(dropped)=>{ clearInterval(tick); deck.spk.classList.remove('rec'); deck.el.classList.remove('rec'); deck.prog.style.width='0'; label(deck.spk,'Pause');
     const took=Math.round((Date.now()-t0)/1000);
     const keep=(u,bl)=>{ if(dropped) return done(false);
@@ -617,8 +618,9 @@ async function speak(){
        turn is kept, a pause offers to stop there and listen back; Speak still goes on from where it paused */
     /* 8 Dec 2026 (the owner: "the pause and listen and speak should be more intuitive on the central screen"): the pause
        puts two pills side by side in the deck, Speak to go on and My answers to stop there and listen */
-    if(ANS.length){ say('Paused · go on, or listen to yourself'); deck.mine.hidden=false; label(deck.mine,'My answers');
-      deck.mine.onclick=()=>{ SAT=SEQ.length; idle(); finish(); }; }
+    label(deck.spk,'Go on');
+    if(ANS.length){ say('Paused · go on, or listen to yourself'); deck.mine.hidden=false; label(deck.mine,'My answers'); }
+    else say('Paused · tap Go on');
     return; }
   deck.mine.hidden=true;
   if(FINISHED) return;
@@ -640,7 +642,7 @@ async function speak(){
     if(s.k==='head') continue;
     if(i>SAT0) await wait(GAP(SEQ[i-1],s),my); if(my!==run) return;
     if(isTurn(s)){ const ok=await record(i,my); if(my!==run||!ok) return; SAT=i+1; if(MODE==='spk') label(deck.spk,'Pause'); continue; }
-    say(cue(i)); await playStep(s,i,my); if(my!==run) return; }
+    say(cue(i)); if(ANS.length&&MODE==='spk') deck.mine.hidden=false; await playStep(s,i,my); if(my!==run) return; }
   SAT=SEQ.length; idle(); finish();
 }
 function cue(i){ const s=SEQ[i]; if(s.k==='look') return 'Look at the task · then it’s you';
@@ -659,6 +661,9 @@ if('mediaSession' in navigator){ try{
   ['seekbackward','seekforward','previoustrack','nexttrack'].forEach(a=>{ try{ navigator.mediaSession.setActionHandler(a,null); }catch(e){} });
 }catch(e){} }
 deck.spk.onclick=()=>speak();
+/* 8 Dec 2026 (the owner: "when the clock is running, there is nothing to indicate that I can pause, listen or continue"): each
+   moment names its taps. His turn: Done · 0:12. Maya talking: Pause, and My answers once a turn is kept. Paused: Go on and My answers. */
+deck.mine.onclick=()=>{ if(FINISHED) return; stopAll(); SAT=SEQ.length; idle(); finish(); };
 /* 2 Dec 2026: the Speaking ring's 01 Listen and 07 Speak open this page with ?do=listen|speak: that pill is lit and
    breathes twice, nothing plays by itself (a tap is his, as Speak means speak) */
 if(P.get('do')==='speak'||P.get('do')==='listen'){ const b=P.get('do')==='speak'?'spk':'lis'; lit(b); deck[b].classList.add('nudge'); setTimeout(()=>deck[b].classList.remove('nudge'),2600); }

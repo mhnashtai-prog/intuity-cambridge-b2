@@ -34,6 +34,10 @@
   pills, as Writing's: Practise (here) · Structures (the five moves) · Drills
   (Maya's drill for this Part) · Games (the phrase game, this Part's
   phrases). Without ?part it is the whole test (the menu's Full test pill).
+  THREE PILLS, ONE JOB EACH (8 Dec 2026, the owner): in 06 Speak inside the ring,
+  left = Maya (Start, Pause, Continue, Next), middle = you (Speak, Done),
+  right = your recording (Play, Stop). Exactly one pill is live at a time (two when paused).
+  Maya never starts your turn: after her last line the middle pill waits for a tap on Speak.
 ═══════════════════════════════════════════════════════════════════════════
 -->
 <style>
@@ -208,6 +212,7 @@ html[data-do=speak] .deck-say{display:block!important;font-size:.8rem;color:var(
 html[data-do=speak] #script{background:none;box-shadow:none;border-top:0;padding:0}
 html[data-do=speak] #script .vis.shown{margin:0 0 .4rem}
 html[data-do=speak] .deck-say:empty::before{content:'Tap Speak to begin \2193';color:var(--ink)}
+html.tri[data-do=speak] .deck-say:empty::before{content:'Tap Start to begin \2193'}   /* 8 Dec 2026: in the three-pill version the first pill is Start */
 html:not([data-do=speak]) .paper-wait{display:none}
 .pl.paus{opacity:1}
 /* THREE PILLS (owner, 8 Dec 2026: "can there be three pills? they appear below the clock: speak pause play"): 06 Speak in the ring */
@@ -219,6 +224,7 @@ html.tri .pl.off{opacity:.32;pointer-events:none;box-shadow:none}
 html.tri .pl.on.off{border-color:#C9C1B4}.pl.paus .dot{width:11px;height:12px;border-radius:0;opacity:.8;background:linear-gradient(90deg,#3A3632 0 34%,transparent 34% 66%,#3A3632 66%)}
 .pl.mine{border-color:var(--ink);color:var(--ink)}.pl.mine .tri{border-left-color:var(--sage)}
 .lbk{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#A8553A;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.foot,.more{display:none!important}
 </style>
 </head>
 <body>
@@ -266,6 +272,7 @@ html.tri .pl.on.off{border-color:#C9C1B4}.pl.paus .dot{width:11px;height:12px;bo
 'use strict';
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const P=new URLSearchParams(location.search);
+if(P.get('do')) document.documentElement.setAttribute('data-do',P.get('do'));
 const KEY='be2.speakTest';
 let ST={}; try{ ST=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} };
@@ -501,8 +508,11 @@ function vis(v){
 /* ── the run: LISTEN plays up to your turn; SPEAK records it ── */
 let took0=false, run=0, STREAM=null, REC=null, ANS=[], firstWord=false, SKIP=-1, FINISHED=false, started=false, ENDTURN=null;
 const deck={ lis:$('lis'), spk:$('spk'), pau:$('pau'), mine:$('mine'), prog:$('prog'), el:$('deck'), clk:$('clk3') };
+/* 8 Dec 2026 (the owner): three pills, one job each (see the header note). AWAIT = Maya has finished and the page waits
+   for his tap on Speak; PAUSED = he paused Maya (Continue and Play are live); MINEK = which of his answers is playing (-1 = none) */
+let AWAIT=null, PAUSED=false, MINEK=-1;
 const TRI=(()=>{ let r=''; try{ r=sessionStorage.getItem('intuity.scycle')||''; }catch(e){} return !!PART&&r===String(PART)&&P.get('do')==='speak'; })();
-if(TRI){ document.documentElement.classList.add('tri'); deck.clk.hidden=false; deck.pau.hidden=false; deck.mine.hidden=false; }
+if(TRI){ document.documentElement.classList.add('tri'); deck.clk.hidden=false; deck.lis.hidden=false; deck.pau.hidden=true; deck.mine.hidden=false; }
 let PAUSEAFTER=false;
 /* 28 Nov 2026 (a reviewer): while Speak runs, one line says whose turn it is; the very first time,
    that a whisper is fine (a family can hear a 15-year-old talking to his phone) */
@@ -510,15 +520,19 @@ function say(t){ const el=$('say'); el.textContent=t||''; el.classList.toggle('o
 const spokeKey=()=>PART?PART+':'+(TOPIC||''):'t'+TESTN;   /* TOPIC is settled by build(), so read it late */
 let HIDE=null;   /* after a first go at a topic, your turns show their stage tags only: you build the answer */
 function tagsOff(i){ const el=$('L'+i); if(el) el.classList.remove('tags'); }
-/* which pill is lit: the next thing to do */
-function lit(which){ deck.lis.classList.toggle('on',which==='lis'); deck.spk.classList.toggle('on',which==='spk'); }
-function label(btn,t){ if(TRI&&btn===deck.spk) t=ENDTURN?'Done':'Speak'; if(TRI&&btn===deck.mine&&t!=='Stop') t='Play';
-  btn.querySelector('span').textContent=t; if(!TRI) btn.classList.toggle('paus',t==='Pause'); triPaint(); }
-/* the three pills: Speak (go on; Done while he talks), Pause (while the Part runs), Play (once a turn is kept) */
-function triPaint(){ if(!TRI||!deck.pau) return; const run_=MODE==='spk'&&!FINISHED, maya=run_&&!ENDTURN;
-  deck.spk.hidden=false; deck.mine.hidden=false;
-  deck.spk.classList.toggle('off',maya||FINISHED); deck.pau.classList.toggle('off',!run_); deck.mine.classList.toggle('off',!ANS.length);
-  deck.spk.classList.toggle('on',!run_&&!FINISHED||!!ENDTURN); deck.mine.classList.toggle('on',FINISHED&&!!ANS.length); }   /* 8 Dec 2026: Pause wears the pause sign, never the record dot */
+/* which pill is lit: the next thing to do (the three-pill version paints itself in triPaint) */
+function lit(which){ if(TRI) return; deck.lis.classList.toggle('on',which==='lis'); deck.spk.classList.toggle('on',which==='spk'); }
+function label(btn,t){ if(TRI){ triPaint(); return; } btn.querySelector('span').textContent=t; btn.classList.toggle('paus',t==='Pause'); }
+/* THE THREE PILLS, one job each; exactly one is live at a time (two while paused):
+     left   Maya:      Start → Pause (she talks) → Continue (paused) → Next (finished)
+     middle you:       Speak (waits for your tap) → Done (the clock runs)
+     right  recording: Play (once a turn is kept; paused, waiting or finished) → Stop (playing) */
+function setPill(b,t,live){ b.querySelector('span').textContent=t; b.classList.toggle('off',!live); b.classList.toggle('on',live); b.classList.remove('busy'); b.setAttribute('aria-disabled',live?'false':'true'); }
+function triPaint(){ if(!TRI) return;
+  const you=!!ENDTURN, wait=!!AWAIT, maya=MODE==='spk'&&!you&&!wait&&!FINISHED, mineOn=MINEK>=0, hasRec=ANS.some(a=>a.url);
+  setPill(deck.lis, FINISHED?'Next':maya?'Pause':PAUSED?'Continue':!started?'Start':'Pause', FINISHED||maya||(PAUSED&&!mineOn)||!started);
+  setPill(deck.spk, you?'Done':'Speak', you||wait);
+  setPill(deck.mine, mineOn?'Stop':'Play', hasRec&&(wait||PAUSED||FINISHED||mineOn)); }
 function mark(i){
   if(document.documentElement.getAttribute('data-do')==='speak'){ let cur=null;
     document.querySelectorAll('#script .vis').forEach(v=>{ const k=+((v.previousElementSibling||{}).id||'L-1').slice(1); v.classList.remove('shown'); if(k<=i) cur=v; });
@@ -535,7 +549,7 @@ function mark(i){
   if(!PART&&$('parts')) $('parts').querySelectorAll('button').forEach(b=>{ const n=+b.dataset.p; b.classList.toggle('on',n===p); b.classList.toggle('done',n<p); });
 }
 function jump(n){ const i=SEQ.findIndex(s=>s.k==='head'&&s.part===n); if(i<0) return; stopAll(); idle(); LAT=i; listen(); }
-function stopAll(){ run++; hush(); if(ENDTURN){ const e=ENDTURN; ENDTURN=null; e(true); } }
+function stopAll(){ run++; hush(); if(AWAIT){ const a=AWAIT; AWAIT=null; a(false); } if(ENDTURN){ const e=ENDTURN; ENDTURN=null; e(true); } }
 function wait(ms,my){ return new Promise(r=>{ const t0=Date.now(); const tk=()=>{ if(my!==run||SKIP>=0) return r(); if(Date.now()-t0>=ms) return r(); setTimeout(tk,100); }; tk(); }); }
 const nextYou=i=>{ while(i<SEQ.length&&SEQ[i].k!=='you') i++; return i; };
 /* the microphone: asked for once, on the first tap, kept open for the Part (nothing is uploaded) */
@@ -630,24 +644,19 @@ function record(i,my){ return new Promise(async done=>{
   };
 }); }
 function pauseNow(){ stopAll(); idle(); lit('spk');                      /* a tap while Maya talks pauses */
-  /* 8 Dec 2026 (the owner: "the pause and listen and speak should be more intuitive on the central screen") */
-  if(TRI){ say(ANS.length?'Paused · Speak goes on · Play listens':'Paused · Speak goes on'); triPaint(); return; }
+  /* 8 Dec 2026 (the owner): Pause is Maya's pill; Continue (left) goes on, Play (right) listens to his answers */
+  if(TRI){ PAUSED=true; say(ANS.length?'Paused · Continue, or Play to hear yourself':'Paused · tap Continue'); triPaint(); return; }
   label(deck.spk,'Go on');
   if(ANS.length){ say('Paused · go on, or listen to yourself'); deck.mine.hidden=false; label(deck.mine,'My answers'); }
   else say('Paused · tap Go on'); }
 deck.pau.onclick=()=>{ if(ENDTURN){ PAUSEAFTER=true; const e=ENDTURN; ENDTURN=null; e(false); triPaint(); return; } if(MODE==='spk') pauseNow(); };
 async function speak(){
+  if(AWAIT){ stopMine(); const a=AWAIT; AWAIT=null; a(true); return; }  /* his tap on Speak starts his turn */
   if(ENDTURN){ const e=ENDTURN; ENDTURN=null; e(false); return; }   /* done talking: on to Maya */
   if(MODE==='spk'){ pauseNow(); return; }
   if(FINISHED) return;
-  if(TRI) PAUSEAFTER=false;
-  if(false){
-    /* 8 Dec 2026 (the owner: he "has to complete the entire interview before being able to click and listen"): once a
-       turn is kept, a pause offers to stop there and listen back; Speak still goes on from where it paused */
-    /* 8 Dec 2026 (the owner: "the pause and listen and speak should be more intuitive on the central screen"): the pause
-       puts two pills side by side in the deck, Speak to go on and My answers to stop there and listen */
-    return; }
-  deck.mine.hidden=true;
+  PAUSED=false; PAUSEAFTER=false;
+  if(!TRI) deck.mine.hidden=true;
   if(FINISHED) return;
   /* 4 Dec 2026 (the owner, after the fix: "now it has reversed: starts low, then shoots up"): asking for the microphone on
      the first tap opened it while Maya's first line began. Nothing opens it before his first turn now; the phone asks
@@ -666,8 +675,11 @@ async function speak(){
   for(let i=SAT;i<SEQ.length;i++){ const s=SEQ[i]; SAT=i; mark(i); SKIP=-1; warm(i);
     if(s.k==='head') continue;
     if(i>SAT0) await wait(GAP(SEQ[i-1],s),my); if(my!==run) return;
-    if(isTurn(s)){ const ok=await record(i,my); if(my!==run||!ok) return; SAT=i+1; if(PAUSEAFTER){ PAUSEAFTER=false; pauseNow(); return; } if(MODE==='spk') label(deck.spk,'Pause'); continue; }
-    say(cue(i)); if(ANS.length&&MODE==='spk') deck.mine.hidden=false; await playStep(s,i,my); if(my!==run) return; }
+    if(isTurn(s)){
+      /* 8 Dec 2026: Maya has finished; the clock does not start until he taps Speak */
+      if(TRI){ const go=await new Promise(r=>{ AWAIT=r; say('Your turn · tap Speak'); triPaint(); }); AWAIT=null; if(my!==run||!go) return; }
+      const ok=await record(i,my); if(my!==run||!ok) return; SAT=i+1; if(PAUSEAFTER){ PAUSEAFTER=false; pauseNow(); return; } if(MODE==='spk') label(deck.spk,'Pause'); continue; }
+    say(cue(i)); if(ANS.length&&MODE==='spk'&&!TRI) deck.mine.hidden=false; await playStep(s,i,my); if(my!==run) return; }
   SAT=SEQ.length; idle(); finish();
 }
 function cue(i){ const s=SEQ[i]; if(s.k==='look') return 'Look at the task · then it’s you';
@@ -675,24 +687,30 @@ function cue(i){ const s=SEQ[i]; if(s.k==='look') return 'Look at the task · th
   let j=i+1; while(j<SEQ.length&&SEQ[j].k==='head') j++;
   const next=j<SEQ.length&&isTurn(SEQ[j]);
   return who+(next?' · then it’s you':' · your turn is coming')+(!ST.whisper&&next?' · a whisper is fine':''); }
-deck.lis.onclick=()=>listen();
+/* the left pill: in the three-pill version it is Maya's (Start, Pause, Continue, Next); otherwise it is Listen */
+function stopMine(){ if(MINEK<0) return; MINEK=-1; PL.onended=null; try{ PL.pause(); }catch(e){} triPaint(); }
+function nextMine(recs){ MINEK++; if(MINEK>=recs.length) return stopMine(); AUD=PL; PL.src=recs[MINEK].url; PL.onended=()=>nextMine(recs); PL.play().catch(stopMine); triPaint(); }
+deck.lis.onclick=()=>{ if(!TRI||FINISHED) return listen();
+  if(MODE==='spk'&&!ENDTURN&&!AWAIT) return pauseNow();
+  if(!MODE&&!ENDTURN&&!AWAIT){ stopMine(); speak(); } };
 /* 24 Nov 2026 (the owner: 'it continues on my smart watch'): the iPhone shows any page's sound
    in Now Playing (Lock Screen, Control Centre, Apple Watch). Name it, and make its buttons
    do what the pills do, so a pause there is a real pause and never fought by the watchdog. */
 if('mediaSession' in navigator){ try{
   navigator.mediaSession.metadata=new MediaMetadata({title:PART?'Speaking · Part '+PART+' · '+NAMES[PART]:'Speaking · Full test',artist:'Maya, Tomás and Beatriz',album:'INTUITY · Cambridge B2'});
-  navigator.mediaSession.setActionHandler('pause',()=>{ const m=MODE; if(m&&!ENDTURN){ stopAll(); idle(); lit(m); } });
-  navigator.mediaSession.setActionHandler('play',()=>{ if(!MODE&&!ENDTURN&&!FINISHED) listen(); });
+  navigator.mediaSession.setActionHandler('pause',()=>{ const m=MODE; if(!m||ENDTURN||(TRI&&AWAIT)) return; if(TRI&&m==='spk') pauseNow(); else{ stopAll(); idle(); lit(m); } });
+  navigator.mediaSession.setActionHandler('play',()=>{ if(!MODE&&!ENDTURN&&!FINISHED) (TRI?deck.lis.onclick:listen)(); });
   ['seekbackward','seekforward','previoustrack','nexttrack'].forEach(a=>{ try{ navigator.mediaSession.setActionHandler(a,null); }catch(e){} });
 }catch(e){} }
 deck.spk.onclick=()=>speak();
 /* 8 Dec 2026 (the owner: "when the clock is running, there is nothing to indicate that I can pause, listen or continue"): each
-   moment names its taps. His turn: Done · 0:12. Maya talking: Pause, and My answers once a turn is kept. Paused: Go on and My answers. */
-deck.mine.onclick=()=>{ if(FINISHED) return; PAUSEAFTER=false; stopAll(); SAT=SEQ.length; idle(); finish(); if(TRI&&deck.mine.onclick) deck.mine.onclick(); };
-if(TRI) label(deck.mine,'Play');
+   moment names its taps. His turn: Done · 0:12. Maya talking: Pause. Paused: Continue, and Play once a turn is kept. */
+deck.mine.onclick=()=>{ if(TRI){ if(MINEK>=0) return stopMine(); const recs=ANS.filter(a=>a.url); if(!recs.length) return; hush(); nextMine(recs); return; }
+  if(FINISHED) return; PAUSEAFTER=false; stopAll(); SAT=SEQ.length; idle(); finish(); if(deck.mine.onclick) deck.mine.onclick(); };
+triPaint();   /* the first look of the three pills: Start live, the others off (after MODE exists) */
 /* 2 Dec 2026: the Speaking ring's 01 Listen and 07 Speak open this page with ?do=listen|speak: that pill is lit and
    breathes twice, nothing plays by itself (a tap is his, as Speak means speak) */
-if(P.get('do')==='speak'||P.get('do')==='listen'){ const b=P.get('do')==='speak'?'spk':'lis'; lit(b); deck[b].classList.add('nudge'); setTimeout(()=>deck[b].classList.remove('nudge'),2600); }
+if(P.get('do')==='speak'||P.get('do')==='listen'){ const b=TRI?'lis':(P.get('do')==='speak'?'spk':'lis'); lit(b); deck[b].classList.add('nudge'); setTimeout(()=>deck[b].classList.remove('nudge'),2600); }
 /* ── the review: your answers next to a model, and the one page that fixes each Part ── */
 const FIX={1:['Practise Part 1: react, respond, develop, contrast','/skills/speaking/five.html?part=1'],2:['Practise the long turn: compare, guess, sum up','/skills/speaking/five.html?part=2'],
   3:['Practise Part 3: move on, give a view, decide','/skills/speaking/five.html?part=3'],4:['Practise Part 4: opinion, reason, the other side','/skills/speaking/five.html?part=4']};
@@ -707,13 +725,14 @@ function finish(){
   stopAll(); FINISHED=true; deck.lis.classList.remove('busy'); label(deck.lis,'Next'); lit('lis'); deck.spk.hidden=!TRI;
   /* 4 Dec 2026 (audit): the empty line used to fall back to "Tap Speak to begin", with Speak gone */
   say('Done · listen to yourself');
-  /* 8 Dec 2026 (the owner: "ideally, there is no need to scroll down to listen"): the deck's middle pill plays all his
-     turns in order, where Speak was; the review below keeps each one beside its model */
+  /* 8 Dec 2026 (the owner: "ideally, there is no need to scroll down to listen"): the deck's pill plays all his
+     turns in order; the review below keeps each one beside its model. In the three-pill version the right pill
+     (Play, Stop) already does this, so only the two-pill pages take over deck.mine here. */
   const recs0=ANS.filter(a=>a.url);
-  if(recs0.length){ deck.mine.hidden=false; label(deck.mine,'Play mine'); let k=-1;
-    const stopMine=()=>{ k=-1; PL.onended=null; try{ PL.pause(); }catch(e){} label(deck.mine,'Play mine'); deck.mine.classList.remove('busy'); };
-    const nextMine=()=>{ k++; if(k>=recs0.length) return stopMine(); AUD=PL; PL.src=recs0[k].url; PL.onended=nextMine; PL.play().catch(nextMine); };
-    deck.mine.onclick=()=>{ if(k>=0) return stopMine(); hush(); label(deck.mine,'Stop'); nextMine(); }; }
+  if(recs0.length&&!TRI){ deck.mine.hidden=false; label(deck.mine,'Play mine'); let k=-1;
+    const stopMine2=()=>{ k=-1; PL.onended=null; try{ PL.pause(); }catch(e){} label(deck.mine,'Play mine'); deck.mine.classList.remove('busy'); };
+    const nextMine2=()=>{ k++; if(k>=recs0.length) return stopMine2(); AUD=PL; PL.src=recs0[k].url; PL.onended=nextMine2; PL.play().catch(nextMine2); };
+    deck.mine.onclick=()=>{ if(k>=0) return stopMine2(); hush(); label(deck.mine,'Stop'); nextMine2(); }; }
   else deck.mine.hidden=!TRI;
   triPaint();
   ST[CNT]=Math.max(ST[CNT]||0,TESTN); if(PART&&ANS.some(a=>a.part===PART)) ST['spoken'+PART]=(ST['spoken'+PART]||0)+1; save();   /* SPOKEN · n on the Part's ring */

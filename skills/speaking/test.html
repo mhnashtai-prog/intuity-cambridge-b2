@@ -209,6 +209,7 @@ html[data-do=speak] #script{background:none;box-shadow:none;border-top:0;padding
 html[data-do=speak] #script .vis.shown{margin:0 0 .4rem}
 html[data-do=speak] .deck-say:empty::before{content:'Tap Speak to begin \2193';color:var(--ink)}
 html:not([data-do=speak]) .paper-wait{display:none}
+.pl.mine{border-color:var(--ink);color:var(--ink)}.pl.mine .tri{border-left-color:var(--sage)}
 .lbk{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#A8553A;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style>
 </head>
@@ -236,6 +237,7 @@ html:not([data-do=speak]) .paper-wait{display:none}
     <div class="pills">
       <button type="button" class="pl on" id="lis"><i class="tri" aria-hidden="true"></i><span>Listen</span></button>
       <button type="button" class="pl" id="spk"><i class="dot" aria-hidden="true"></i><span>Speak</span></button>
+      <button type="button" class="pl mine" id="mine" hidden><i class="tri" aria-hidden="true"></i><span>My answers</span></button>
     </div>
     <div class="prog" aria-hidden="true"><i id="prog"></i></div>
   </div>
@@ -488,7 +490,7 @@ function vis(v){
 
 /* ── the run: LISTEN plays up to your turn; SPEAK records it ── */
 let took0=false, run=0, STREAM=null, REC=null, ANS=[], firstWord=false, SKIP=-1, FINISHED=false, started=false, ENDTURN=null;
-const deck={ lis:$('lis'), spk:$('spk'), prog:$('prog'), el:$('deck') };
+const deck={ lis:$('lis'), spk:$('spk'), mine:$('mine'), prog:$('prog'), el:$('deck') };
 /* 28 Nov 2026 (a reviewer): while Speak runs, one line says whose turn it is; the very first time,
    that a whisper is fine (a family can hear a 15-year-old talking to his phone) */
 function say(t){ const el=$('say'); el.textContent=t||''; el.classList.toggle('on',!!t); }
@@ -613,9 +615,12 @@ async function speak(){
   if(MODE==='spk'){ stopAll(); idle(); lit('spk');                     /* a tap while Maya talks pauses */
     /* 8 Dec 2026 (the owner: he "has to complete the entire interview before being able to click and listen"): once a
        turn is kept, a pause offers to stop there and listen back; Speak still goes on from where it paused */
-    if(ANS.length){ const el=$('say'); el.innerHTML='Paused · <button type="button" class="lbk" id="lbk">Listen back now ›</button>'; el.classList.add('on');
-      $('lbk').onclick=()=>{ SAT=SEQ.length; idle(); finish(); }; }
+    /* 8 Dec 2026 (the owner: "the pause and listen and speak should be more intuitive on the central screen"): the pause
+       puts two pills side by side in the deck, Speak to go on and My answers to stop there and listen */
+    if(ANS.length){ say('Paused · go on, or listen to yourself'); deck.mine.hidden=false; label(deck.mine,'My answers');
+      deck.mine.onclick=()=>{ SAT=SEQ.length; idle(); finish(); }; }
     return; }
+  deck.mine.hidden=true;
   if(FINISHED) return;
   /* 4 Dec 2026 (the owner, after the fix: "now it has reversed: starts low, then shoots up"): asking for the microphone on
      the first tap opened it while Maya's first line began. Nothing opens it before his first turn now; the phone asks
@@ -670,7 +675,15 @@ const CHECK={1:['I reacted before I answered','I gave a reason or an example','I
 function finish(){
   stopAll(); FINISHED=true; deck.lis.classList.remove('busy'); label(deck.lis,'Next'); lit('lis'); deck.spk.hidden=true;
   /* 4 Dec 2026 (audit): the empty line used to fall back to "Tap Speak to begin", with Speak gone */
-  say('Done · listen back below ↓');
+  say('Done · listen to yourself');
+  /* 8 Dec 2026 (the owner: "ideally, there is no need to scroll down to listen"): the deck's middle pill plays all his
+     turns in order, where Speak was; the review below keeps each one beside its model */
+  const recs0=ANS.filter(a=>a.url);
+  if(recs0.length){ deck.mine.hidden=false; label(deck.mine,'Play mine'); let k=-1;
+    const stopMine=()=>{ k=-1; PL.onended=null; try{ PL.pause(); }catch(e){} label(deck.mine,'Play mine'); deck.mine.classList.remove('busy'); };
+    const nextMine=()=>{ k++; if(k>=recs0.length) return stopMine(); AUD=PL; PL.src=recs0[k].url; PL.onended=nextMine; PL.play().catch(nextMine); };
+    deck.mine.onclick=()=>{ if(k>=0) return stopMine(); hush(); label(deck.mine,'Stop'); nextMine(); }; }
+  else deck.mine.hidden=true;
   ST[CNT]=Math.max(ST[CNT]||0,TESTN); if(PART&&ANS.some(a=>a.part===PART)) ST['spoken'+PART]=(ST['spoken'+PART]||0)+1; save();   /* SPOKEN · n on the Part's ring */
   $('review').innerHTML='<p class="paper-wait">Listening back to your answers…</p>';
   Promise.all(ANS.map(a=>a.measured||null)).then(review,review);
@@ -720,7 +733,7 @@ function review(){
   $('review').querySelectorAll('[data-model]').forEach(b=>b.onclick=()=>{ hush(); run++; const my=run; playList(ANS[+b.dataset.model].model,()=>my===run); });
   $('review').querySelectorAll('.ck').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true'));
   const sb=$('sendT'); if(sb) sb.onclick=()=>sendTeacher(recs);
-  $('review').scrollIntoView({behavior:'smooth'});
+  { const r=$('review'), d=deck.el.getBoundingClientRect(); scrollTo({top:Math.max(0,r.getBoundingClientRect().top+scrollY-d.bottom-8),behavior:'smooth'}); }
 }
 function sendTeacher(recs){
   const ext=t=>/mp4|aac|m4a/.test(t)?'m4a':/ogg/.test(t)?'ogg':'webm';

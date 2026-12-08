@@ -35,7 +35,7 @@
     var INSIDE = [
       ['Watch', /\/writing\/(watch|how-essay|how-answer)\.html$/],
       ['Models', /\/writing\/(samples|build|cue-cards-print)\.html$/],   /* 8 Dec 2026: six stops, Samples is a tab of 02 Models */
-      ['Useful expressions', /\/writing\/phrases\.html$/],
+      ['Useful expressions', /\/writing\/(phrases|essays\/essay-model|emails\/email-model|articles\/article-model|reviews\/reviews-cards|reports\/reports-cards|narrative\/narrative-cards)\.html$/],   /* 8 Dec 2026: the Model page's Useful expressions is 03 */
       ['Exercises', /\/writing\/(practice|five|expressions-gapfill)\.html$/],   /* 7 Dec 2026: 5 sentences moved to Exercises; 8 Dec the Gap-fill */
       ['Games', /\/writing\/games\/|\/challenge\/(challenge|boardgame)\.html$/],
       ['Write', /\/writing\/(write\.html|[a-z]+\/[a-z]+-plan\.html)$/]
@@ -47,7 +47,7 @@
   var want = 'Writing · ' + (at < 9 ? '0' : '') + (at + 1) + ' ' + stops.list[at][0];
 
   window.RING_SUB = want;   /* tools/writing-roof.js keeps its subtitle to this, so the two never pull against each other */
-  var SEL = '.app-subtitle, .rf-sub, #pageSubtitle, #ccSub, .cc-sub, .wr-fixed > span';
+  var SEL = '.app-subtitle, .rf-sub, #pageSubtitle, #ccSub, .cc-sub, .wr-fixed > span';   /* the Model pages' header is drawn by writing-chrome.js */
   function title() {
     [].forEach.call(document.querySelectorAll(SEL), function (t) {
       if (t.textContent !== want) t.textContent = want;

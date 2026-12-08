@@ -713,3 +713,15 @@ Array.prototype.forEach.call(document.querySelectorAll('.wr-filters'), function 
 (function () { try { if (!/essay|[?&](type|task)=essays|[?&]type=fa/i.test(location.pathname + location.search)) return;
   if (document.querySelector('script[src*="essay-routes.js?v=8"]')) return;
   var s = document.createElement('script'); s.src = '/tools/essay-routes.js?v=8'; s.defer = true; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
+
+/* USEFUL EXPRESSIONS (8 Dec 2026, the owner: "refer to useful expressions and phrases as a consistent label because
+   coursebooks use them as well"; "the ring should use the same page and pill across"): the Model page's Phrases view
+   is Useful expressions, the ring's 03 opens it (?view=phrases), and Write it's pill opens the same view */
+(function () { try {
+  var b = document.getElementById('mbPhrases'); if (b) b.textContent = 'Useful expressions';
+  /* inside a ring the Model page is 03: its Next stop pill, as every stop has (cycle-next.js checks the rest) */
+  if (sessionStorage.getItem('intuity.cycle.task') && !document.querySelector('script[src*="cycle-next.js"]')) {
+    var nx = document.createElement('script'); nx.src = '/tools/cycle-next.js?v=10'; nx.defer = true; document.head.appendChild(nx); }
+  if (new URLSearchParams(location.search).get('view') !== 'phrases') return;
+  var n = 0; (function go() { if (typeof window.setView === 'function') window.setView('phrases'); else if (n++ < 40) setTimeout(go, 100); })();
+} catch (e) {} })();

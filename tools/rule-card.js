@@ -38,8 +38,8 @@
   function has(rule) { return !!(rule && Array.isArray(rule.lines) && rule.lines.length); }
   function show(rule, topic) {
     if (!has(rule)) return;
-    need('link', 'href', '/tools/five-card.css?v=7');
-    need('script', 'src', '/tools/five-card.js?v=7', function () {
+    need('link', 'href', '/tools/five-card.css?v=8');
+    need('script', 'src', '/tools/five-card.js?v=8', function () {
       /* Use opens, Watch out closes, the rest (Tip, From Portuguese) sit between */
       var L = rule.lines, use = L[0], watch = null, mid = [];
       L.slice(1).forEach(function (l) { if (/watch/i.test(l[0]) && !watch) watch = l; else mid.push(l); });

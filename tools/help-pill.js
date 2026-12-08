@@ -174,7 +174,7 @@
     if (tag === 'link') el.rel = 'stylesheet'; else el.onload = ok;
     (document.head || document.documentElement).appendChild(el);
   }
-  need('link', 'href', '/tools/five-card.css?v=7');
+  need('link', 'href', '/tools/five-card.css?v=8');
 
   var css =
     /* 1 Dec 2026 (owner: "please", after a pupil's-eye check: the plain cream pill sat among the answer chips and read as one more answer):
@@ -218,7 +218,7 @@
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Help: ' + H.task);
     document.body.appendChild(pill); document.body.appendChild(ov);
     function open() {
-      need('script', 'src', '/tools/five-card.js?v=7', function () {
+      need('script', 'src', '/tools/five-card.js?v=8', function () {
         ov.innerHTML = '<div class="hp-sheet">' + cardHTML() + '<button type="button" class="hp-go">Got it</button></div>';
         ov.hidden = false; ov.querySelector('.hp-go').focus();
       });

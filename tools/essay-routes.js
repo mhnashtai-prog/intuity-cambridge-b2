@@ -6,15 +6,15 @@
      Your view (Opinion; Agree & Disagree is the same essay and is folded in) · For & against · Problems · Causes · The future
    The data keeps its own names (other code looks them up), so this script only changes
    what the pupil reads: the strip items, the kickers, and one line above the strip.
-   Include on a page:  <script src="/tools/essay-routes.js?v=8" defer></script> */
+   Include on a page:  <script src="/tools/essay-routes.js?v=9" defer></script> */
 (function () {
   'use strict';
   var MAP = {
-    'for & against': 'For & against',   /* 25 Nov 2026 (the owner): the coursebooks' term, the one pupils learn */ 'opinion': 'Opinion', 'agree & disagree': 'Opinion',   /* 1 Dec 2026 (the owner): Opinion, the Samples' word too */
+    'for & against': 'For & against',   /* 25 Nov 2026 (the owner): the coursebooks' term, the one pupils learn */ 'opinion': 'Opinion', 'agree & disagree': 'Agree & disagree',   /* 1 Dec 2026 (the owner): Opinion, the Samples' word too; 8 Dec 2026 (the owner: "agree & disagree is missing both from the list and outline mode"): its own type again */
     'problems & solutions': 'Problems', 'problem & solution': 'Problems', 'cause & effect': 'Causes and effects',   /* 1 Dec 2026 (the owner: a UK coursebook's words; "Causes" alone read as unfinished) */
-    'speculation & trends': 'The future', 'speculation, generalisation & trends': 'The future'
+    'speculation & trends': 'Speculation', 'speculation, generalisation & trends': 'Speculation'   /* 8 Dec 2026 (the owner: "future should be called Speculation") */
   };
-  var HIDE = 'agree & disagree';            /* a second "Opinion" in a strip would only confuse */
+  var HIDE = '';   /* 8 Dec 2026: Agree & disagree shows again, under its own name */
   var KICK = /(^|·\s*|\s)(For & Against|Opinion|Agree & Disagree|Problems & Solutions|Cause & Effect|Speculation, Generalisation & Trends|Speculation & Trends)(?=\s*(·|$))/;
   /* 17 Nov 2026 (the owner, after a real paper): the question does not pick the extras, the pupil
      does; the link opens Maya's clip, one real question answered five ways */

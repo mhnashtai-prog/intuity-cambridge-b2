@@ -88,4 +88,22 @@ for task in TASKS:
             cards.append({'id': t['id'], 'name': t['title'], 'kind': t.get('kind', ''), 'q': t.get('question', ''), 'lines': lines})
     out['tasks'][task] = cards
     print(task, len(cards), 'cards', [len(c['lines']) for c in cards])
+# ONE PART AT A TIME (8 Dec 2026, the owner: "another pill to test 5 hooks, thesis, body 1, body 2…"): an essay part's pool is every
+# Answer A's sentence for that part plus the Phrase ladder's belts (data/writing/phrase-ladder.json: five ways of saying each move in
+# one topic), since Answer A opens 24 of 26 essays with the same expression by design; the page deals no expression twice on a card.
+lad = json.load(open(os.path.join(ROOT, 'data/writing/phrase-ladder.json')))['tasks']['essay']['jobs']
+LMAP = {'hook': 'Opening sentence', 'weigh': 'Essay aim', 'reason1': 'First point', 'reason2': 'Second point', 'otherside': 'Second point',
+        'ownidea': 'Your own idea', 'conclusion': 'Conclusion'}
+parts = {}
+for c in out['tasks']['essays']:
+    for l in c['lines']: parts.setdefault(l['label'], []).append({'t': l['t'], 'label': c['name']})
+for job, part in LMAP.items():
+    for b in (lad.get(job) or {}).get('belt', []):
+        segs = re.findall(r'\{([^}]*)\}', b); keyed = next((x for x in segs if '[' in x), None)
+        if not keyed: continue
+        t = b.replace('{' + keyed + '}', '«' + keyed + '»', 1)
+        t = re.sub(r'\{([^}]*)\}', r'\1', t)
+        parts.setdefault(part, []).append({'t': t, 'label': 'Phones in class'})
+out['parts'] = {'essays': parts}
+print('essay parts', {k: len(v) for k, v in parts.items()})
 json.dump(out, open(os.path.join(ROOT, 'data/writing/gapfill-models.json'), 'w'), ensure_ascii=False, indent=1)

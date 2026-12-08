@@ -125,7 +125,7 @@ var SKILLS = {
        of Look it up, and it is a tile of its own. */
     /* 19 Nov 2026 (a learner: "my question is How do I give my opinion?"): the one
        cross-task reference, phrases by what you want to say; it keeps Essentials' grouping */
-    {name:"Useful expressions", glyph:"❝", hint:"Learn them, one step at a time", url:"skills/writing/phrases-ladder.html"},   /* 21 Nov 2026: the ladder is the way in; the list is one tap away on it */
+    {name:"Useful expressions", glyph:"❝", hint:"The phrases, by what you want to say", url:"skills/writing/phrases.html"},   /* 8 Dec 2026: the ladder retired; the list is the page */   /* 21 Nov 2026: the ladder is the way in; the list is one tap away on it */
     {name:"Compare", glyph:"⇄", hint:"Same topic, two tasks", url:"skills/writing/compare.html"},
     /* 14 Nov 2026: Practice (Finish it…) moved into each task's Practise it, so this
        tile keeps what belongs to no one task, and a name that is not "Practise" twice */
@@ -184,6 +184,9 @@ var TASKROOFS = {
        models, ‹ 1 / 13 ›, is the first tab and the ring's 03 Models */
     /* 7 Dec 2026 (the owner: "the kid is here to find a model and leave"; "a simplified page will benefit the kid"):
        Models is the gallery alone; 5 sentences, a learning routine, moved to the Exercises roof */
+    /* 8 Dec 2026 (the owner: "reduce steps, tapping, duplicates"): 02 Samples and 03 Models were one job, looking at finished
+       answers; one stop now, 02 Models, opening on Samples */
+    {name:"Samples", url:"skills/writing/samples.html?task={k}"},
     {name:"Models", url:"skills/writing/build.html?type={k}&view=models&embed=1"},
     /* 22 Nov 2026 (the owner): the Guided essay straight after Basics, essays only: the core
        phrases of Basics seen at once in a whole essay (introduce, then the model, then variety) */
@@ -204,7 +207,8 @@ var TASKROOFS = {
   practise:{ name:"Exercises", items:[
     /* "Exercises", not "Practice" or "Rounds": the door is Practise it (14 Nov 2026) */
     {name:"Exercises", url:"skills/writing/practice.html?task={k}"},
-    {name:"Recall", url:"skills/writing/recall.html?task={k}"},
+    /* 8 Dec 2026: Recall (a phrase's key word from its first letter) was the Gap-fill's job done again; the Gap-fill takes its place */
+    {name:"Gap-fill", url:"skills/writing/expressions-gapfill.html?task={k}"},
     /* 7 Dec 2026: 5 sentences (its Learn them ladder and ○○○○○) is an exercise, so it lives with the drills, 05 Exercises */
     {name:"5 sentences", url:"skills/writing/five.html?task={k}"}
   ]}

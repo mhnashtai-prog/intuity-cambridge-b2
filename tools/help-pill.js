@@ -17,7 +17,7 @@
       how: ['Answer every question; nothing is shown until you Submit. Typed linkers: any one that does the same job counts.',
             'Read your result: each part says how many you got, and Fix next opens the stop that practises it.',
             'Go through the review: every option says what it does, so a not yet teaches you something.'],
-      tip: 'Take it before 07 Write. Ready means you know the parts; writing puts them together.' }],
+      tip: 'Take it before 06 Write. Ready means you know the parts; writing puts them together.' }],
     [/\/writing\/revision\.html/, { label: 'Revision', task: 'Ten cards for one task',
       open: 'Ten sentences from real answers, one at a time: send each card to its side before its fuse burns out.',
       how: ['The title asks this card\u2019s question, and it can change from card to card: read it before you swipe.',
@@ -162,7 +162,7 @@
       how: ['Choose an exercise in the row at the top.',
             'Full, Intro, Body or End practises the whole text or one part of it.',
             'A phrase not yet right comes back later.'],
-      tip: 'Recall, beside Exercises, asks for the phrases from memory.' }]
+      tip: 'Gap-fill, beside Exercises, asks for the phrases from memory, five a card.' }]
   ];
   var H = null;
   for (var i = 0; i < HELP.length; i++) if (HELP[i][0].test(P + Q)) { H = HELP[i][1]; break; }

@@ -34,10 +34,9 @@
     /* pages one step inside a stop, by the stop's name (the ring's stop names do not change) */
     var INSIDE = [
       ['Watch', /\/writing\/(watch|how-essay|how-answer)\.html$/],
-      ['Samples', /\/writing\/samples\.html$/],
-      ['Models', /\/writing\/(build|cue-cards-print)\.html$/],
-      ['Useful expressions', /\/writing\/(phrases-ladder|phrases)\.html$/],
-      ['Exercises', /\/writing\/(practice|recall|five)\.html$/],   /* 7 Dec 2026: 5 sentences moved to 05 */
+      ['Models', /\/writing\/(samples|build|cue-cards-print)\.html$/],   /* 8 Dec 2026: six stops, Samples is a tab of 02 Models */
+      ['Useful expressions', /\/writing\/phrases\.html$/],
+      ['Exercises', /\/writing\/(practice|five|expressions-gapfill)\.html$/],   /* 7 Dec 2026: 5 sentences moved to Exercises; 8 Dec the Gap-fill */
       ['Games', /\/writing\/games\/|\/challenge\/(challenge|boardgame)\.html$/],
       ['Write', /\/writing\/(write\.html|[a-z]+\/[a-z]+-plan\.html)$/]
     ];

@@ -1,7 +1,7 @@
 /* THE RING'S NEXT STOP (1 Dec 2026, the owner: "fix them", after a pupil's-eye walk of the Writing cycle:
    stops 01–06 ended with nowhere to go but back, and a 15-year-old alone asked "what now?").
    On a page opened from a task's cycle, one quiet pill at the bottom left, Help's twin, names the ring's
-   next stop ("Next stop · 04 Useful expressions ›": "stop", so it is never taken for a page's own Next, as Exercises' next line) and opens it, noting the visit as the ring does
+   next stop ("Next stop · 03 Useful expressions ›": "stop", so it is never taken for a page's own Next, as Exercises' next line) and opens it, noting the visit as the ring does
    (intuity.cycle.<task>). The ring itself stays as it is: no Next on it. Nothing on 07 Write (the last stop),
    nothing outside a cycle, nothing in a frame. The stops come from the ring (cycle.html writes them to
    sessionStorage 'intuity.cycle.stops' when it opens), so the two never disagree.
@@ -38,10 +38,13 @@
     if (mine && mine !== task) return;
   }
 
+  /* a page that is a tab of a stop counts as that stop (8 Dec 2026, six stops): the Models tabs are 02 Models, the Exercises tabs 04 Exercises */
+  var ALIAS = { '/skills/writing/build.html': '/skills/writing/samples.html', '/skills/writing/cue-cards-print.html': '/skills/writing/samples.html',
+    '/skills/writing/five.html': '/skills/writing/practice.html', '/skills/writing/expressions-gapfill.html': '/skills/writing/practice.html' };
   var here = -1;
   stops.list.forEach(function (s, i) {
     if (here >= 0) return;
-    try { var u = new URL(s[1], location.origin); if (u.pathname !== (/\/writing\/five\.html$/.test(location.pathname) ? '/skills/writing/practice.html' : location.pathname)) return;   /* 7 Dec 2026: 5 sentences is a tab of 05 Exercises */
+    try { var u = new URL(s[1], location.origin); if (u.pathname !== (ALIAS[location.pathname] || location.pathname)) return;
       if (SPK && ['do', 'mode', 'view'].some(function (k) { return (u.searchParams.get(k) || '') !== (P.get(k) || (k === 'view' && /useful-expressions/.test(u.pathname) ? 'list' : '')); })) return;
       here = i; } catch (e) {}
   });
@@ -72,7 +75,7 @@
       var SK = 'intuity.cycle.' + task, st;
       try { st = JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { st = {}; }
       var done = st.done || [], at = st.at || {}; if (done.indexOf(nx) < 0) done.push(nx); at[nx] = Date.now();   /* the ring's tick lasts a week from here (1 Dec 2026) */
-      try { localStorage.setItem(SK, JSON.stringify({ cur: nx, done: done, at: at })); } catch (e) {}
+      try { localStorage.setItem(SK, JSON.stringify(SPK ? { cur: nx, done: done, at: at } : { cur: nx, done: done, at: at, v: 6 })); } catch (e) {}
     });
     document.body.appendChild(a);
     /* a page that scrolls gets room at its end, so its last button (Exercises' Check) can always come clear of the pill */

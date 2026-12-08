@@ -95,7 +95,7 @@
 } catch (e) {} })();
 /* THE RING'S NAME (4 Dec 2026): inside a Writing ring the subtitle names the page's stop ("Writing · 05 Exercises"; tools/ring-title.js) */
 (function () { try { if (!/^\/skills\/(writing|challenge)\//.test(location.pathname) || !sessionStorage.getItem('intuity.cycle.task')) return;
-  var s = document.createElement('script'); s.src = '/tools/ring-title.js?v=4'; s.defer = true; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
+  var s = document.createElement('script'); s.src = '/tools/ring-title.js?v=5'; s.defer = true; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
 /* THE ROUTE (30 Nov 2026 – 5 Jan 2027): each page opened is noted on the phone for /route.html (tools/route.js) */
 /* THE CYCLE, ON TRIAL (1 Dec 2026): a page opened from a task's cycle (skills/writing/cycle.html) leads back
    to the cycle, not to the Writing menu; the menu forgets the cycle when it opens */
@@ -123,11 +123,11 @@
 } catch (e) {} })();
 (function () { try { if (window.top !== window) return; var sc = document.createElement('script'); sc.src = '/tools/route.js?v=1'; (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 /* THE HELP PILL (27 Nov 2026): one pill, one corner, a FiveCard on tap; only where help is written (tools/help-pill.js) */
-(function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=25'; sc.defer = true;
+(function () { try { var sc = document.createElement('script'); sc.src = '/tools/help-pill.js?v=26'; sc.defer = true;
   (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 /* THE NEXT PILL (29 Nov 2026): one quiet pill at the end of something, offering another clever page on
    the same material, the kind of thinking named first (tools/next-pill.js) */
-(function () { try { var sc = document.createElement('script'); sc.src = '/tools/next-pill.js?v=5'; sc.defer = true;
+(function () { try { var sc = document.createElement('script'); sc.src = '/tools/next-pill.js?v=6'; sc.defer = true;
   (document.head || document.documentElement).appendChild(sc); } catch (e) {} })();
 
 /* The subtitle sits centred under INTUITY, a little clear of the back link (27 Nov 2026: long topic

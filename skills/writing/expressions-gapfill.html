@@ -45,6 +45,11 @@ html.gx-embed #app{padding:4px 2px 8px}
 .ln{list-style:none;margin:0;padding:0;counter-reset:n}
 .ln li{counter-increment:n;display:grid;grid-template-columns:1.5rem 1fr;gap:.35rem;padding:11px 0;border-bottom:1px solid var(--rule);font:400 1.02rem/1.9 Geist,system-ui,sans-serif}
 .ln li:last-child{border-bottom:0}
+.ln li .lb{grid-column:2;display:block;margin:0 0 -2px;font:600 .6rem/1.3 'Geist Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#8A8378}
+.ln li .lb+span{grid-column:2;margin-top:-6px}
+.ln li:has(.lb){row-gap:0}
+.ln .ph{font-weight:600;color:var(--ink)}
+.gc .q{margin:6px 0 2px;font:400 .86rem/1.4 Geist,system-ui,sans-serif;color:var(--dim);font-style:italic}
 .ln li::before{content:counter(n);font:600 .7rem/2.6 'Geist Mono',monospace;color:var(--sage)}
 .g{white-space:nowrap}
 .g{white-space:nowrap}
@@ -112,7 +117,7 @@ const EXTRA = { essay: { start: ['It is common [knowledge] that …', 'There has
    in that order (a ladder paragraph's), and &embed=1 is the page inside the ladder's practice, its header hidden and
    its height told to the ladder. A paragraph's unsubmitted round is kept on its own. */
 const JOBS = (P.get('jobs') || '').split(',').map(x => x.trim()).filter(Boolean), EMBED = P.get('embed') === '1' && window.parent !== window;
-const PER = 5, CARDS = 4, RK = 'intuity.gapx.' + task + '.run2' + (JOBS.length ? '.' + JOBS.join('+') : ''), SK = 'intuity.gapx.' + task + '.seen', BK = 'intuity.gapx.' + task + '.best' + (JOBS.length ? '.' + JOBS.join('+') : '');
+let PER = 5, CARDS = 4, RK = 'intuity.gapx.' + task + '.run2' + (JOBS.length ? '.' + JOBS.join('+') : ''), SK = 'intuity.gapx.' + task + '.seen', BK = 'intuity.gapx.' + task + '.best' + (JOBS.length ? '.' + JOBS.join('+') : '');
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -120,7 +125,13 @@ const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catc
 const sfx = n => { try { if (window.SFX && SFX.isOn() && SFX[n]) SFX[n](); } catch (e) {} };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nz = s => String(s || '').toLowerCase().replace(/[’´ʼ′‘]/g, "'").replace(/[^a-z']/g, '');
-let D = null, R = null, at = 0;
+let D = null, R = null, at = 0, MODELS = null;
+/* THE MODELS' SENTENCES (8 Dec 2026, the owner: "the original idea of this activity was that it is done with full expressions taken
+   from the models and the blank focuses on a key word practising the key expressions… hooks, thesis, body 1, body 2, body 3,
+   conclusion… the idea of the ladder but refined"): a card is one text's Answer A, its key sentences whole and in order (an essay's
+   Opening sentence, Essay aim, First point, Second point, Your own idea, Conclusion), each key expression in bold with one key word
+   to finish, its first letter given (data/writing/gapfill-models.json, built by tools/build-gapfill-models.py). Three cards a round.
+   Stories keep their kinds of word; a task with no model cards keeps the job cards. */
 
 /* 8 Dec 2026: the Gap-fill is a tab of Exercises (be2-map's practise roof); inside a ring ring-title.js names its stop */
 $('back').href = '/skills/writing/phrases.html?task=' + task;
@@ -149,7 +160,13 @@ function pool() {
   return out;
 }
 /* what he has had comes last: jobs and lines never dealt first, then the oldest */
-function deal() {
+function dealModels() {
+  const seen = get(SK, { jobs: {}, lines: {} }), age = k => seen.jobs['m:' + k] || 0, now = Date.now();
+  const pick = shuffle(MODELS).sort((a, b) => age(a.id) - age(b.id)).slice(0, Math.min(CARDS, MODELS.length));
+  pick.forEach(c => { seen.jobs['m:' + c.id] = now; }); put(SK, seen);
+  return { cards: pick.map(c => ({ id: c.id, name: c.name, q: c.q, lines: c.lines.map(l => ({ t: l.t, label: l.label, a: '' })) })), done: false, second: false, m: 1 };
+}
+function deal() { if (MODELS) return dealModels();
   const seen = get(SK, { jobs: {}, lines: {} }), age = (m, k) => m[k] || 0, jobs = pool();
   const only = JOBS.map(id => jobs.find(j => j.id === id)).filter(Boolean);
   const pick = only.length ? only.slice(0, CARDS) : shuffle(jobs).sort((a, b) => age(seen.jobs, a.id) - age(seen.jobs, b.id)).slice(0, Math.min(CARDS, jobs.length));
@@ -163,6 +180,9 @@ function deal() {
 }
 function save() { if (R && !R.second) put(RK, R); }
 function parts(t) { const m = t.match(/^(.*?)\[([^\]]+)\](.*)$/); return { pre: m[1], w: m[2], post: m[3] }; }
+/* the key expression's marks: bold on the card, gone everywhere else */
+const unmark = s => String(s).replace(/[«»]/g, '');
+const phr = s => esc(s).replace(/«/g, '<span class="ph">').replace(/»/g, '</span>');
 function right(x) { const p = parts(x.t), a = nz(x.a); if (!a) return false;
   return [p.w].concat(x.alt || []).some(w => { const n = nz(w); return a === n || (!x.hint && w[0].toLowerCase() === p.w[0].toLowerCase() && nz(p.w[0] + x.a) === n); }); }
 function left() { return R.cards.reduce((n, c) => n + c.lines.filter(x => !x.a.trim()).length, 0); }
@@ -171,12 +191,12 @@ function card(dir) {
   const c = R.cards[at], ln = c.lines.map((x, i) => {
     const p = parts(x.t), first = x.hint ? '' : p.w[0], rest = x.hint ? p.w : p.w.slice(1), mark = R.done ? (right(x) ? ' ok' : ' ny') : '';
     const w = x.hint ? '7.5' : Math.max(3.2, rest.length * .62 + 1.6).toFixed(1);   /* a verb gap never tells its length */
-    return `<li><span>${esc(p.pre)}<span class="g"><b>${esc(first)}</b><input type="text" data-i="${i}" value="${esc(x.a)}" style="--w:${w}em" class="${mark.trim()}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${x.hint ? 'The verb ' + esc(x.hint) + ' in the right tense' : 'The missing word, starting with ' + esc(first)}"${R.done ? ' readonly' : ''}>${x.hint ? `<i class="hint">(${esc(x.hint)})</i>` : ''}</span>${esc(p.post)}`+
+    return `<li>${x.label ? `<small class="lb">${esc(x.label)}</small>` : ''}<span>${phr(p.pre)}<span class="g"><b>${esc(first)}</b><input type="text" data-i="${i}" value="${esc(x.a)}" style="--w:${w}em" class="${mark.trim()}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${x.hint ? 'The verb ' + esc(x.hint) + ' in the right tense' : 'The missing word, starting with ' + esc(first)}"${R.done ? ' readonly' : ''}>${x.hint ? `<i class="hint">(${esc(x.hint)})</i>` : ''}</span>${phr(p.post)}`+
       (R.done && !right(x) ? `<span class="ans">Not yet · <b>${esc(p.w)}</b></span>` : '') + `</span></li>`; }).join('');
   const n = left(), last = at === R.cards.length - 1;
   $('app').innerHTML = `<div class="deck${R.cards.length - at < 2 ? ' solo' : ''}"><div class="gc" id="gc">
       <div class="k"><i></i><span>${R.second ? 'Second try · ' : ''}Card ${at + 1} of ${R.cards.length}</span></div>
-      <h2 class="t">${esc(c.name)}</h2><span class="bar"></span>
+      <h2 class="t">${esc(c.name)}</h2><span class="bar"></span>${c.q ? `<p class="q">${esc(c.q)}</p>` : ''}
       <p class="ask">${R.done ? 'Your answers' : c.lines.some(x => x.hint) ? 'Put the verb in brackets in the right tense' : 'Finish each word · the first letter is given'}</p>
       <ol class="ln">${ln}</ol></div></div>
     <nav class="inav" aria-label="Cards">
@@ -206,7 +226,7 @@ function go(d) { const n = at + d; if (n < 0 || n >= R.cards.length) return; con
   sfx('soft'); }
 /* 8 Dec 2026: a first try feeds Daily 5, as the ladder and Recall did (both retired): a Not yet comes back as a card, the word's first letter given */
 function daily() { if (R.second) return; try { if (!window.Be2 || !Be2.answer) return;
-  R.cards.forEach(c => c.lines.forEach(x => { if (x.hint || !String(x.a || '').trim()) return;   /* a blank left on Submit is not an answer: it does not flood Daily 5 */ const p = parts(x.t), pre = p.pre.replace(/…/g, '...'), post = p.post.replace(/…/g, '...');
+  R.cards.forEach(c => c.lines.forEach(x => { if (x.hint || !String(x.a || '').trim()) return;   /* a blank left on Submit is not an answer: it does not flood Daily 5 */ const p = parts(x.t), pre = unmark(p.pre).replace(/…/g, '...'), post = unmark(p.post).replace(/…/g, '...');
     let h = 0; for (let i = 0; i < x.t.length; i++) h = (h * 31 + x.t.charCodeAt(i)) | 0;
     Be2.answer('gapfill-' + task, { id: (h >>> 0).toString(36), correct: right(x), kind: 'recall', prompt: (pre + p.w[0] + '___' + post).trim(), answer: (pre + p.w + post).trim(),
       given: right(x) ? '' : String(x.a || '').slice(0, 40), rule: c.name, href: '/skills/writing/expressions-gapfill.html?task=' + task }); })); } catch (e) {} }
@@ -223,18 +243,20 @@ function result() {
     <p class="sub">${Math.round(pct * 100)}%${R.second ? ' · the first try stays the score' : ' · best ' + best + ' / ' + tot + (fresh && got ? ' · new best' : '')}</p>
     <div class="bars">${R.cards.map(c => { const g = c.lines.filter(right).length;
       return `<div class="br"><span>${esc(c.name)}</span><em>${g} of ${c.lines.length}</em><i><s class="${g === c.lines.length ? 'full' : ''}" style="width:${Math.max(4, g / c.lines.length * 100)}%"></s></i></div>`; }).join('')}</div>
-    ${ny.length ? `<div class="rv"><h3>Not yet · ${ny.length}</h3>${ny.map(x => { const p = parts(x.t); return `<p>${esc(p.pre)}<b>${esc(p.w)}</b>${esc(p.post)}</p>`; }).join('')}</div>` : ''}
+    ${ny.length ? `<div class="rv"><h3>Not yet · ${ny.length}</h3>${ny.map(x => { const p = parts(x.t); return `<p>${esc(unmark(p.pre))}<b>${esc(p.w)}</b>${esc(unmark(p.post))}</p>`; }).join('')}</div>` : ''}
     <div class="acts">${ny.length && !R.second ? `<button type="button" class="btn dark" id="again">Try the ${ny.length} not yet</button>` : ''}
       <button type="button" class="btn${ny.length && !R.second ? '' : ' dark'}" id="new">New round</button>
       <button type="button" class="btn" id="look">See my answers</button></div>
   </div></div>`;
   if (pct >= .5 || fresh) try { if (window.Cheer && Cheer.tick) Cheer.tick(document.querySelector('.big')); } catch (e) {}
-  if ($('again')) $('again').onclick = () => { R = { cards: R.cards.map(c => ({ id: c.id, name: c.name, lines: c.lines.filter(x => !right(x)).map(x => ({ t: x.t, a: '' })) })).filter(c => c.lines.length), done: false, second: true }; at = 0; card(); scrollTo(0, 0); };
+  if ($('again')) $('again').onclick = () => { R = { cards: R.cards.map(c => ({ id: c.id, name: c.name, q: c.q, lines: c.lines.filter(x => !right(x)).map(x => ({ t: x.t, label: x.label, a: '' })) })).filter(c => c.lines.length), done: false, second: true }; at = 0; card(); scrollTo(0, 0); };
   $('new').onclick = () => { try { localStorage.removeItem(RK); } catch (e) {} R = deal(); save(); at = 0; card(); scrollTo(0, 0); };
   $('look').onclick = () => { at = 0; card(); scrollTo(0, 0); };
   scrollTo(0, 0);
 }
-fetch(T === 'story' ? '/data/writing/story-words.json' : '/data/writing/phrases-by-job.json').then(r => r.json()).then(d => { D = T === 'story' ? { story: d.jobs } : d;
+Promise.all([fetch(T === 'story' ? '/data/writing/story-words.json' : '/data/writing/phrases-by-job.json').then(r => r.json()),
+  T === 'story' || JOBS.length ? null : fetch('/data/writing/gapfill-models.json?v=1').then(r => r.json()).catch(() => null)]).then(([d, mg]) => { D = T === 'story' ? { story: d.jobs } : d;
+  const mc = mg && mg.tasks && mg.tasks[task]; if (mc && mc.length >= 3) { MODELS = mc; CARDS = 3; RK += '.m'; BK += '.m'; }
   const kept = get(RK, null);
   R = kept && kept.cards && kept.cards.length && !kept.done ? kept : deal(); save(); at = 0; card();
 }).catch(() => { $('app').innerHTML = '<p class="msg">The expressions did not load. Check the connection and try again.</p>'; });

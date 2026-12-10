@@ -186,7 +186,7 @@ var TASKROOFS = {
        Models is the gallery alone; 5 sentences, a learning routine, moved to the Exercises roof */
     /* 8 Dec 2026 (the owner: "reduce steps, tapping, duplicates"): 02 Samples and 03 Models were one job, looking at finished
        answers; one stop now, 02 Models, opening on Samples */
-    {name:"Samples", url:"skills/writing/samples.html?task={k}"},
+    /* 10 Dec 2026 (the owner: "01 now becomes samples; remove samples from models; models is too busy"): Samples is the ring's 01, a page of its own */
     {name:"Models", url:"skills/writing/build.html?type={k}&view=models&embed=1"},
     /* 22 Nov 2026 (the owner): the Guided essay straight after Basics, essays only: the core
        phrases of Basics seen at once in a whole essay (introduce, then the model, then variety) */
@@ -194,7 +194,7 @@ var TASKROOFS = {
     /* 7 Dec 2026 (the owner: "the study cards should be in the middle next to model so that build it moves to the right"):
        the two to look at side by side, then the one to do */
     /* 25 Nov 2026 (the owner: "we lost the ready-made cards next to Build"): Cards is back */
-    {name:"Study cards", url:"skills/writing/cue-cards-print.html?type={print}"},
+    /* 10 Dec 2026 (the owner, from his pupils: "they are the same! the cards are just scrolling the models down pointlessly; the models provide a tabs option and a direction"): Study cards left; the page stays at its address */
     {name:"Build your own", url:"skills/writing/build.html?type={k}&view=models"}   /* 17 Nov: a frame you build, not model essays (those are in door 3) */
     /* 25 Nov 2026 (the owner: Basics must be immediately likeable): Cards left these tabs; the Model
        page is the study card now */

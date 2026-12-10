@@ -43,7 +43,8 @@
   }
 
   /* a page that is a tab of a stop counts as that stop (8 Dec 2026, six stops): the Models tabs are 02 Models, the Exercises tabs 04 Exercises */
-  var ALIAS = { '/skills/writing/build.html': '/skills/writing/samples.html', '/skills/writing/cue-cards-print.html': '/skills/writing/samples.html',
+  /* 10 Dec 2026: 01 Samples and 02 Models are stops of their own again (Models is build.html; Study cards, off its tabs, still counts as 02) */
+  var ALIAS = { '/skills/writing/cue-cards-print.html': '/skills/writing/build.html',
     '/skills/writing/five.html': '/skills/writing/practice.html', '/skills/writing/expressions-gapfill.html': '/skills/writing/practice.html',
     '/skills/speaking/sort.html': '/skills/speaking/five.html' };   /* 8 Dec 2026: Speaking's Sort it is a tab of 03 Exercises */
   /* 8 Dec 2026: the stop opens the Model page with ?view=phrases; the path is what is matched */
@@ -81,7 +82,7 @@
       var SK = 'intuity.cycle.' + task, st;
       try { st = JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { st = {}; }
       var done = st.done || [], at = st.at || {}; if (done.indexOf(nx) < 0) done.push(nx); at[nx] = Date.now();   /* the ring's tick lasts a week from here (1 Dec 2026) */
-      try { localStorage.setItem(SK, JSON.stringify(SPK ? { cur: nx, done: done, at: at } : { cur: nx, done: done, at: at, v: 6 })); } catch (e) {}
+      try { localStorage.setItem(SK, JSON.stringify(SPK ? { cur: nx, done: done, at: at } : { cur: nx, done: done, at: at, v: 7 })); } catch (e) {}
     });
     document.body.appendChild(a);
     /* a page that scrolls gets room at its end, so its last button (Exercises' Check) can always come clear of the pill */

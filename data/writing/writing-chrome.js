@@ -192,6 +192,9 @@ function backLink() {
       back.href = ret.url; back.textContent = '\u2190 ' + (ret.label || 'Structure');
     }
   } catch (e) {}
+  /* 10 Dec 2026 (the owner: "no way of going back"): inside a ring the Plan is opened from Write it, on its
+     question, so its back leads one level up, to Write it, named so */
+  if (STAGE === 'plan' && CYC) { back.href = '/skills/writing/write.html?task=' + GENRE; back.textContent = '\u2190 Write it'; }
   return back;
 }
 /* the question the student chose on the Question page, if there is one */
@@ -288,7 +291,8 @@ function leanHeader() {
      row of its own (Plan, Sample) gets one: the chosen question's type is
      lit, and another type goes back to Question, filtered to it. */
   var filts = Array.prototype.slice.call(shell.querySelectorAll('.filter-bar, .topic-tabs, .register-bar, .nav-tabs, .mode-toggle'));
-  if (!filts.length && G.types) {
+  /* inside a ring the Plan keeps to Write it's question: no row of types that would lead away to another */
+  if (!filts.length && G.types && !(STAGE === 'plan' && CYC)) {
     var cq = null; try { cq = JSON.parse(sessionStorage.getItem('currentQuestion') || 'null'); } catch (e) {}
     var ct = cq && String(cq.essayType || cq.type || '').toLowerCase();
     var tr = el('div', 'topic-tabs wr-typerow');

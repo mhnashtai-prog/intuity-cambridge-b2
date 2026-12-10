@@ -74,7 +74,10 @@
         ids.some(function (id, j) { if (of(task, id) === t) { k = j; return true; } return false; });
         if (k > -1) pick(k); };
     });
-    var on = el.querySelector('.on'); if (on && on.scrollIntoView) try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {}
+    /* the topic in hand is brought to the middle of the row (10 Dec 2026: on Write it it sat off-screen, so the row lit nothing
+       a pupil could see); again after the page's ‹ › arrows have drawn, which can reset the row's scroll */
+    var on = el.querySelector('.on'), mid = function () { if (on && el.clientWidth) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2; };
+    mid(); if (window.requestAnimationFrame) requestAnimationFrame(mid); setTimeout(mid, 250); setTimeout(mid, 800);
   }
   window.WTOPICS = { of: of, row: row, topics: T };
 })();

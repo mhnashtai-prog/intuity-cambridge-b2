@@ -1040,6 +1040,8 @@ body:not(.card-open) #hud{display:none}
   let timerEnd=0, timerMs=0, timerRAF=null, lastSec=-1;
   let stageScore=0, stageCombo=0, stageBestCombo=0, stageHits=0, stageMisses=0, stageRunning=false, stageToken=0;
   let stageFlow=0, missLog=[];
+  /* Storyboard counts words (11 Dec 2026): sbWords blanked, sbOk brought back at the first Check */
+  let sbWords=0, sbOk=0, parWords=0, parOk=0;
 
   function updateHUD(){
     const sN=$('scoreN'); sN.textContent=stageScore; sN.classList.add('pop'); setTimeout(()=>sN.classList.remove('pop'),150);
@@ -1061,7 +1063,7 @@ body:not(.card-open) #hud{display:none}
   }
   function startStage(scale){
     stageToken++; const my=stageToken;
-    stageScore=0; stageCombo=0; stageBestCombo=0; stageHits=0; stageMisses=0; stageFlow=0; missLog=[];
+    stageScore=0; stageCombo=0; stageBestCombo=0; stageHits=0; stageMisses=0; stageFlow=0; missLog=[]; sbWords=0; sbOk=0;
     updateHUD();
     if(timerRAF) cancelAnimationFrame(timerRAF);
     const pill=$('timerPill'), bar=$('timebar'), fill=$('timefill');
@@ -1129,7 +1131,11 @@ body:not(.card-open) #hud{display:none}
     sfxMiss(); updateHUD();
   }
   function grade(){
-    const n=stageHits+stageMisses, a=n?stageHits/n:1;
+    const n=stageHits+stageMisses;
+    /* 11 Dec 2026 (the owner, from a pupil's 240 · Getting there on a two-sentence Introduction: "why such low score"):
+       Storyboard tests words, so its word comes from the words brought back at the first Check, not from sentences;
+       a re-read costs a star, never the word */
+    const a=(game==='story'&&sbWords)?sbOk/sbWords:(n?stageHits/n:1);
     /* 29 Nov 2026: the app's own words for how it went (as every results card), never a letter grade */
     return a>=1?['Perfect','Every one at the first try.']:a>=.85?['Strong','Nearly every one at the first try.']:a>=.6?['Getting there','The not yets come back in Daily 5.']:['Keep going','Play it again: it gets easier every round.'];
   }
@@ -1151,10 +1157,12 @@ body:not(.card-open) #hud{display:none}
   let parSlips=0, parHits0=0;
   function loseStar(){ parSlips++; }   /* the old name stays at every call: it no longer takes a star */
   function earnStars(){
+    if(game==='story'&&parWords){ const slips=(parWords-parOk)+Math.max(0,parSlips-(parWords-parOk));
+      return slips===0?3:(slips<=Math.max(1,Math.round(parWords/4))?2:1); }
     const hits=Math.max(0,stageHits-parHits0);
     return parSlips===0?3:(parSlips<=Math.max(1,Math.round(hits/3))?2:1);
   }
-  function freshStars(){ stars=0; parSlips=0; parHits0=stageHits; }
+  function freshStars(){ stars=0; parSlips=0; parHits0=stageHits; parWords=0; parOk=0; }
   async function fillStars(){
     stars=earnStars(); paintStars(document.body.classList.contains('just-try'));
     const el=$('stars'); if(!el||RM) return;
@@ -1803,7 +1811,7 @@ body:not(.card-open) #hud{display:none}
   }
   function openRecall(i){
     const tokens=RC.st.sents[i].split(/\s+/).filter(Boolean);
-    Object.assign(RC,{idx:i,tokens,blanks:pickBlanks(tokens),found:new Set(),given:new Set(),typed:{},tries:0,reads:0,phase:'read',early:0});
+    Object.assign(RC,{idx:i,tokens,blanks:pickBlanks(tokens),found:new Set(),given:new Set(),typed:{},tries:0,reads:0,phase:'read',early:0,firstOpen:null});
     if(i===0) readyGo(startRead); else startRead();
   }
   function startRead(){
@@ -1864,7 +1872,7 @@ body:not(.card-open) #hud{display:none}
       const k=+inp.dataset.k;
       inp.addEventListener('input',()=>{
         RC.typed[k]=inp.value; inp.classList.remove('bad');
-        if(normW(inp.value)&&normW(inp.value)===normW(RC.tokens[k])) acceptWord(inp,k);
+        if(normW(inp.value)&&sameSpell(inp.value,RC.tokens[k])) acceptWord(inp,k);
       });
       inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const all=[...document.querySelectorAll('#rsent .blank')], j=all.indexOf(inp); if(all[j+1]) all[j+1].focus(); else checkRecall(); } });
     });
@@ -1872,11 +1880,20 @@ body:not(.card-open) #hud{display:none}
     $('rcHint').innerHTML=open?('<b>'+open+'</b> word'+(open===1?'':'s')+' to bring back.'+(RC.tries>=2?' First letters are showing.':'')):'';
     setActions('<button class="btn tinted narrow" id="rcAgain" type="button" '+(RC.reads<3?'':'disabled')+'>Show again<span class="cost">−<svg viewBox="0 0 24 24" aria-label="one star">'+STAR+'</svg></span></button>'+
       '<button class="btn primary" id="rcCheck" type="button">Check</button>');
-    $('rcAgain').onclick=()=>{ if(RC.reads>=3||RC.phase!=='recall') return; loseStar(); registerMiss(null); startRead(); };
+    $('rcAgain').onclick=()=>{ if(RC.reads>=3||RC.phase!=='recall') return; loseStar(); stageCombo=0; updateHUD(); startRead(); };   /* a re-read costs a star and the run, never a Not yet */
     $('rcCheck').onclick=checkRecall;
     const first=document.querySelector('#rsent .blank');
     if(focusFirst&&first) first.focus({preventScroll:true});
   }
+  /* British and US spellings are both right (recognise/recognize, colour/color, analyse/analyze) */
+  const NOZ=/^(advertis|promis|surpris|exercis|compromis|supervis|televis|revis|advis|devis|enterpris|wis|rais|pris|despis|improvis|chastis|merchandis)/;
+  const spell=w=>(NOZ.test(normW(w))?normW(w):normW(w).replace(/is(e|ed|es|ing|ation|ations)$/,'iz$1')).replace(/ys(e|ed|es|ing)$/,'yz$1').replace(/our(s|ed|ing|ite|ites|ful)?$/,'or$1');
+  function sameSpell(a,b){ return normW(a)===normW(b)||spell(a)===spell(b); }
+  /* on Check only: one letter off (or two swapped) in a word of 7 letters or more is the word, spelled for him */
+  function nearSpell(a,b){ a=spell(a); b=spell(b); if(a===b) return true; if(b.length<7||Math.abs(a.length-b.length)>1) return false;
+    let i=0; while(i<a.length&&i<b.length&&a[i]===b[i]) i++;
+    if(a.length===b.length){ if(a.slice(i+1)===b.slice(i+1)) return true; return a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2); }
+    return a.length>b.length?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1); }
   function acceptWord(inp,k){
     RC.found.add(k);
     const span=document.createElement('span'); span.className='rw ok pop'; span.textContent=RC.tokens[k];
@@ -1889,8 +1906,12 @@ body:not(.card-open) #hud{display:none}
   }
   function checkRecall(){
     if(RC.phase!=='recall') return;
+    let near=0;
+    [...RC.blanks].forEach(k=>{ if(!RC.found.has(k)&&!RC.given.has(k)&&RC.typed[k]&&nearSpell(RC.typed[k],RC.tokens[k])){ RC.found.add(k); near++; } });
     const open=[...RC.blanks].filter(k=>!RC.found.has(k)&&!RC.given.has(k));
+    if(RC.tries===0) RC.firstOpen=open.length;
     if(!open.length){ completeRecall(); return; }
+    if(near) paintRecall(false);
     RC.tries++;
     registerMiss(RC.st.label+', sentence '+(RC.idx+1)+': '+open.map(k=>'“'+RC.tokens[k].replace(/[^\w'’-]/g,'')+'”').join(', '));
     logItem(topicKey()+'|'+RC.st.full+'|s'+RC.idx,false); loseStar();
@@ -1910,6 +1931,9 @@ body:not(.card-open) #hud{display:none}
     if(RC.phase==='done'||(RC.phase!=='recall'&&!force)) return;
     const ep=epoch;
     RC.phase='done'; setActions('');
+    { const w=RC.blanks.size, ok=Math.max(0,w-(RC.firstOpen==null?0:RC.firstOpen));
+      sbWords+=w; sbOk+=ok; parWords+=w; parOk+=ok;
+      if(ok) bonus(ok*20,ok===1?'word':'words'); }
     if(!RC.given.size){
       registerHit();
       if(RC.tries===0) logItem(topicKey()+'|'+RC.st.full+'|s'+RC.idx,true);
@@ -2069,6 +2093,7 @@ body:not(.card-open) #hud{display:none}
     $('sumGrade').textContent=win?letter:'';
     $('sumStats').innerHTML=(game==='builder')
       ?'<div><b>'+BD_MOVES.filter(m=>bdPick[m.k]!=null).length+'</b><span>moves</span></div><div><b>'+stageBestCombo+'</b><span>best streak</span></div><div><b>'+earned+'/3</b><span>stars</span></div>'
+      :(game==='story'&&sbWords)?'<div><b>'+sbOk+'/'+sbWords+'</b><span>words</span></div><div><b>'+stageBestCombo+'</b><span>best streak</span></div><div><b>'+earned+'/3</b><span>stars</span></div>'
       :'<div><b>'+stageHits+'</b><span>right</span></div><div><b>'+stageBestCombo+'</b><span>best streak</span></div><div><b>'+earned+'/3</b><span>stars</span></div>';
     const m=missLog.filter(Boolean), mm=$('sumMissed');
     if(m.length){ mm.hidden=false; mm.innerHTML='<h4>Worth another look</h4>'+m.slice(0,4).map(x=>'<p>'+esc(x)+'</p>').join(''); }

@@ -75,7 +75,9 @@ Promise.all((CFG.datasets || []).map(function (d) {
   var first = BANKS[want] ? want : BANKS.findIndex(function (b) { return b; });
   if (first < 0) throw new Error('nothing available yet');
   paintBanks();
-  loadBank(first);
+  /* a set left half-done comes back first (11 Dec 2026) */
+  var lk = KP && !(BANKS[want]) && KP.last(), lb = lk ? +lk.split('-')[0] : -1, ls = lk ? +lk.split('-')[1] : 0;
+  if (lk && BANKS[lb] && BANKS[lb].tests[ls] && KP.load(lk)) loadBank(lb, ls); else loadBank(first);
 }).catch(function (err) {
   $('board').innerHTML = '<div class="loading">Couldn\u2019t load ('
     + esc(err.message) + ').</div>';
@@ -95,14 +97,15 @@ function adopt(j) {
   return s.length ? { doc:j, tests:s } : null;
 }
 
-function loadBank(i) {
+function loadBank(i, s) {
   if (!BANKS[i]) return;
   bi = i; DOC = BANKS[i].doc; TESTS = BANKS[i].tests;
-  paintBanks(); loadTest(0);
+  paintBanks(); loadTest(s || 0);
 }
 function loadTest(i) {
   si = (i + TESTS.length) % TESTS.length;
   qi = 0; answers = {}; marked = false; retrying = false;
+  var kd = KP && KP.load(bi + '-' + si); if (kd) answers = kd.a;
   paintTests(); render();
 }
 var T = function () { return TESTS[si]; };
@@ -338,6 +341,31 @@ function paintBar() {
   $('btnSubmit').disabled = !all || marked;
   $('btnSubmit').textContent = marked ? 'Marked'
     : (left > 0 ? 'Submit \u2014 ' + left + ' to go' : 'Submit');
+  keepBar();
+}
+
+/* KEEP (11 Dec 2026, the owner: "when kids accidentally left the page, they lost their texts… clear, delete, save,
+   retrieve… the same with tests in Use of English and Reading"): a set's answers are kept on the phone as he goes,
+   until he submits; the Keep bar (tools/keep.js) at the end of the card says when, and gives Save, Clear (with Undo)
+   and Saved sets, each with Open › and Delete. A second try is not kept: the first stays the score. */
+var KP = window.Keep ? Keep.drafts('intuity.uoe.draft.' + location.pathname.split('/').pop().replace('.html', '') + '.') : null;
+function keepBar() {
+  if (!KP) return;
+  var id = bi + '-' + si;
+  if (!marked && !retrying) { if (answered()) KP.save(id, answers); else KP.drop(id); }
+  var old = $('board').querySelector('.kp'); if (old) old.remove();
+  if (marked || retrying || (!answered() && !KP.all().length)) return;
+  Keep.bar($('board'), {
+    list: 'Saved sets', noun: 'set', hint: 'Sets you started and have not submitted. Open one to carry on.',
+    items: function () { return KP.all().map(function (x) { var b = +x.id.split('-')[0], t = +x.id.split('-')[1], d = (CFG.datasets || [])[b];
+      return { id: x.id, title: (d ? d.name + ' \u00b7 ' : '') + 'Set ' + (t + 1), sub: Object.keys(x.d.a).length + ' answered', at: x.d.at, here: x.id === id }; }); },
+    at: function () { var d = KP.load(id); return d ? d.at : 0; },
+    has: function () { return answered() > 0; },
+    save: function () { KP.save(id, answers); },
+    clear: function () { var o = answers; answers = {}; KP.drop(id); render(); return function () { answers = o; render(); }; },
+    open: function (x) { var b = +x.split('-')[0], t = +x.split('-')[1]; if (b === bi) loadTest(t); else loadBank(b, t); window.scrollTo(0, 0); },
+    del: function (x) { KP.drop(x); if (x === id) answers = {}; render(); }
+  });
 }
 
 /* ── THE TOOLTIP ────────────────────────────────────────────────────────
@@ -419,6 +447,7 @@ function submit() {
   var qs = questions();
   if (marked || !qs.every(function (q, i) { return answers[keyOf(q, i)] !== undefined; })) return;
   marked = true;
+  if (KP && !retrying) KP.drop(bi + '-' + si);
   var second = retrying; retrying = false;
   if (TEXTS) seenMark((CFG.datasets[bi] || {}).path, 'n' + (T().testNumber || (si + 1)));
   var got = qs.filter(function (q, i) { return isRight(q, i); }).length;

@@ -132,6 +132,8 @@ body{background:var(--bg,#F3F1ED)}
 .qnav button:disabled{opacity:.3;cursor:default}
 .qnav span{font:500 .72rem/1 'Geist Mono',monospace;color:var(--w-dim)}
 .draft{font-size:.8rem;color:var(--w-ok);margin:.7rem 0 0;font-weight:600}
+.kp.kp-g{justify-content:center;margin-top:1rem}
+#kpHost .kp{margin:.2rem 0 .5rem}
 /* THE PAGE: one sheet, nothing else */
 .paper{margin-top:12px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 32px -14px rgba(20,17,14,.2);border-radius:2px;padding:18px 16px 22px}
 .paper textarea{display:block;width:100%;box-sizing:border-box;min-height:calc(100dvh - 15rem);border:0;resize:none;background:transparent;color:var(--w-ink);font:400 19px/1.6 var(--w-hand);padding:0;outline:none}
@@ -241,6 +243,7 @@ body{background:var(--bg,#F3F1ED)}
 .plan-pill{display:flex;width:max-content;align-items:center;box-sizing:border-box;margin:16px auto 0;height:40px;padding:0 18px;border-radius:999px;border:1px solid #C9C1B4;background:rgba(250,248,245,.92);font:700 .7rem 'Geist Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#3A3530;text-decoration:none}
 </style>
 <script src="/tools/be2-brand.js?v=20261210a"></script>
+<script src="/tools/keep.js?v=1"></script>
 <script src="/tools/intuity-overflow.js?v=3"></script>
 <script src="/tools/writing-topics.js?v=2"></script>
 </head>
@@ -459,8 +462,29 @@ const store={get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JS
              set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
 const AT='intuity.write.'+K+'.at', DONE='intuity.write.'+K+'.done', MK='intuity.write.medium';
 let MED=store.get(MK,'type')==='paper'?'paper':'type';
-const dKey=q=>'intuity.write.'+K+'.'+q.id;
-let QS=[], qi=0, PORT=null, Q=null, D=null;
+const dKey=q=>'intuity.write.'+K+'.'+q.id, dk=id=>'intuity.write.'+K+'.'+id;
+let QS=[], qi=0, PORT=null, Q=null, D=null, SLOT=null, KB=null;
+/* ═══ MY DRAFTS (11 Dec 2026, the owner: "when kids accidentally left the page, they lost their texts… a bit like
+   Microsoft email tool: clear, delete, save, retrieve"): every text is kept on the phone as he types, under its question
+   (dk(id)); a finished one that he starts again is kept under its own name (id~time), never written over. The Keep bar
+   (tools/keep.js) under Question | Write says when it was saved and gives Save, Clear (with Undo) and My drafts, the
+   list of every text for this task, each with Open › and Delete; the question picker has My drafts too. */
+function mineAll(){ const out=[], pre='intuity.write.'+K+'.';
+  try{ for(let n=0;n<localStorage.length;n++){ const k=localStorage.key(n); if(k.indexOf(pre)) continue; const id=k.slice(pre.length);
+    if(/^(at|done|medium)$/.test(id)) continue; const d=JSON.parse(localStorage.getItem(k)||'null'); if(!d) continue;
+    const t=textOf(d), n2=words(t); if(!n2) continue; const q=QS.find(x=>x.id===id.split('~')[0]);
+    out.push({id:id,title:q?(q.title||q.q):'A question no longer in the list',sub:n2+' word'+(n2===1?'':'s')+' · '+(d.done?'finished':'draft'),at:d.at||d.end||d.start||0,here:id===SLOT&&inWrite()}); } }catch(e){}
+  return out; }
+const KEEPO={list:'My drafts',noun:'draft',hint:'Every '+T.word.toLowerCase()+' you have written for this task. Open one to carry on; delete one you no longer need.',
+  items:mineAll,
+  open:id=>{ const b=id.split('~')[0], i=QS.findIndex(q=>q.id===b); if(i<0) return; qi=i; store.set(AT,qi); const d=store.get(dk(id),null); if(d&&d.done){ d.reopen=true; store.set(dk(id),d); } write(id); },
+  del:id=>{ try{ localStorage.removeItem(dk(id)); }catch(e){} if(id===SLOT&&inWrite()){ SLOT=null; D=null; gate(); } else if(!inWrite()) gate(); },
+  at:()=>D&&D.at||0, has:()=>!!(D&&String(D.text).trim()&&D.text!==opener()),
+  save:()=>save(),
+  clear:()=>{ const old=D.text, ta=$('txt'); D.text=opener(); if(ta) ta.value=D.text; save(); meter();
+    return ()=>{ D.text=old; const t2=$('txt'); if(t2) t2.value=old; save(); meter(); }; }};
+function opener(){ return K==='story'&&Q&&Q.open?Q.q+' ':''; }
+addEventListener('pagehide',()=>{ if(D&&SLOT) save(); });
 function words(t){ return (String(t).match(/[A-Za-zÀ-ɏ0-9]+(?:['’-][A-Za-zÀ-ɏ0-9]+)*/g)||[]).length; }
 function paras(t){ return String(t).split(/\n+/).filter(l=>l.trim().split(/\s+/).length>=4).length; }
 function toast(m){ document.querySelectorAll('.toast').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2400); }
@@ -521,10 +545,12 @@ function gate(){
     '<div class="qnav"><button type="button" id="qPrev" aria-label="Previous question"'+(qi?'':' disabled')+'>‹</button><span>'+(q.extra?'Extra question · Write it only':'Question '+(qi+1)+' of '+QS.filter(q=>!q.extra).length)+'</span><button type="button" id="qNext" aria-label="Next question"'+(qi<QS.length-1?'':' disabled')+'>›</button></div>'+
     '<hr class="gate-rule">'+
     '<button type="button" class="gate-tap" id="dial" aria-label="'+(going?'Go on':'Start')+'"><div class="gate-mark pend-hang"><div class="pend-dial"><span>'+(going?'GO ON':'START')+'</span></div></div></button>'+
-    (going?'<p class="draft">Your draft is kept: '+words(textOf(d))+' words</p>':'')+
+    (going?'<p class="draft">Your draft is kept: '+words(textOf(d))+' words</p>':d&&d.done&&textOf(d).trim()?'<p class="draft">You finished this one: '+words(textOf(d))+' words. Start writes a new one; yours stays in My drafts.</p>':'')+
     '<div class="medium"><div class="seg" role="group" aria-label="How you write"><button type="button" data-w="type"'+(MED==='type'?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>Type</button><button type="button" data-w="paper"'+(MED==='paper'?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>On paper</button></div></div>'+
-    (n?'<p class="tally">'+n+' written so far</p>':'')+'</section>'+gfoot();
+    (n?'<p class="tally">'+n+' written so far</p>':'')+(mineAll().length?'<div class="kp kp-g"><button type="button" id="myDrafts">My drafts · '+mineAll().length+'</button></div>':'')+'</section>'+gfoot();
+  if($('myDrafts')) $('myDrafts').onclick=()=>Keep.list(KEEPO,()=>gate());
   $('dial').onclick=()=>MED==='paper'?desk():write();
+  SLOT=null; KB=null;
   document.querySelectorAll('.medium button').forEach(b=>b.onclick=()=>{ MED=b.dataset.w; store.set(MK,MED); gate(); });
   $('qPrev').onclick=()=>{ qi=Math.max(0,qi-1); store.set(AT,qi); gate(); };
   $('qNext').onclick=()=>{ qi=Math.min(QS.length-1,qi+1); store.set(AT,qi); gate(); };
@@ -569,17 +595,19 @@ function deskDone(mins){
 const METER0=document.getElementById('meter').innerHTML;
 function meterReset(){ $('meter').innerHTML=METER0; }
 /* ═══ THE PAGE: empty, the pupil's own ═══ */
-function write(){
+function write(slot){
   clearInterval(deskT); meterReset(); topics(false);
-  Q=QS[qi]; D=store.get(dKey(Q),null);
-  if(!D||D.done&&!D.reopen) D={text:K==='story'&&Q.open?Q.q+' ':'',start:Date.now()};
+  Q=QS[qi]; SLOT=slot||Q.id; D=store.get(dk(SLOT),null);
+  /* a finished text is never written over (11 Dec 2026): Start on a finished question keeps it as its own draft */
+  if(D&&D.done&&!D.reopen&&textOf(D).trim()){ store.set(dk(Q.id+'~'+(D.end||Date.now())),D); SLOT=Q.id; D=null; }
+  if(!D||D.done&&!D.reopen) D={text:opener(),start:Date.now()};
   if(D.paras){ D.text=textOf(D); delete D.paras; }
   D.done=false; delete D.reopen; save();
   /* QUESTION | WRITE (7 Dec 2026, the owner: the strip at the top "is not immediately clear how they can access the question
      and back again"; "our popular click pill"): the app's Play | List toggle, Write chosen; Question shows the exam paper
      in place of the page, his draft kept as it is, and Write brings the page back */
   $('stage').innerHTML='<div class="wq-row"><div class="seg wq-tog" role="group" aria-label="The question or your '+esc(T.word.toLowerCase())+'"><button type="button" data-v="q" aria-pressed="false">Question</button><button type="button" data-v="w" class="on" aria-pressed="true">Write</button></div></div>'+
-    '<div class="wq-view" id="wqView" hidden></div><div class="paper"><textarea id="txt" spellcheck="true" autocapitalize="sentences" autocomplete="off" placeholder="Write your '+esc(T.word)+' here. Start a new line for each paragraph." aria-label="Your '+esc(T.word)+'"></textarea></div>';
+    '<div id="kpHost"></div><div class="wq-view" id="wqView" hidden></div><div class="paper"><textarea id="txt" spellcheck="true" autocapitalize="sentences" autocomplete="off" placeholder="Write your '+esc(T.word)+' here. Start a new line for each paragraph." aria-label="Your '+esc(T.word)+'"></textarea></div>';
   $('helps').hidden=false; $('bar').hidden=false;
   const ta=$('txt'); ta.value=D.text;
   const view=$('wqView'), paper=$('stage').querySelector('.paper');
@@ -588,6 +616,7 @@ function write(){
     if(q){ view.innerHTML=qPaper(); view.hidden=false; paper.hidden=true; window.scrollTo({top:0}); }
     else { view.hidden=true; paper.hidden=false; ta.focus({preventScroll:true}); } });
   ta.oninput=()=>{ D.text=ta.value; save(); meter(); };
+  KB=window.Keep?Keep.bar($('kpHost'),KEEPO):null;
   /* NOTHING PASTES IN: typing it is how it sticks */
   const no=e=>{ e.preventDefault(); toast('Type it yourself: that is how it sticks'); };
   ta.addEventListener('paste',no); ta.addEventListener('drop',no);
@@ -596,7 +625,7 @@ function write(){
   if(!D.text||D.text.length<40) setTimeout(()=>ta.focus(),60);
   window.scrollTo({top:0});
 }
-function save(){ store.set(dKey(Q),D); }
+function save(){ if(!D||!SLOT) return; D.at=Date.now(); store.set(dk(SLOT),D); if(KB&&inWrite()) KB.paint(); }
 function meter(){ const n=words(D.text); $('wc').textContent=n; $('fill').style.width=Math.min(100,n/230*100)+'%'; $('meter').className='meter'+(n>=MIN&&n<=MAX?' ok':n>MAX?' over':''); }
 
 /* ═══ THE HELP CARDS: read-only, they open and close ═══ */
@@ -739,7 +768,7 @@ function finish(){
      with an examiner's brief, to paste into an AI chat of his own. The app sends nothing anywhere. */
   $('copyai').onclick=()=>{ const out=aiBrief(Q.q,t.trim(),n), ok=()=>{ toast('Copied: open your AI app and paste it'); const m=$('aiok'); if(m) m.hidden=false; };
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(out).then(ok,()=>fallback(out,ok)); else fallback(out,ok); };
-  $('edit').onclick=()=>{ D.reopen=true; save(); write(); };
+  $('edit').onclick=()=>{ D.reopen=true; save(); write(SLOT); };
   if($('another')) $('another').onclick=()=>{ qi++; store.set(AT,qi); gate(); window.scrollTo({top:0}); };
   window.scrollTo({top:0});
   if(first&&inRange&&window.Cheer){ try{ Cheer.done($('num')); }catch(e){} }
@@ -777,8 +806,9 @@ Promise.all([
   if(!QS.length){ $('stage').innerHTML='<p style="text-align:center">The questions didn’t load. Check your connection and reload.</p>'; return; }
   /* the loop (5 Dec 2026): a question taken from Answer A in 02 Samples or Build your own opens here once */
   let loop=null; try{ const l=sessionStorage.getItem('intuity.loop.'+K); if(l&&l!==sessionStorage.getItem('intuity.loop.'+K+'.seen')&&QS.some(q=>q.id===l)){ loop=l; sessionStorage.setItem('intuity.loop.'+K+'.seen',l); } }catch(e){}
-  const want=P.get('q')||loop; qi=want?Math.max(0,QS.findIndex(q=>q.id===want)):Math.min(QS.length-1,+store.get(AT,0)||0);
+  const want=P.get('q')||loop, base=want&&String(want).split('~')[0]; qi=want?Math.max(0,QS.findIndex(q=>q.id===base)):Math.min(QS.length-1,+store.get(AT,0)||0);
   if(loop) store.set(AT,qi);
+  if(want&&want!==base&&store.get(dk(want),null)){ KEEPO.open(want); return; }
   gate();
 });
 })();

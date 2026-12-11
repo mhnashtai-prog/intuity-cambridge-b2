@@ -51,6 +51,7 @@
   <script src="/tools/intuity-overflow.js?v=3"></script>
 <script src="/tools/be2-brand.js?v=20261210a"></script>
 <script src="/tools/uoe-result.js?v=6"></script>
+<script src="/tools/keep.js?v=1"></script>
 </head>
 <body data-uoe-modes="All|One at a time">
   <header class="header">
@@ -240,7 +241,10 @@
       try {
         loadProgress();
         setupDatasetListeners();
-        await loadQuizData();
+        /* a set left half-done comes back first (11 Dec 2026) */
+        const lk = KP && KP.last(), lp = lk && lk.split('|');
+        if (lp && KP.load(lk) && document.querySelector('.set-opt[data-path="' + lp[0] + '"]')) { pickSet(lp[0]); await loadQuizData(+lp[1]); }
+        else await loadQuizData();
         setupKeyboardShortcuts();
       } catch (error) {
         console.error('Initialization error:', error);
@@ -287,7 +291,37 @@
       });
     }
 
-    async function loadQuizData() {
+    /* KEEP (11 Dec 2026, the owner: "when kids accidentally left the page, they lost their texts… clear, delete, save,
+       retrieve… the same with tests in Use of English and Reading"): a set's answers are kept on the phone as he types,
+       until he submits; the Keep bar (tools/keep.js) under the text says when, with Save, Clear (with Undo) and Saved
+       sets, each with Open › and Delete. A second try is not kept: the first stays the score. */
+    const KP = window.Keep ? Keep.drafts('intuity.uoe.draft.gap-fill.') : null;
+    const kid = () => currentDataset + '|' + currentTest;
+    const filledN = () => Object.keys(userAnswers).filter(k => userAnswers[k]).length;
+    function pickSet(path) { currentDataset = path; document.querySelectorAll('.set-opt').forEach(b => b.setAttribute('aria-selected', b.dataset.path === path ? 'true' : 'false')); }
+    function setName(path) { const b = document.querySelector('.set-opt[data-path="' + path + '"]'); if (!b) return ''; const y = b.querySelector('.yr'), t = b.textContent.replace(/\s+/g, ' ').trim(); return y ? y.textContent.trim() + ' · ' + t.slice(y.textContent.trim().length).trim() : t; }
+    function rerender() { if (currentMode === 'guided') renderGuidedMode(); else renderClassicMode(); updateTestInfo(); updateFooter(); }
+    /* the footer's Clear is the one Clear here: it also forgets the saved set and offers Undo for a few seconds */
+    const clearOwn = repeatTest;
+    repeatTest = function () { const o = userAnswers, was = showingResults; clearOwn(); if (KP) KP.drop(kid()); keepBar();
+      if (!was && window.Keep && Object.keys(o).length) Keep.toast('Cleared', () => { userAnswers = o; rerender(); }); };
+    function keepBar() {
+      if (!KP) return;
+      if (!showingResults && !retrying) { if (filledN()) KP.save(kid(), userAnswers); else KP.drop(kid()); }
+      document.querySelectorAll('#classicContainer .kp, #guidedContainer .kp').forEach(x => x.remove());
+      if (showingResults || retrying || (!filledN() && !KP.all().length)) return;
+      const host = document.getElementById(currentMode === 'guided' ? 'guidedContainer' : 'classicContainer'); if (!host) return;
+      Keep.bar(host, {
+        list: 'Saved sets', noun: 'set', hint: 'Sets you started and have not submitted. Open one to carry on.',
+        items: () => KP.all().map(x => { const p = x.id.split('|'); return { id: x.id, title: (setName(p[0]) ? setName(p[0]) + ' · ' : '') + 'Set ' + (+p[1] + 1), sub: Object.keys(x.d.a).length + ' answered', at: x.d.at, here: x.id === kid() }; }),
+        at: () => { const d = KP.load(kid()); return d ? d.at : 0; },
+        has: () => filledN() > 0,
+        save: () => KP.save(kid(), userAnswers),
+        open: async id => { const p = id.split('|'); if (p[0] === currentDataset) loadTest(+p[1]); else { pickSet(p[0]); await loadQuizData(+p[1]); } window.scrollTo(0, 0); },
+        del: id => { KP.drop(id); if (id === kid()) userAnswers = {}; rerender(); }
+      });
+    }
+    async function loadQuizData(startAt) {
       try {
         showLoadingState();
         const response = await fetch(currentDataset);
@@ -298,7 +332,7 @@
         }
         allTests = data.exercises;
         createDots();
-        loadTest(0);
+        loadTest(allTests[startAt] ? startAt : 0);
       } catch (error) {
         console.error('Error loading quiz data:', error);
         showError(`Could not load quiz data: ${error.message}`);
@@ -399,6 +433,7 @@
       showingResults = false;
       answersVisible = false;
       userAnswers = {};
+      { const kd = KP && KP.load(kid()); if (kd) userAnswers = kd.a; }
       hintsUsed.clear();
       Object.values(inputDebounceTimers).forEach(clearTimeout);
       inputDebounceTimers = {};
@@ -688,6 +723,7 @@
          `total` above are already counted across every gap, not just the
          ones on screen — which is why this works unchanged in paragraph
          mode, where most of the inputs are not even in the DOM. */
+      keepBar();
       const submitBtn = document.getElementById('submitBtn');
       if (submitBtn && !showingResults) {
         const left = total - filled;
@@ -791,6 +827,7 @@
     function submitAndScore() {
       const test = allTests[currentTest];
       const second = retrying; retrying = false; lastSecond = second;
+      if (KP && !second) KP.drop(kid());
       seenMark(currentDataset, currentTest);
       let correct = 0;
       const completableGaps = Object.keys(test.gaps).filter(num => !test.gaps[num].isExample);

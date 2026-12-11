@@ -364,7 +364,7 @@ function draftSave() {
 }
 function draftLoad(i) {
   try { var d = JSON.parse(localStorage.getItem(DRAFTPRE + i) || 'null');
-    if (d && d.a && Date.now() - (d.at || 0) < 14 * 864e5) return d; } catch (e) {}
+    if (d && d.a) return d; } catch (e) {}   /* no expiry (11 Dec 2026): a draft stays until he submits or deletes it */
   return null;
 }
 function draftDrop(i) { try { localStorage.removeItem(DRAFTPRE + i); if (localStorage.getItem(DRAFTPRE + 'last') === String(i)) localStorage.removeItem(DRAFTPRE + 'last'); } catch (e) {} }
@@ -805,6 +805,38 @@ function paintBar() {
   $('btnSubmit').disabled = !all || marked;
   $('btnSubmit').textContent = marked ? 'Marked'
     : (left > 0 ? left + ' to go' : 'Submit');   /* one footer (26 Nov 2026): the count alone until it can be pressed */
+  keepBar();
+}
+
+/* KEEP (11 Dec 2026, the owner: "clear, delete, save, retrieve… the same with tests in Use of English and Reading"):
+   at the end of the card, once a text has answers or one is kept, the Keep bar (tools/keep.js): Saved 12:04, Save,
+   Clear (with Undo) and Saved texts, every text of this Part left half-done, each with Open › and Delete. */
+function keptTexts() {
+  var out = [];
+  BANKS.forEach(function (b, i) { var d = b && draftLoad(i); if (!d) return;
+    var n = Object.keys(d.a || {}).length;
+    out.push({ id: String(i), title: 'Text ' + (i + 1) + (b.title ? ' \u00b7 ' + b.title : ''), sub: n + ' answered', at: d.at || 0, here: i === bi }); });
+  return out;
+}
+function keepBar() {
+  if (DRILL || marked || !window.Keep) return;
+  var card = $('board').querySelector('.mc-card'); if (!card) return;
+  var old = card.querySelector('.kp'); if (old) old.remove();
+  if (!Object.keys(answers).length && !keptTexts().length) return;
+  Keep.bar(card, {
+    list: 'Saved texts', noun: 'text', hint: 'Texts of this Part you started and have not submitted. Open one to carry on.',
+    items: keptTexts,
+    at: function () { var d = draftLoad(bi); return d && d.at || 0; },
+    has: function () { return Object.keys(answers).length > 0; },
+    save: function () { draftSave(); },
+    clear: function () {
+      var o = { a: answers, s: shown, c: checked, t: tried };
+      answers = {}; shown = {}; checked = {}; tried = {}; draftDrop(bi); render();
+      return function () { answers = o.a; shown = o.s; checked = o.c; tried = o.t; render(); };
+    },
+    open: function (id) { openText(+id); window.scrollTo(0, 0); },
+    del: function (id) { draftDrop(+id); if (+id === bi) { answers = {}; shown = {}; checked = {}; tried = {}; } render(); }
+  });
 }
 
 /* ── THE CHOICE CARD ────────────────────────────────────────────────────

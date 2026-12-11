@@ -123,6 +123,57 @@ EBANDS = [
         ['Organisation', 'Ideas lead into each other, and every linker does a real job.'],
         ['Language', 'Less common words and longer sentences, used naturally and accurately.']]},
 ]
+ABANDS = [   # articles, reviews and reports (11 Dec 2026, tools/build-arr-bands.py)
+    {'label': 'Pass', 'band': 3, 'aside': ASIDE, 'notes': [
+        ['Content', 'It answers the question clearly, with a reason or an example.'],
+        ['Communicative Achievement', 'It talks to the reader, as a magazine article should, from the opening question to the last line.'],
+        ['Organisation', 'A clear plan: an opening that hooks the reader, a paragraph for each idea, a closing line.'],
+        ['Language', 'Accurate sentences built on safe, ready-made phrases.']]},
+    {'label': 'Good', 'band': 4, 'cmp': 'the same question, livelier examples and more varied phrases', 'notes': [
+        ['Content', 'Every paragraph answers the question, with a real example or a short story.'],
+        ['Communicative Achievement', 'It sounds like a person talking to the reader, not a list of facts.'],
+        ['Organisation', 'Each paragraph has its own job: describe, compare, give an opinion, tell a story.'],
+        ['Language', 'A range of phrases from the model cards, used accurately and never repeated.']]},
+    {'label': 'Excellent', 'band': 5, 'cmp': 'a stronger hook and details the reader can picture', 'notes': [
+        ['Content', 'The ideas are developed with details the reader can picture.'],
+        ['Communicative Achievement', 'It holds the reader from the first line to the last.'],
+        ['Organisation', 'Ideas lead into each other, from the hook to a memorable last line.'],
+        ['Language', 'Vivid, less common words and varied sentences, used naturally and accurately.']]},
+]
+RBANDS = [
+    {'label': 'Pass', 'band': 3, 'aside': ASIDE, 'notes': [
+        ['Content', 'Every point the task asks for, one in each paragraph.'],
+        ['Communicative Achievement', 'It tells the reader what it is like and whether to try it.'],
+        ['Organisation', 'A clear plan: an introduction, two paragraphs on what stands out, a recommendation.'],
+        ['Language', 'Accurate sentences built on safe, ready-made phrases.']]},
+    {'label': 'Good', 'band': 4, 'cmp': 'the same plan, more varied phrases and examples', 'notes': [
+        ['Content', 'Every point is covered, each with an example or a detail.'],
+        ['Communicative Achievement', 'The recommendation is clear, and it says who it is for.'],
+        ['Organisation', 'Each paragraph opens with a different signpost.'],
+        ['Language', 'A range of describing phrases from the model cards, used accurately.']]},
+    {'label': 'Excellent', 'band': 5, 'cmp': 'a stronger opening and details that bring it to life', 'notes': [
+        ['Content', 'Every point is developed with details the reader can picture.'],
+        ['Communicative Achievement', 'It sounds like an enthusiastic, honest reviewer: positive, but fair.'],
+        ['Organisation', 'Ideas lead into each other, and the ending gives a clear verdict, often with a final tip.'],
+        ['Language', 'Less common words and longer sentences, used naturally and accurately.']]},
+]
+PBANDS = [
+    {'label': 'Pass', 'band': 3, 'aside': ASIDE, 'notes': [
+        ['Content', 'All the points the task asks for, under clear headings.'],
+        ['Communicative Achievement', 'Formal and impersonal, as a report for a teacher or a manager should be.'],
+        ['Organisation', 'Headings, an aim, the findings, recommendations and a conclusion.'],
+        ['Language', 'Accurate sentences built on safe, ready-made report phrases.']]},
+    {'label': 'Good', 'band': 4, 'cmp': 'the same headings, more varied phrases and findings', 'notes': [
+        ['Content', 'Every finding is backed by a fact or an example.'],
+        ['Communicative Achievement', 'The reader can see at once what works, what does not and what to do.'],
+        ['Organisation', 'The signposts change from section to section.'],
+        ['Language', 'A range of report phrases from the model cards, used accurately and never repeated.']]},
+    {'label': 'Excellent', 'band': 5, 'cmp': 'findings with figures, recommendations with reasons', 'notes': [
+        ['Content', 'Findings come with figures and details, and every recommendation says why.'],
+        ['Communicative Achievement', 'Precise, formal and persuasive, the way someone making a decision wants to read it.'],
+        ['Organisation', 'Each recommendation answers a problem in the findings.'],
+        ['Language', 'Less common words and longer sentences, used naturally and accurately.']]},
+]
 SBANDS = [
     {'label': 'Pass', 'band': 3, 'aside': ASIDE, 'notes': [
         ['Content', 'It starts with the given sentence and includes both things the task asks for.'],
@@ -183,6 +234,8 @@ for i, s in load('articles', 'data', 'article-samples.json').items():
     G['articles'].append({'id': i, 'title': s['title'], 'kind': s.get('type', ''), 'question': q.get('question', ''),
         'context': q.get('print', ''), 'points': [],
         'versions': versions([(k, from_sentences(s[k], dm)) for k in ('guided', 'default', 'alternative1', 'alternative2') if k in s])})
+    if s.get('good') and s.get('excellent'):   # Pass · Good · Excellent (tools/build-arr-bands.py)
+        G['articles'][-1]['bands'] = [dict(b, paras=from_sentences(s[k], dm)) for k, b in zip(('guided', 'good', 'excellent'), ABANDS)]
 
 # Reviews
 rq = {q['id']: q for q in load('reviews', 'data', 'review-questions.json')['questions']}
@@ -193,6 +246,8 @@ for i, s in load('reviews', 'data', 'samples.json').items():
     G['reviews'].append({'id': i, 'title': q.get('topic', i), 'kind': q.get('type', ''), 'question': q.get('question', ''),
         'context': ' '.join(x for x in (q.get('context', ''), q.get('announcement', '')) if x), 'points': q.get('keyPoints', []),
         'versions': versions([(k, from_sentences(s[k], dm)) for k in ('guided', 'default', 'alternative1', 'alternative2') if k in s])})
+    if s.get('good') and s.get('excellent'):
+        G['reviews'][-1]['bands'] = [dict(b, paras=from_sentences(s[k], dm)) for k, b in zip(('guided', 'good', 'excellent'), RBANDS)]
 
 # Stories
 nq = {q['title']: q for q in load('narrative', 'data', 'narrative-questions.json')['questions']}
@@ -213,6 +268,8 @@ for r in load('reports', 'data', 'report-samples.json')['reports']:
     G['reports'].append({'id': r['id'], 'title': r['title'], 'kind': r.get('type', ''), 'question': r['question'],
         'context': '', 'points': r.get('keyPoints', []),
         'versions': versions([(k, from_html(st[k])) for k in ('guided', 'default', 'professional', 'formal') if k in st])})
+    if st.get('good') and st.get('excellent'):
+        G['reports'][-1]['bands'] = [dict(b, paras=from_html(st[k])) for k, b in zip(('guided', 'good', 'excellent'), PBANDS)]
 
 for k in G:
     G[k] = [x for x in G[k] if x['versions']]

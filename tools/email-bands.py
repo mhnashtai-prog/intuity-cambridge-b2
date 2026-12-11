@@ -66,7 +66,7 @@ B['informal-email-2'] = {
   "[f:Don't worry about a thing — I've got it covered]: I'll pick you up from the station on Friday evening. If the whole weekend is too much, you could always come just for the Saturday. [f:Just let me know if you can make it] by the end of the month, so I can count numbers.",
   "[f:Fingers crossed you can make it.] [f:Text me when you know!] [f:Cheers,] Rui"],
  'excellent': [
-  "[g:Hi Tomás,] [f:I'm writing because I'd love you to come to] my birthday weekend on 14th and 15th March. [f:Loads of the old gang will be there], and [f:it wouldn't be the same without you].",
+  "[g:Hi Tomás,] [f:Guess what — I'm throwing] a birthday weekend on 14th and 15th March, and [f:it wouldn't be the same without you]! [f:Loads of the old gang will be there], so please come.",
   "[d:So here's what's happening:] on Saturday we're walking the cliff path to the lighthouse, [c:which] takes about two hours, and then there'll be a barbecue at my parents' place. Mum is making her famous grilled sardines, [c:so] come hungry! In the evening a few people are bringing guitars, so it'll probably turn into a singalong around the fire.",
   "[f:You could even stay over at mine], as the spare room is all yours, and I'll pick you up from the station on Friday evening. [c:If] the whole weekend is too much, just come for the Saturday: [f:it's going to be a really relaxed, fun day] either way.",
   "[f:Really hope you can come!] [f:Let me know soon!] [f:Take care,] Rui"],

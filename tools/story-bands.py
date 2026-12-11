@@ -29,7 +29,7 @@ B['s_tom'] = {
   "Back on the boat, Tom felt [i:shaken] but strangely proud. His photograph was so sharp that the diving school asked to put it on its website. [i:He knew he had been lucky], but [i:it had changed how he saw everything]: the sea no longer frightened him."],
  'excellent': [
   "It was Tom's first deep-sea diving lesson and he was quite nervous. The boat had left the harbour [i:at that strange hour between night and morning], and [i:a thin drizzle was falling] as he pulled on his mask with cold, clumsy fingers.",
-  "[i:The moment] he slipped under the surface, the fear seemed to wash away. Sunlight reached down through the water, and fish [i:darted] between the rocks like sparks. Tom [i:lingered] by the reef, forgetting the time. Then, [i:shortly afterwards], he [i:noticed] a shadow moving along its edge.",
+  "[i:The moment] he slipped under the surface, the fear seemed to wash away. Sunlight reached down through the water, and fish [i:darted] between the rocks like sparks. Tom [i:lingered] by the reef, forgetting the time. [i:Shortly afterwards], he [i:noticed] a shadow moving along its edge.",
   "[i:Without warning], the shadow became a shark, gliding straight towards him. [i:His whole body locked]. Every instinct told him to swim, yet he stayed perfectly still, as his instructor had shown him. Only metres away, the shark [i:hesitated], turned lazily and vanished, and Tom lifted his camera and photographed its tail.",
   "Back on deck, Tom was [i:exhausted] but laughing. [i:It was months before] he could describe that moment without his voice shaking. The photograph now hangs above his desk, and whenever he looks at it, he remembers that the lesson he dreaded taught him to stay calm."],
 }

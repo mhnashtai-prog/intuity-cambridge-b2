@@ -177,9 +177,9 @@ PBANDS = [
 SBANDS = [
     {'label': 'Pass', 'band': 3, 'aside': ASIDE, 'notes': [
         ['Content', 'It starts with the given sentence and includes both things the task asks for.'],
-        ['Communicative Achievement', 'A story a magazine reader can follow, with a clear ending.'],
-        ['Organisation', 'Four stages: the scene, the action, the tension, the ending.'],
-        ['Language', 'Accurate past tenses and safe, ready-made story words.']]},
+        ['Communicative Achievement', 'A story a magazine reader can follow, with a clear ending. It names feelings (he was scared) rather than showing them.'],
+        ['Organisation', 'Four stages: the scene, the action, the tension, the ending, joined by simple linkers (then, after that, suddenly, in the end).'],
+        ['Language', 'Accurate past tenses and plain, everyday story words.']]},
     {'label': 'Good', 'band': 4, 'cmp': 'the same start, more B2 story words', 'notes': [
         ['Content', 'Both things the task asks for are part of the plot, not just mentioned.'],
         ['Communicative Achievement', 'It shows feelings instead of naming them, and keeps the reader guessing.'],

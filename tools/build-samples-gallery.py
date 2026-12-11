@@ -83,6 +83,25 @@ def versions(pairs):
     return out
 
 
+# Why each band is that band, in the four criteria Cambridge marks, in a pupil's words (criticism-free: what each does)
+BANDS = [
+    {'label': 'Pass', 'band': 3, 'notes': [
+        ['Content', 'Both notes and an idea of its own, one in each paragraph.'],
+        ['Communicative Achievement', 'Formal and polite; the writer’s view is clear from the start.'],
+        ['Organisation', 'A clear plan with simple linkers, such as Firstly and Finally.'],
+        ['Language', 'Accurate sentences built on safe, ready-made phrases.']]},
+    {'label': 'Good', 'band': 4, 'notes': [
+        ['Content', 'Every note is covered, and each point is explained with a reason, an example or a result.'],
+        ['Communicative Achievement', 'Formal, and the writer’s view runs through every paragraph.'],
+        ['Organisation', 'The linkers change from paragraph to paragraph, and so does the kind of support.'],
+        ['Language', 'A range of phrases from the model cards, used accurately and never repeated.']]},
+    {'label': 'Excellent', 'band': 5, 'notes': [
+        ['Content', 'Every point is developed, not only stated, and tied back to the question.'],
+        ['Communicative Achievement', 'It holds the reader: real-life details, a fair word for the other side, and a view clear to the end.'],
+        ['Organisation', 'Ideas lead into each other, and every linker does a real job.'],
+        ['Language', 'Less common words and longer sentences, used naturally and accurately.']]},
+]
+
 G = {}
 
 # Essays
@@ -93,6 +112,10 @@ for e in load('essays', 'data', 'samples.json')['opinion']:
         'context': 'In your English class you have been talking about this. Now your English teacher has asked you to write an essay.',
         'points': e.get('writingPoints', []),
         'versions': versions([(k, from_html(st[k])) for k in ('guided', 'default', 'alternative1', 'alternative2') if k in st])})
+    # PASS · GOOD · EXCELLENT (11 Dec 2026, the owner: "bands 3, 4 and 5"): the gallery shows three answers to the same
+    # question, one a band; the Options stay in `versions` for the games, which read them
+    if st.get('good') and st.get('excellent'):
+        G['essays'][-1]['bands'] = [dict(b, paras=from_html(st[k])) for k, b in zip(('guided', 'good', 'excellent'), BANDS)]
 
 # Emails and letters: two registers, questions in two files
 qf = {q['id']: q for q in load('emails', 'data', 'emails-questions-formal.json')['questions']}

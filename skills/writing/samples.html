@@ -69,6 +69,10 @@
   .sg-qc ul{list-style:none;margin:0 0 12px;padding:0}
   .sg-qc li{padding:10px 0;border-top:1px solid #E2DBD1;font-size:.95rem;line-height:1.4}
   .sg-reb{color:#4F6E63}
+  .sg-band{margin:14px 0 0;padding:12px 14px;background:#fff;border:1px solid #E2DBD1;border-radius:4px}
+  .sg-band .cov{margin:0 0 8px;font:600 .66rem 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8A5A2E}
+  .sg-band p{margin:0 0 6px;font-size:.88rem;line-height:1.45;color:#3A3530}
+  .sg-band p b{display:block;font:600 .62rem 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#6B645C;margin-bottom:1px}
   .sg-cmp{display:block;margin:1.1rem 0 0;padding:0;border:0;background:none;text-align:left;font:600 .66rem/1.5 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#8A5A2E;cursor:pointer}
 </style>
 </head>
@@ -128,7 +132,13 @@
 
   /* ANSWER A, B, C, D (1 Dec 2026, the owner: the words of a UK coursebook): the Guided answer and Options 1–3
      are shown as Answer A–D, as coursebooks letter their sample answers; the data keeps its own labels */
-  function lab(t, n) { return 'Answer ' + 'ABCDEFGH'.charAt(n); }
+  function lab(t, n) { return t.bands ? t.bands[n].label : 'Answer ' + 'ABCDEFGH'.charAt(n); }
+  /* PASS · GOOD · EXCELLENT (11 Dec 2026, the owner: "the models become pass, good, excellent… bands 3, 4 and 5"):
+     where a text has its three bands (essays), they are what the page shows; Pass is the Guided answer (Answer A),
+     Good and Excellent are built from the same model cards (tools/build-essay-bands.py). Each says, in the four
+     criteria Cambridge marks, what makes it that band. The Options stay in the data for the games */
+  function vs(t) { return t.bands || t.versions; }
+  function isA(x) { return /^(Guided|Pass)$/i.test(x.label); }
   /* one name for each essay type, as on Models and the question picker (tools/essay-routes.js) */
   var KIND = { 'Agree & Disagree': 'Agree & disagree', 'For & Against': 'For & against', 'Problem-Solution': 'Problems', 'Problems & Solutions': 'Problems',
     'Cause-Effect': 'Causes and effects', 'Cause & Effect': 'Causes and effects', 'Speculation': 'Speculation', 'Speculation & Trends': 'Speculation' };   /* 8 Dec 2026, the owner: Speculation, not The future */
@@ -138,7 +148,7 @@
     $('kick').textContent = 'Text ' + (i + 1) + ' of ' + texts.length + (t.kind ? ' · ' + kind(t.kind) : '');
     $('title').textContent = t.title;
     var vb = $('vers'); vb.innerHTML = '';
-    t.versions.forEach(function (x, n) {
+    vs(t).forEach(function (x, n) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = lab(t, n); b.setAttribute('aria-pressed', n === v ? 'true' : 'false');
       b.onclick = function () { v = n; paint(); }; vb.appendChild(b);
     });
@@ -148,16 +158,18 @@
     if (t.points && t.points.length) q += '<p class="cov">Notes</p><ul>' + t.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>';
     $('qBox').innerHTML = q; $('qK').textContent = 'Text ' + (i + 1) + ' · ' + t.title;
     $('qCard').classList.toggle('open', qOpen); $('qBtn').setAttribute('aria-expanded', qOpen ? 'true' : 'false');
-    var x = t.versions[v] || t.versions[0], words = 0;
+    var V = vs(t), x = V[v] || V[0], words = 0;
     $('text').innerHTML = x.paras.map(function (p) { words += p[1].replace(/[«»]/g, '').split(/\s+/).length;
       return (p[0] ? '<h4>' + esc(p[0]) + '</h4>' : '') + '<p>' + marked(p[1]) + '</p>' + (p[2] ? '<p class="note">' + esc(p[2]) + '</p>' : ''); }).join('') +
-      '<p class="sg-n">' + words + ' words' + (/^Guided$/i.test(x.label) ? ' · built from the plan' : '') + '</p>' +
+      '<p class="sg-n">' + words + ' words' + (x.band ? ' · Band ' + x.band : '') + (isA(x) ? ' · built from the plan' : '') + '</p>' +
+      (x.notes ? '<div class="sg-band"><p class="cov">Why it is Band ' + x.band + '</p>' + x.notes.map(function (r) { return '<p><b>' + esc(r[0]) + '</b>' + esc(r[1]) + '</p>'; }).join('') + '</div>' : '') +
       /* 1 Dec 2026 (an expert's walk: the Guided answers all run "This is because… For example…"; Cambridge's Organisation
          rewards a range of linkers, as the coursebooks teach): after the Guided answer, one quiet line to an Option */
-      (/^Guided$/i.test(x.label) && LOOP[task] ? '<button type="button" class="sg-cmp sg-reb" id="reb">Rebuild Answer A in Build your own ›</button>' : '') +
-      (/^Guided$/i.test(x.label) && t.versions[1] ? '<button type="button" class="sg-cmp" id="cmp">Now compare ' + lab(t, 1) + ': the same plan, other linkers ›</button>' : '');
+      (isA(x) && LOOP[task] ? '<button type="button" class="sg-cmp sg-reb" id="reb">Rebuild ' + (t.bands ? 'the Pass answer' : 'Answer A') + ' in Build your own ›</button>' : '') +
+      (t.bands ? (V[v + 1] ? '<button type="button" class="sg-cmp" id="cmp">Now compare ' + V[v + 1].label + (v ? ': each point developed further ›' : ': the same plan, more varied linkers and support ›') + '</button>' : '')
+        : (isA(x) && V[1] ? '<button type="button" class="sg-cmp" id="cmp">Now compare ' + lab(t, 1) + ': the same plan, other linkers ›</button>' : ''));
     if ($('reb')) $('reb').onclick = function () { rebuild(t); };
-    if ($('cmp')) $('cmp').onclick = function () { v = 1; paint(); scrollTo({ top: 0, behavior: 'smooth' }); };
+    if ($('cmp')) $('cmp').onclick = function () { v = v + 1; paint(); scrollTo({ top: 0, behavior: 'smooth' }); };
     $('text').classList.toggle('xr', xr); $('xBtn').setAttribute('aria-pressed', xr ? 'true' : 'false');
     $('prev').disabled = i === 0; $('next').disabled = i === texts.length - 1;
     /* the topics (7 Dec 2026): the text in hand's topic lit, a tap goes to that topic's first text */

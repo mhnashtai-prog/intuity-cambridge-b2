@@ -349,7 +349,7 @@ const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} 
 let D, ST, MODE='practise', at=0, res=[];
 
 const STEP=[null,
-  {k:'select',name:'Select',how:'Tap the sentence that does this job.'},
+  {k:'select',name:'Select',how:'Two of them hide a slip. Tap the one written correctly.'},
   {k:'match', name:'Match',how:'Tap the end that fits.'},
   {k:'sort',  name:'Sort', how:'Tap the pieces in the right order.'},
   {k:'fill',  name:'Fill the gaps',how:'Type the missing words. The first letter is your clue.',howTap:'Tap the missing words in order. The first letter is your clue.'},
@@ -368,12 +368,14 @@ const howOf=(st,r)=>ST.tap&&st.howTap?st.howTap:st.how;
 const LB=i=>D.slots[i].label||D.slots[i].part;
 const STEPT={select:null,match:'Which end fits?',sort:'Put it in order',fill:'Fill the gaps',memory:'From memory'};
 const STEPV={select:'pick it',match:'match it',sort:'order it',fill:'fill it',memory:'from memory'};
-let PRACTICE=false, FLASH=false, PICKONLY=false;   /* 7 Dec 2026: the card's topic words glow after a change of topic */   /* "Practise anyway": a round that does not move the steps */
+let PRACTICE=false, FLASH=false, PICKONLY=false, WHY='', T0=0;   /* 11 Dec 2026: WHY, a wrong Select's one-line reason; T0, when the round began (its time and best) */   /* 7 Dec 2026: the card's topic words glow after a change of topic */   /* "Practise anyway": a round that does not move the steps */
 
 /* ── state ── */
 function SUB(){ return D.subjects.find(s=>s.key===ST.key)||D.subjects[0]; }
 function name(){ return (ST.names&&ST.names[ST.key])||''; }
-function X(){ return name()||SUB().eg; }
+/* 11 Dec 2026 (from an assessment: any topic but a subject's first showed five empty openers): a subject with finished
+   example sentences is learnt on that topic, so the card always shows whole sentences */
+function X(){ const s=SUB(); return s.example?s.eg:(name()||s.eg); }
 function slot(i){ ST.slots=ST.slots||[]; const s=ST.slots[i]=ST.slots[i]||{}; if(!s.rung) s.rung=1; return s; }
 function way(i){ const s=slot(i); return s.pick==='own'?null:D.slots[i].ways[typeof s.pick==='number'?s.pick:0]; }
 function ideas(){ ST.ideas=ST.ideas||{}; return ST.ideas[ST.key]=ST.ideas[ST.key]||{}; }
@@ -412,7 +414,7 @@ function tabs(){
 }
 
 /* ── PRACTISE: the gate ── */
-function climbable(){ return D.slots.filter((_,i)=>{ const s=slot(i); return s.rday!==today(); }).length; }
+function climbable(){ return D.slots.filter((_,i)=>!slot(i).own).length; }   /* 11 Dec 2026: no daily lock; what is still to own */
 function gate(){
   const tot=D.slots.reduce((a,_,i)=>a+(slot(i).own?5:slot(i).rung-1),0), started=ST.slots&&ST.slots.some(x=>x&&(x.rung>1||x.own));
   document.documentElement.style.setProperty('--mark-pct',Math.max(4,tot/25*100)+'%');
@@ -430,16 +432,17 @@ function gate(){
        immediate to know what they do"): the two pills read as two steps, numbered, each saying what it gives: ① your
        topic (the card rewrites itself for it, and its words glow when it changes), ② Learn them, with one quiet line under
        it until a first climb: five quick cards, about two minutes, each filling a ○ on the card */
-    '<p class="lead">Five sentences. A whole '+esc(D.name.toLowerCase())+' on any topic.</p>'+
+    '<p class="lead">Five sentences: the backbone of your '+esc(D.name.toLowerCase())+'.</p>'+   /* 11 Dec 2026: five sentences are not a whole essay; say what they are */
     /* THE TOPICS (7 Dec 2026, the owner, with 02 Samples beside it: "the header tab is the same as … [the Samples] header;
        once the topic is selected then the new related words are displayed in the iOS flat tab bar; the selected word is always
        in grey; and remove the learn them pill because it is a duplicate"): the subjects are the header's which-one row (hrow(),
        rule 1, as Samples'), and under the lead one flat bar holds that subject's own topics and ✎ My own, the topic in hand on
        the light grey pill; a topic only changes the topic (the card rewrites and glows). The card itself starts the round
        (a tap anywhere on it but How it works), with one quiet line under it saying so. */
-    '<nav class="f5words" data-overflow role="tablist" aria-label="Your topic">'+(()=>{ const sb=SUB(), mine=X(), list=(sb.picks||[sb.eg]).slice();
+    (()=>{ const sb=SUB(), mine=X(), list=sb.example?[sb.eg]:(sb.picks||[sb.eg]).slice();
       if(mine&&list.indexOf(mine)<0) list.push(mine);
-      return list.map(w=>'<button type="button" role="tab" aria-selected="'+(w===mine)+'" class="'+(w===mine?'on':'')+'" data-w="'+esc(w)+'">'+esc(w)+'</button>').join(''); })()+'</nav>'+   /* 7 Dec 2026 (the owner): no ✎ My own here, "no longer needed" */
+      if(list.length<2) return '';   /* 11 Dec 2026: one topic, no row to choose from */
+      return '<nav class="f5words" data-overflow role="tablist" aria-label="Your topic">'+list.map(w=>'<button type="button" role="tab" aria-selected="'+(w===mine)+'" class="'+(w===mine?'on':'')+'" data-w="'+esc(w)+'">'+esc(w)+'</button>').join('')+'</nav>'; })()+   /* 7 Dec 2026 (the owner): no ✎ My own here, "no longer needed" */
     /* 7 Dec 2026 (the owner): the Study cards' own card (tools/study-card.css), its size and look, so the five read as a study card */
     '<div class="scard f5card" aria-label="Your five sentences"><div class="sc-top"><div class="sc-title">'+esc(D.name)+'<small>'+esc(D.part||'Part 2')+' · in five sentences</small></div><span class="sc-num">5</span></div>'+
     '<div class="sc-spine">'+D.slots.map((sl,i)=>{ const s=slot(i);
@@ -452,11 +455,11 @@ function gate(){
         '<p class="sc-kk"><span>'+esc(sl.label||sl.part)+'</span><i class="'+(s.own?'own':'')+'">'+(s.own?'✓ yours':'●'.repeat(s.rung-1)+'○'.repeat(6-s.rung))+'</i></p>'+
         '<p class="sc-ln">'+shown+'</p></div>'; }).join('')+'</div>'+
     '<div class="sc-foot"><span class="b">INTUITY</span><button type="button" class="sc-pill" id="how">How it works</button></div></div>'+
-    '<p class="f5tap">'+(started?(c?'Tap the card · today '+c+' can climb a step':'All climbed today · tap the card to practise anyway'):'Tap the card to learn them · about 2 minutes')+'</p>'+
+    '<p class="f5tap">'+(started?(c?'Tap the card · '+c+' still to make yours':'All five are yours · tap the card to beat your time'):'Tap the card to start · about a minute')+'</p>'+
     '</section>';
   $('how').onclick=e=>{ e.stopPropagation(); how(); };
   { const k=$('stage').querySelector('.scard'); if(k){ k.setAttribute('role','button'); k.setAttribute('tabindex','0'); k.setAttribute('aria-label','Your five sentences. Tap to learn them');
-      const go=()=>start(!c&&started); k.onclick=e=>{ if(e.target.closest('#how')) return; go(); }; k.onkeydown=e=>{ if((e.key==='Enter'||e.key===' ')&&e.target===k){ e.preventDefault(); go(); } }; } }
+      const go=()=>start(false); k.onclick=e=>{ if(e.target.closest('#how')) return; go(); }; k.onkeydown=e=>{ if((e.key==='Enter'||e.key===' ')&&e.target===k){ e.preventDefault(); go(); } }; } }
   hrow();
   if(FLASH){ FLASH=false; const k=$('stage').querySelector('.scard'); if(k){ k.classList.remove('flash'); void k.offsetWidth; k.classList.add('flash'); } }
   if(window.SCARD){ SCARD.fit($('stage')); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>SCARD.fit($('stage'))); }
@@ -470,7 +473,7 @@ function how(){
   card('<div class="kick">How it works</div><h2 id="fTitle">5 sentences, 5 steps</h2>'+
     '<p class="aim">'+(D.how?esc(D.how):'A review in five sentences: one to open it, two features, one drawback, one to recommend it. All about your own '+esc(SUB().a.replace(/^an? /,''))+'.')+'</p>'+
     '<p class="aim">Each sentence climbs five steps: select it, match its halves, sort its pieces, fill its gaps, then build it from memory.</p>'+
-    '<p class="aim">One step a day: come back tomorrow and it climbs again. Write it from memory on a new day, and it’s yours ✓.</p>'+
+    '<p class="aim">Every right answer climbs a step. Write it from memory and it’s yours ✓. Your Daily 5 brings it back on other days, so it stays.</p>'+
     '<label class="kb"><input type="checkbox" id="kb"'+(ST.tap?'':' checked')+'> Type my answers <small>(off: tap only)</small></label>'+
     '<div class="cta"><button type="button" class="btn fill" id="ok">Got it</button></div>');
   $('kb').onchange=()=>{ ST.tap=!$('kb').checked; save(); };
@@ -486,18 +489,20 @@ function fitFocus(){ const f=$('focus'); if(!f) return; f.classList.remove('fit1
 { let q=0; new MutationObserver(()=>{ if(q) return; q=requestAnimationFrame(()=>{ q=0; fitFocus(); }); }).observe(document.getElementById('focus'),{childList:true,subtree:true}); }
 addEventListener('resize',()=>fitFocus());
 function close(){ const s=$('scrim'); s.classList.remove('on'); setTimeout(()=>{ s.hidden=true; paint(); },250); }
-function head(i,r){
+function head(i,r,title){
   const st=STEP[r], seen=(ST.seen=ST.seen||{})[st.k];
   const qt=!STEPT[st.k];   /* Select: the title is the question, in sentence case */
-  return '<div class="kick">'+(i+1)+' of '+D.slots.length+' · '+esc(LB(i))+'</div><h2 id="fTitle"'+(qt?' class="fq"':'')+'>'+esc(STEPT[st.k]||D.slots[i].q||st.name)+'</h2>'+
+  return '<div class="kick">'+(i+1)+' of '+D.slots.length+' · '+esc(LB(i))+'</div><h2 id="fTitle"'+(qt?' class="fq"':'')+'>'+esc(title||STEPT[st.k]||D.slots[i].q||st.name)+'</h2>'+
     '<div class="steps5" aria-label="Step '+r+' of 5">'+[1,2,3,4,5].map(k=>'<i class="'+(k<r?'on':k===r?'now':'')+'"></i>').join('')+'</div>'+
     '<p class="stepl">Step '+r+' of 5 · '+esc(STEPV[st.k])+(PRACTICE?' · practice':'')+'</p>'+
     (seen?'':'<p class="aim"><span class="new">NEW</span>'+esc(howOf(st,r))+'</p>');
 }
 
 /* ── a session: his thing's name first (once), then one card per slot ── */
-function start(practice){ PICKONLY=false; PRACTICE=!!practice; sfx('unlock'); at=0; res=[];
-  if(!name()){ ST.names=ST.names||{}; ST.names[ST.key]=X(); save(); return preview(); }   /* 7 Dec 2026: the topic bar always has a topic in hand, so the round never asks Which one? */
+/* 11 Dec 2026 (from an assessment: sixteen taps for five easy answers): the card a pupil taps already shows the
+   five, so the round opens on its first question (no Here it is, no Start), and the round is timed for a best */
+function start(practice){ PICKONLY=false; PRACTICE=!!practice; sfx('unlock'); at=0; res=[]; T0=Date.now();
+  if(!name()){ ST.names=ST.names||{}; ST.names[ST.key]=X(); save(); }   /* 7 Dec 2026: the topic bar always has a topic in hand, so the round never asks Which one? */
   next(); }
 function askName(){
   const s=SUB();
@@ -514,7 +519,7 @@ function askName(){
 }
 function setName(n){ ST.names=ST.names||{}; ST.names[ST.key]=n.trim().replace(/\s+/g,' ').slice(0,40); save(); sfx('pop'); FLASH=true;
   if(PICKONLY){ PICKONLY=false; return close(); }   /* 7 Dec 2026: a topic chosen from the bar only changes the topic; the card rewrites and glows */
-  preview(); }
+  next(); }   /* 11 Dec 2026: straight to the first question (preview() is kept but no longer shown) */
 /* SHAPE FIRST (7 Nov 2026): the whole five, once per topic, before sentence 1 */
 function preview(){
   ST.pv=ST.pv||{}; if(ST.pv[ST.key]) return next();
@@ -536,14 +541,21 @@ function next(){
 function others(i,pred){ return shuffle(D.slots.map((_,j)=>j).filter(j=>j!==i&&(!pred||pred(j)))).map(j=>way(j)||D.slots[j].ways[0]); }
 
 /* 1 · SELECT: which one does this job? */
+/* 11 Dec 2026 (from an assessment: "Which one introduces the topic?" beside "Firstly…" and "Secondly…" had one
+   obvious answer, and pupils skipped the page): when the ways carry a 'miss', Select is challenging but objectively
+   clear: the sentence, the same sentence with one classic B2 slip, and a sibling way with its slip. All three do the
+   same job; only one is written right, and a wrong pick says why in one line. */
 function select(w,r){
-  const opts=shuffle([w].concat(others(at,j=>D.slots[j].part!==D.slots[at].part).slice(0,2)));
-  card(head(at,r)+'<div class="opts">'+
+  const sib=D.slots[at].ways.filter(x=>x!==w&&x.miss)[0];
+  const opts=w.miss&&sib?shuffle([w,{t:w.miss.t,why:w.miss.why,bad:1},{t:sib.miss.t,why:sib.miss.why,bad:1}])
+    :shuffle([w].concat(others(at,j=>D.slots[j].part!==D.slots[at].part).slice(0,2)));
+  card(head(at,r,w.miss&&sib?'Which one is written correctly?':null)+'<div class="opts">'+
     opts.map((o,k)=>'<button type="button" class="opt" data-k="'+k+'"><span class="l">'+'ABC'[k]+'</span><span>'+html(fill(o))+'</span></button>').join('')+'</div><div id="after"></div>');
   $('focus').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-    const ok=opts[+b.dataset.k]===w;
+    const o=opts[+b.dataset.k], ok=o===w;
     $('focus').querySelectorAll('.opt').forEach((x,k)=>{ x.disabled=true; if(opts[k]===w) x.classList.add('ok'); });
     if(!ok) b.classList.add('no');
+    WHY=!ok&&o.why?o.why.replace(/\{X\}/g,X()):'';
     result(ok,w,r);
   });
 }
@@ -679,35 +691,47 @@ function result(ok,w,r,diff,alt){
   const s=slot(at), t=today(); let line;
   const r0=s.rung, rd0=s.rday, own0=s.own;   /* restored after a practice round */
   (ST.seen=ST.seen||{})[STEP[r].k]=1;
+  /* 11 Dec 2026 (from an assessment: "Already climbed today. Tomorrow it goes up." stopped a pupil who wanted more):
+     every right answer climbs a step, today too; Daily 5 still brings each sentence back on later days */
   if(ok){
-    if(r===5&&!s.own&&s.rday!==t){ s.own=true; s.rday=t; line='<b class="yes">It’s yours ✓</b> You wrote it from memory.'; sfx('fanfare'); cheer('big'); }
-    else if(!s.own&&s.rday!==t&&s.rung<5){ s.rung++; s.rday=t; line='<b class="yes">Yes!</b> Up to step '+s.rung+': '+esc(STEP[s.rung].name.toLowerCase())+', tomorrow.'; sfx('correct'); cheer('right','.yes'); }
-    else { line='<b class="yes">Yes!</b> '+(s.own?'Still yours.':r===5?'Do it again on another day and it’s yours.':'Already climbed today. Tomorrow it goes up.'); sfx('correct'); cheer('right','.yes'); }
+    if(r===5&&!s.own){ s.own=true; s.rday=t; line='<b class="yes">It’s yours ✓</b> You wrote it from memory.'; sfx('fanfare'); cheer('big'); }
+    else if(!s.own&&s.rung<5){ s.rung++; s.rday=t; line='<b class="yes">Yes!</b> Up to step '+s.rung+': '+esc(STEP[s.rung].name.toLowerCase())+'.'; sfx('correct'); cheer('right','.yes'); }
+    else { line='<b class="yes">Yes!</b> '+(s.own?'Still yours.':''); sfx('correct'); cheer('right','.yes'); }
   } else if(alt){
     line='<b class="yes">Good sentence.</b> That one works too, but it isn’t the one you’re learning, so your step stays. Yours is:<span class="full">'+(diff||html(fill(w)))+'</span>'; sfx('pop');
   } else {
     /* 25 Nov 2026, criticism-free (the owner): a miss never takes a step away; the step stays and
        the sentence comes back tomorrow. Select and Match already show the right one in green */
-    line='<b class="no">Not yet.</b> '+(s.own?'':'Your step stays. It comes back tomorrow. ')+(r<=2?'':'Here it is:<span class="full">'+(diff||html(fill(w)))+'</span>'); sfx('wrong');
+    line='<b class="no">Not yet.</b> '+(WHY?esc(WHY)+' ':'')+(s.own?'':'Your step stays; try it again next round. ')+(r<=2?'':'Here it is:<span class="full">'+(diff||html(fill(w)))+'</span>'); sfx('wrong');
   }
+  const why0=WHY; WHY='';
   if(PRACTICE){ s.rung=r0; s.rday=rd0; s.own=own0;
-    line=(ok?'<b class="yes">Yes!</b> ':'<b class="no">Not yet.</b> '+(r<=2?'':'Here it is:<span class="full">'+(diff||html(fill(w)))+'</span> '))+'Practice round: your steps stay as they are.'; }
+    line=(ok?'<b class="yes">Yes!</b> ':'<b class="no">Not yet.</b> '+(why0?esc(why0)+' ':'')+(r<=2?'':'Here it is:<span class="full">'+(diff||html(fill(w)))+'</span> '))+'Practice round: your steps stay as they are.'; }
   save(); res[at]=ok;
   try{ Be2.answer('five-'+TASK,{id:'s'+(at+1)+'-'+D.slots[at].ways.indexOf(w),correct:ok,keep:true,kind:'recall',
     prompt:fill(w).replace(new RegExp('\\b'+w.hide+'\\b'),w.hide[0]+'___'),answer:fill(w),href:'/skills/writing/five.html?task='+TASK}); }catch(e){}
-  const wantIdea=ok&&open(w.t)&&(r>=3||!ideas()[at]);
+  /* 11 Dec 2026: his own ending is asked once a sentence (per topic), not on every card, so a right answer can move on */
+  const wantIdea=ok&&open(w.t)&&!ideas()[at];
   $('after').innerHTML='<p class="fb">'+line+'</p>'+(wantIdea?
     '<p class="aim" style="margin-top:.9rem"><b>Now make it yours.</b> '+(a=>/\?\s*$/.test(a)?'Finish it: '+esc(a):'Finish it with '+esc(a)+'.')(against(at)?SUB().askBad:SUB().ask)+'</p><input class="wr" id="idea" maxlength="80" placeholder="your own idea" value="'+esc(ideas()[at]||'')+'">':'')+
     '<div class="cta"><button type="button" class="btn fill" id="nx">'+(at===D.slots.length-1?'Finish':'Next')+' →</button></div>';
   $('nx').onclick=()=>{ const v=$('idea')&&$('idea').value.trim(); if(v){ ideas()[at]=v; save(); } at++; next(); };
   $('nx').focus({preventScroll:true}); $('after').scrollIntoView({block:'nearest',behavior:'smooth'});
+  /* 11 Dec 2026 (from an assessment: a Next after every right answer doubled the taps): a right answer with nothing
+     to type moves on by itself after a beat; a Not yet keeps Next, so he has time to read why */
+  if(ok&&!wantIdea){ const nb=$('nx'); setTimeout(()=>{ if(nb.isConnected&&!nb.disabled){ nb.disabled=true; nb.onclick(); } },900); }
 }
 function done(){
   const got=res.filter(Boolean).length;
-  card('<div class="kick">Five done</div><h2 id="fTitle">'+got+' of 5</h2>'+
+  /* 11 Dec 2026 (from an assessment: the reward came tomorrow): the round's time, and a best for five out of five */
+  const secs=Math.max(1,Math.round((Date.now()-T0)/1000)); ST.best=ST.best||{}; const bk=TASK+'.'+ST.key, b0=ST.best[bk];
+  const isBest=got===5&&(!b0||secs<b0); if(isBest){ ST.best[bk]=secs; save(); }
+  const timeLine='<p class="aim"><b>'+secs+' s</b>'+(isBest?(b0?' · new best! (was '+b0+' s)':' · your first best'):(b0?' · best '+b0+' s':''))+'</p>';
+  card('<div class="kick">Five done</div><h2 id="fTitle">'+got+' of 5</h2>'+timeLine+
     '<div class="rungs" style="justify-content:flex-start;margin-top:1rem">'+D.slots.map((_,i)=>{ const s=slot(i); return '<i class="'+(s.own?'own':'')+'" style="--p:'+(s.own?100:(s.rung-1)*25)+'"><b>'+(s.own?'✓':i+1)+'</b></i>'; }).join('')+'</div>'+
-    '<p class="aim">'+(PRACTICE?'Practice round done. ':got===5?'Every one. ':'The not yets come back tomorrow. ')+'Each sentence climbs one step a day.</p>'+
-    '<div class="cta"><button type="button" class="btn fill" id="see5">See my five</button>'+(D.bridge?'<button type="button" class="btn" id="qx">Try a real question</button>':'')+'</div>');
+    '<p class="aim">'+(PRACTICE?'Practice round done. ':got===5?'Every one. ':'Go again and the not yets get another try. ')+'Each right answer climbs a step.</p>'+
+    '<div class="cta"><button type="button" class="btn fill" id="go5">Go again</button><button type="button" class="btn" id="see5">See my five</button>'+(D.bridge?'<button type="button" class="btn" id="qx">Try a real question</button>':'')+'</div>');
+  $('go5').onclick=()=>start(PRACTICE);
   sfx(got===5?'jingle':'rise'); if(got===5) cheer(PRACTICE?'done':'big'); else if(got) cheer('done');
   $('see5').onclick=()=>{ close(); };   /* 7 Dec 2026: back to the card, which shows each sentence's climb (My five is gone) */
   if($('qx')) $('qx').onclick=bridge;
@@ -814,7 +838,7 @@ function setMode(m){ MODE=m; document.querySelectorAll('.wr-stage[data-m]').forE
   document.querySelectorAll('.mode-selector a.mode-btn').forEach(x=>{ x.href=x.href.replace(/&mode=mine\b/,'')+(m==='mine'?'&mode=mine':''); }); }
 document.querySelectorAll('.wr-stage[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
-fetch('/data/writing/five/'+TASK+'.json?v=10').then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(d=>{
+fetch('/data/writing/five/'+TASK+'.json?v=11').then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(d=>{
   D=d; ST=load();
   /* earlier versions: one subject {key,name}; slots by days right */
   if(ST.subj&&!ST.key){ ST.key=ST.subj.key; ST.names={}; ST.names[ST.subj.key]=ST.subj.name; delete ST.subj; }

@@ -35,9 +35,9 @@
     var INSIDE = [
       ['Watch', /\/writing\/(watch|how-essay|how-answer)\.html$/],
       ['Samples', /\/writing\/samples\.html$/],   /* 10 Dec 2026: 01 Samples, a stop of its own again */
-      ['Models', /\/writing\/(build|cue-cards-print)\.html$/],
+      ['Models', /\/writing\/(build|cue-cards-print|five)\.html$/],   /* 11 Dec 2026: 5 sentences is a tab of 02 Models */
       ['Useful expressions', /\/writing\/(phrases|useful-expressions|essays\/essay-model|emails\/email-model|articles\/article-model|reviews\/reviews-cards|reports\/reports-cards|narrative\/narrative-cards)\.html$/],   /* 8 Dec 2026: the Model page's Useful expressions is 03 */
-      ['Exercises', /\/writing\/(practice|five|expressions-gapfill)\.html$/],   /* 7 Dec 2026: 5 sentences moved to Exercises; 8 Dec the Gap-fill */
+      ['Exercises', /\/writing\/(practice|expressions-gapfill)\.html$/],   /* 7 Dec 2026: 5 sentences moved to Exercises; 8 Dec the Gap-fill */
       ['Games', /\/writing\/games\/|\/challenge\/(challenge|boardgame)\.html$/],
       ['Write', /\/writing\/(write\.html|[a-z]+\/[a-z]+-plan\.html)$/]
     ];

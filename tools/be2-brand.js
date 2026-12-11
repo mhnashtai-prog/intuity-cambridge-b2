@@ -4,7 +4,7 @@
 
    ONE LINE PER PAGE, in <head>, WITHOUT defer:
 
-     <script src="/tools/be2-brand.js?v=20261210a"></script>
+     <script src="/tools/be2-brand.js?v=20261211b"></script>
 
    Why <head>: the CSS below is injected before the first paint, so the old
    name is hidden from frame one and the mark appears in its place — no
@@ -95,7 +95,7 @@
 } catch (e) {} })();
 /* THE RING'S NAME (4 Dec 2026): inside a Writing ring the subtitle names the page's stop ("Writing · 05 Exercises"; tools/ring-title.js) */
 (function () { try { if (!/^\/skills\/(writing|challenge)\//.test(location.pathname) || !sessionStorage.getItem('intuity.cycle.task')) return;
-  var s = document.createElement('script'); s.src = '/tools/ring-title.js?v=101210'; s.defer = true; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
+  var s = document.createElement('script'); s.src = '/tools/ring-title.js?v=101211'; s.defer = true; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
 /* THE ROUTE (30 Nov 2026 – 5 Jan 2027): each page opened is noted on the phone for /route.html (tools/route.js) */
 /* THE CYCLE, ON TRIAL (1 Dec 2026): a page opened from a task's cycle (skills/writing/cycle.html) leads back
    to the cycle, not to the Writing menu; the menu forgets the cycle when it opens */

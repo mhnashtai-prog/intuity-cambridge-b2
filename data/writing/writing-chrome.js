@@ -727,7 +727,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.wr-filters'), function 
   nm(); if (window.MutationObserver) new MutationObserver(nm).observe(document.body, { childList: true, subtree: true, characterData: true });
   /* inside a ring the Model page is 03: its Next stop pill, as every stop has (cycle-next.js checks the rest) */
   if (sessionStorage.getItem('intuity.cycle.task') && !document.querySelector('script[src*="cycle-next.js"]')) {
-    var nx = document.createElement('script'); nx.src = '/tools/cycle-next.js?v=101210'; nx.defer = true; document.head.appendChild(nx); }
+    var nx = document.createElement('script'); nx.src = '/tools/cycle-next.js?v=101211'; nx.defer = true; document.head.appendChild(nx); }
   if (new URLSearchParams(location.search).get('view') !== 'phrases') return;
   var n = 0; (function go() { if (typeof window.setView === 'function') window.setView('phrases'); else if (n++ < 40) setTimeout(go, 100); })();
 } catch (e) {} })();

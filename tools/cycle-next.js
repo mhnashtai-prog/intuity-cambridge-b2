@@ -45,7 +45,8 @@
   /* a page that is a tab of a stop counts as that stop (8 Dec 2026, six stops): the Models tabs are 02 Models, the Exercises tabs 04 Exercises */
   /* 10 Dec 2026: 01 Samples and 02 Models are stops of their own again (Models is build.html; Study cards, off its tabs, still counts as 02) */
   var ALIAS = { '/skills/writing/cue-cards-print.html': '/skills/writing/build.html',
-    '/skills/writing/five.html': '/skills/writing/practice.html', '/skills/writing/expressions-gapfill.html': '/skills/writing/practice.html',
+    '/skills/writing/five.html': '/skills/writing/build.html',   /* 11 Dec 2026: 5 sentences is a tab of 02 Models */
+    '/skills/writing/expressions-gapfill.html': '/skills/writing/practice.html',
     '/skills/speaking/sort.html': '/skills/speaking/five.html' };   /* 8 Dec 2026: Speaking's Sort it is a tab of 03 Exercises */
   /* 8 Dec 2026: the stop opens the Model page with ?view=phrases; the path is what is matched */
   var here = -1;

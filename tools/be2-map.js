@@ -195,7 +195,10 @@ var TASKROOFS = {
        the two to look at side by side, then the one to do */
     /* 25 Nov 2026 (the owner: "we lost the ready-made cards next to Build"): Cards is back */
     /* 10 Dec 2026 (the owner, from his pupils: "they are the same! the cards are just scrolling the models down pointlessly; the models provide a tabs option and a direction"): Study cards left; the page stays at its address */
-    {name:"Build your own", url:"skills/writing/build.html?type={k}&view=models"}   /* 17 Nov: a frame you build, not model essays (those are in door 3) */
+    {name:"Build your own", url:"skills/writing/build.html?type={k}&view=models"},   /* 17 Nov: a frame you build, not model essays (those are in door 3) */
+    /* 11 Dec 2026 (the owner, after an assessment of 04: "02 has an additional page: 5 sentences"): Build your own gives the
+       freedom to choose a model; 5 sentences beside it is the challenge on the same five lines, so it moves here from 04 */
+    {name:"5 sentences", url:"skills/writing/five.html?task={k}"}
     /* 25 Nov 2026 (the owner: Basics must be immediately likeable): Cards left these tabs; the Model
        page is the study card now */
     /* 17 Nov 2026 (the owner, after a teen's review): Essentials left Learn it. It opened on the same
@@ -206,11 +209,14 @@ var TASKROOFS = {
     {name:"Game", url:"skills/challenge/challenge.html?board=1&section=writing&topic=writing-{topic}"} ]},
   practise:{ name:"Exercises", items:[
     /* "Exercises", not "Practice" or "Rounds": the door is Practise it (14 Nov 2026) */
-    {name:"Exercises", url:"skills/writing/practice.html?task={k}"},
+    /* 11 Dec 2026 (the owner, after an assessment of 04: "04 is now the new face"): one row of four, each a different
+       skill: Start it (a skeleton on an exam question), Sort it (which part), Switch it (register), Gap-fill (the models'
+       key words); Exercises' own Start it · Sort it · Switch it row is now these tabs, and 5 sentences went to 02 */
+    {name:"Start it", url:"skills/writing/practice.html?task={k}&kind=finish"},
+    {name:"Sort it", url:"skills/writing/practice.html?task={k}&kind=sort"},
+    {name:"Switch it", url:"skills/writing/practice.html?task={k}&kind=switch", only:["essays"]},   /* its items say it the essay way; other tasks once they have their own */
     /* 8 Dec 2026: Recall (a phrase's key word from its first letter) was the Gap-fill's job done again; the Gap-fill takes its place */
-    {name:"Gap-fill", url:"skills/writing/expressions-gapfill.html?task={k}"},
-    /* 7 Dec 2026: 5 sentences (its Learn them ladder and ○○○○○) is an exercise, so it lives with the drills, 05 Exercises */
-    {name:"5 sentences", url:"skills/writing/five.html?task={k}"}
+    {name:"Gap-fill", url:"skills/writing/expressions-gapfill.html?task={k}"}
   ]}
 };
 var TASKVARS = {
@@ -282,9 +288,10 @@ var PILLS = {
     Object.keys(TASKROOFS).forEach(function (r) {
       var items = TASKROOFS[r].items.filter(function (x) { return !x.only || x.only.indexOf(k) >= 0; })
         .map(function (x) { return { name: x.name, url: fill(x.url), also: x.also }; });
-      /* the same page may stand twice (build.html: the Models gallery with embed=1, Build your own without) */
+      /* the same page may stand twice (build.html: the Models gallery with embed=1, Build your own without; practice.html
+         three times since 11 Dec 2026, told apart by its kind, Start it when it names none) */
       items.forEach(function (x, i) { var xu = new URL('/' + x.url, location.origin);
-        if (!found && ((xu.pathname === u.pathname && (xu.searchParams.get('embed') === '1') === (u.searchParams.get('embed') === '1')) || (x.also && '/' + x.also === u.pathname))) found = { key: r, task: k, roof: { name: TASKROOFS[r].name, items: items }, i: i }; });
+        if (!found && ((xu.pathname === u.pathname && (xu.searchParams.get('embed') === '1') === (u.searchParams.get('embed') === '1') && (!xu.searchParams.get('kind') || xu.searchParams.get('kind') === (u.searchParams.get('kind') || 'finish'))) || (x.also && '/' + x.also === u.pathname))) found = { key: r, task: k, roof: { name: TASKROOFS[r].name, items: items }, i: i }; });
     });
     return found;
   }

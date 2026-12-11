@@ -102,6 +102,44 @@ BANDS = [
         ['Organisation', 'Ideas lead into each other, and every linker does a real job.'],
         ['Language', 'Less common words and longer sentences, used naturally and accurately.']]},
 ]
+ASIDE = BANDS[0]['aside']
+BANDS[1]['cmp'] = 'the same plan, more varied linkers and support'
+BANDS[2]['cmp'] = 'each point developed further'
+# Emails and stories (11 Dec 2026): the same three bands, in each task's own terms
+EBANDS = [
+    {'label': 'Pass', 'band': 3, 'aside': ASIDE, 'notes': [
+        ['Content', 'All three notes, one in each paragraph.'],
+        ['Communicative Achievement', 'Formal or friendly, as the task asks, from the greeting to the sign-off.'],
+        ['Organisation', 'A clear plan: the reason for writing, a paragraph a note, a closing line.'],
+        ['Language', 'Accurate sentences built on safe, ready-made phrases.']]},
+    {'label': 'Good', 'band': 4, 'cmp': 'the same notes, more varied phrases and details', 'notes': [
+        ['Content', 'Every note is covered, each with a reason, an example or a detail.'],
+        ['Communicative Achievement', 'The register never slips, and the reader knows exactly what you want.'],
+        ['Organisation', 'The linkers change from paragraph to paragraph.'],
+        ['Language', 'A range of phrases from the model cards, used accurately and never repeated.']]},
+    {'label': 'Excellent', 'band': 5, 'cmp': 'each note developed with real details', 'notes': [
+        ['Content', 'Every note is developed with details the reader can picture.'],
+        ['Communicative Achievement', 'It sounds like a real person writing to a real reader: polite or warm, and always clear.'],
+        ['Organisation', 'Ideas lead into each other, and every linker does a real job.'],
+        ['Language', 'Less common words and longer sentences, used naturally and accurately.']]},
+]
+SBANDS = [
+    {'label': 'Pass', 'band': 3, 'aside': ASIDE, 'notes': [
+        ['Content', 'It starts with the given sentence and includes both things the task asks for.'],
+        ['Communicative Achievement', 'A story a magazine reader can follow, with a clear ending.'],
+        ['Organisation', 'Four stages: the scene, the action, the tension, the ending.'],
+        ['Language', 'Accurate past tenses and safe, ready-made story words.']]},
+    {'label': 'Good', 'band': 4, 'cmp': 'the same start, more B2 story words', 'notes': [
+        ['Content', 'Both things the task asks for are part of the plot, not just mentioned.'],
+        ['Communicative Achievement', 'It shows feelings instead of naming them, and keeps the reader guessing.'],
+        ['Organisation', 'Time words move the story on, from paragraph to paragraph.'],
+        ['Language', 'B2 story words from the model cards: vivid verbs, feelings shown, speech verbs.']]},
+    {'label': 'Excellent', 'band': 5, 'cmp': 'two or three ambitious words, used sparingly', 'notes': [
+        ['Content', 'Every detail matters to the story, and the ending looks back on what it meant.'],
+        ['Communicative Achievement', 'It holds the reader from the first line to the last.'],
+        ['Organisation', 'The tension builds to one moment, then the story comes to rest.'],
+        ['Language', 'Two or three ambitious words from the cards, used naturally among accurate B2 language.']]},
+]
 
 G = {}
 
@@ -131,6 +169,8 @@ for reg, qs in (('formal', qf), ('informal', qi)):
         G['emails'].append({'id': reg + '-' + i, 'title': s['title'], 'kind': reg.capitalize(), 'question': qd.get('question', ''),
             'context': qd.get('context', ''), 'points': qd.get('keyPoints', []),
             'versions': versions([(k, from_sentences(s[k], dm)) for k in ('guided', 'default') if k in s])})
+        if s.get('good') and s.get('excellent'):   # Pass · Good · Excellent (tools/build-email-story-bands.py)
+            G['emails'][-1]['bands'] = [dict(b, paras=from_sentences(s[k], dm)) for k, b in zip(('guided', 'good', 'excellent'), EBANDS)]
 
 # Articles
 aq = {q['id']: q for q in load('articles', 'data', 'article-questions.json')['questions']}
@@ -163,6 +203,8 @@ for s in load('narrative', 'data', 'narrative-samples.json')['samples']:
     G['story'].append({'id': s['id'], 'title': s['title'], 'kind': 'Story', 'question': s.get('question', ''),
         'context': q.get('prompt', ''), 'points': ['Include: ' + ' and '.join(q['mustInclude'])] if q.get('mustInclude') else [],
         'versions': versions([('guided', paras(s.get('guided'))), ('default', paras(s.get('paragraphs')))])})
+    if s.get('good') and s.get('excellent'):
+        G['story'][-1]['bands'] = [dict(b, paras=paras(s[k])) for k, b in zip(('guided', 'good', 'excellent'), SBANDS)]
 
 # Reports
 G['reports'] = []

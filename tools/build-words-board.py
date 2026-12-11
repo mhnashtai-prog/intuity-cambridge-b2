@@ -45,6 +45,16 @@ LINK = {
     'result': ['As a result', 'Consequently', 'Therefore', 'Because of this', 'For this reason', 'Thus', 'As a consequence', 'Hence'],
     'add': ['In addition', 'What is more', 'Moreover', 'Furthermore', 'Besides', 'Additionally'],
 }
+# OTHER RIGHT LINKERS (11 Dec 2026, pupils testing the essay games: right words were refused): accepted when typed, never used
+# to pick the samples' sentences (LINK does that), so the rounds stay the same. Each fits at the start of a sentence, before a comma
+# (reason: before a clause), in a formal essay.
+ALSO = {
+    'reason': ['This is mainly because', 'This is largely because', 'This is partly because', 'After all', 'The main reason is that'],
+    'example': ['To give one example', 'As an illustration', 'By way of example'],
+    'contrast': ['Despite this', 'In spite of this', 'All the same', 'Still', 'Yet', 'That being said', 'Even so', 'Then again', 'Be that as it may'],
+    'result': ['As a result of this', 'Due to this', 'Accordingly', 'Because of that', 'For that reason', 'In consequence'],
+    'add': ['Also', 'On top of that', 'On top of this', 'In addition to this', 'Further', 'Not only that', 'Apart from this', 'Apart from that', "What's more"],
+}
 JOBWORD = {'reason': 'gives a reason', 'example': 'gives an example', 'contrast': 'shows the other side', 'result': 'gives a result', 'add': 'adds a point'}
 jobof = lambda span: next((j for j, ls in LINK.items() if any(norm(l) == norm(span) for l in ls)), None)
 
@@ -239,23 +249,23 @@ for x in gp:
     per[x['job']] = per.get(x['job'], 0) + 1; n += 1
     also = [l for l in LINK[x['job']] if norm(l) != norm(x['span'])][:3]
     add('gap', 'Type the linker', 'Type a linker that %s. The ring says which job.' % JOBWORD[x['job']],
-        {'prompt': x['pre'] + ' ___ (%s)%s' % (x['job'], x['after']), 'answer': [x['span']] + [l for l in LINK[x['job']] if norm(l) != norm(x['span'])],
+        {'prompt': x['pre'] + ' ___ (%s)%s' % (x['job'], x['after']), 'answer': [x['span']] + [l for l in LINK[x['job']] + ALSO[x['job']] if norm(l) != norm(x['span'])],
          'tag': 'linkers', 'note': 'The sample says «%s». %s would do the same job.' % (x['span'], ', '.join(also))}, n)
 
 # ── 9 · Make it formal (Flip) ────────────────────────────────────────────────
 FORM = [
-    ('Kids these days spend too much time online.', 'YOUNG', '', 'spend too much time online.', ['young people today', 'young people nowadays', 'young people these days']),
-    ('Loads of people think that exams are unfair.', 'MANY', '', 'that exams are unfair.', ['many people believe', 'many people think', 'many people feel', 'many believe', 'many people argue']),
-    ('I reckon schools should start later.', 'BELIEVE', '', 'that schools should start later.', ['i believe', 'i firmly believe', 'i strongly believe', 'i truly believe']),
+    ('Kids these days spend too much time online.', 'YOUNG', '', 'spend too much time online.', ['young people today', 'young people nowadays', 'young people these days', 'young people', 'many young people', 'today\'s young people', 'young people of today', 'the young people of today', 'young people in general']),
+    ('Loads of people think that exams are unfair.', 'MANY', '', 'that exams are unfair.', ['many people believe', 'many people think', 'many people feel', 'many believe', 'many people argue', 'many people claim', 'many people consider', 'many people are convinced', 'many people are of the opinion', 'many people maintain', 'many students believe', 'many students think', 'many students feel', 'many think', 'many feel']),
+    ('I reckon schools should start later.', 'BELIEVE', '', 'that schools should start later.', ['i believe', 'i firmly believe', 'i strongly believe', 'i truly believe', 'i personally believe', 'i honestly believe', 'i really believe', 'i do believe', 'personally i believe', 'personally, i believe']),
     ('Plus, it’s much cheaper.', 'MORE', '', ', it is much cheaper.', ['what is more']),
     ('On the flip side, it costs a lot.', 'HAND', '', ', it is expensive.', ['on the other hand']),
-    ('So yeah, to wrap up, technology helps us.', 'SUM', '', ', technology helps us.', ['to sum up', 'in sum']),
-    ('It’s a big deal because it affects everyone.', 'MATTERS', 'This', 'it affects everyone.', ['matters because']),
-    ('Stuff like this really bugs me.', 'SERIOUS', 'This is', '.', ['a serious problem', 'a serious issue', 'a serious matter', 'a very serious problem']),
-    ('Anyway, the decision is yours.', 'CASE', '', ', the decision is yours.', ['in any case']),
-    ('It’s super important to recycle.', 'ESSENTIAL', 'It', 'to recycle.', ['is essential', 'is absolutely essential']),
-    ('There’s a ton of traffic in cities.', 'GREAT', 'There is', 'traffic in cities.', ['a great deal of']),
-    ('Lots of teens can’t afford it.', 'MANY', '', 'cannot afford it.', ['many teenagers', 'many young people', 'many teens']),
+    ('So yeah, to wrap up, technology helps us.', 'SUM', '', ', technology helps us.', ['to sum up', 'in sum', 'to sum it up', 'to sum everything up', 'to sum things up']),
+    ('It’s a big deal because it affects everyone.', 'MATTERS', 'This', 'it affects everyone.', ['matters because', 'matters as', 'matters since', 'really matters because', 'matters a great deal because', 'matters so much because', 'matters greatly because']),
+    ('Stuff like this really bugs me.', 'SERIOUS', 'This is', '.', ['a serious problem', 'a serious issue', 'a serious matter', 'a very serious problem', 'a very serious issue', 'a serious concern', 'a very serious matter', 'a really serious problem', 'an extremely serious problem', 'quite a serious problem', 'a serious one']),
+    ('Anyway, the decision is yours.', 'CASE', '', ', the decision is yours.', ['in any case', 'whatever the case', 'whatever the case may be', 'in either case']),
+    ('It’s super important to recycle.', 'ESSENTIAL', 'It', 'to recycle.', ['is essential', 'is absolutely essential', 'is truly essential', 'is really essential', 'is extremely essential']),
+    ('There’s a ton of traffic in cities.', 'GREAT', 'There is', 'traffic in cities.', ['a great deal of', 'a great amount of', 'a great quantity of', 'a very great deal of']),
+    ('Lots of teens can’t afford it.', 'MANY', '', 'cannot afford it.', ['many teenagers', 'many young people', 'many teens', 'many adolescents', 'many students', 'many young adults']),
 ]
 cap = lambda x: x[0].upper() + x[1:]
 for n, (inf, key, a, b, acc) in enumerate(FORM):
@@ -266,21 +276,21 @@ for n, (inf, key, a, b, acc) in enumerate(FORM):
 
 # ── 10 · Fix it (Hunt) ───────────────────────────────────────────────────────
 SLIPS = [
-    ('Students must to wear a uniform at school.', 'must to', ['must'], 'Must is followed by the verb alone: must wear.'),
-    ('We would of saved a lot of money.', 'of', ['have'], 'Would have: "would of" is how it sounds, not how it is written.'),
+    ('Students must to wear a uniform at school.', 'must to', ['must', 'have to', 'need to', 'should'], 'Must is followed by the verb alone: must wear.'),
+    ('We would of saved a lot of money.', 'of', ['have', "'ve"], 'Would have: "would of" is how it sounds, not how it is written.'),
     ('Cities are more busier than villages.', 'more busier', ['busier', 'more busy'], 'One comparative at a time: busier.'),
     ('There is some problems with this idea.', 'is', ['are'], 'There are + plural: there are some problems.'),
     ('Teenagers need more time for relax.', 'for relax', ['to relax', 'for relaxing', 'for relaxation'], 'Time to relax (or time for relaxation).'),
-    ('This is specially true for teenagers.', 'specially', ['especially', 'particularly'], 'Especially means "above all"; specially means "for one purpose".'),
+    ('This is specially true for teenagers.', 'specially', ['especially', 'particularly', 'above all'], 'Especially means "above all"; specially means "for one purpose".'),
     ('Everybody have a phone nowadays.', 'have', ['has'], 'Everybody is singular: everybody has.'),
-    ('Many people depends on their cars.', 'depends', ['depend'], 'Many people is plural: people depend.'),
-    ('I am agree that homework is useful.', 'am agree', ['agree'], 'Agree is a verb: I agree.'),
-    ('It depends of the person.', 'of', ['on'], 'From Portuguese: "depende de", but in English it depends on.'),
+    ('Many people depends on their cars.', 'depends', ['depend', 'rely'], 'Many people is plural: people depend.'),
+    ('I am agree that homework is useful.', 'am agree', ['agree', 'totally agree', 'strongly agree', 'do agree', 'fully agree', 'completely agree', 'think'], 'Agree is a verb: I agree.'),
+    ('It depends of the person.', 'of', ['on', 'upon'], 'From Portuguese: "depende de", but in English it depends on.'),
     ('People spend a lot of money in clothes.', 'in', ['on'], 'Spend money on something.'),
     ('Technology has a big impact in our lives.', 'in', ['on'], 'An impact on something.'),
-    ('The most of people own a car.', 'The most of', ['Most', 'most'], 'Most people, without the and of.'),
+    ('The most of people own a car.', 'The most of', ['Most', 'most', 'The majority of', 'the majority of'], 'Most people, without the and of.'),
     ('Despite of the cost, it is worth it.', 'Despite of', ['Despite', 'despite', 'In spite of', 'in spite of'], 'Despite the cost, or in spite of the cost: never despite of.'),
-    ('This make people happier.', 'make', ['makes'], 'This is singular: this makes.'),
+    ('This make people happier.', 'make', ['makes', 'made'], 'This is singular: this makes.'),
     ('Young people are more interested on sport.', 'on', ['in'], 'Interested in something.'),
     ('I have lived here since five years.', 'since', ['for'], 'From Portuguese: "há cinco anos". For a period, since a point in time.'),
     ('In my opinion I think that uniforms are a good idea.', ['In my opinion', 'I think'], [''], 'Either one says it: In my opinion, … or I think …'),

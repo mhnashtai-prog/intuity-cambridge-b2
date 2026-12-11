@@ -342,18 +342,18 @@ deck.append('order')
 
 # ── 13 · Too repetitive (Pairs) · type another word for the third one ───────────
 REP = [
-    ('Healthcare is important, and education is important too. However, the most ___ (important) thing is family.', ['significant', 'vital', 'essential', 'crucial', 'valuable', 'precious']),
-    ('Phones are a big problem in schools. They cause a big distraction and a ___ (big) waste of time.', ['huge', 'great', 'enormous', 'massive', 'considerable', 'major', 'real', 'terrible']),
-    ('Cities have good schools and good hospitals. They also offer ___ (good) jobs.', ['better', 'well-paid', 'excellent', 'great', 'decent', 'attractive', 'more']),
-    ('Fast food is bad for our health and bad for the planet. It is also a ___ (bad) habit to start young.', ['harmful', 'unhealthy', 'dangerous', 'poor', 'terrible', 'damaging', 'unwise']),
-    ('Many students get tired at school. They get bored and ___ (get) stressed before exams.', ['become', 'feel', 'grow']),
-    ('Some people say that uniforms are fair. Others say that they are boring. Experts ___ (say) that they reduce bullying.', ['believe', 'argue', 'claim', 'think', 'suggest', 'report', 'agree', 'insist', 'state', 'maintain']),
-    ('Sport is very good for us. It is very healthy and ___ (very) popular with teenagers.', ['extremely', 'really', 'hugely', 'incredibly', 'highly', 'enormously', 'particularly']),
-    ('The first thing is cost. The second thing is time. The last ___ (thing) is comfort.', ['point', 'factor', 'issue', 'reason', 'consideration', 'aspect']),
-    ('Online learning has many advantages. One advantage is flexibility, and another ___ (advantage) is cost.', ['benefit', 'plus', 'strength', 'positive', 'merit']),
-    ('Pets make people happy. A dog makes its owner happy, and children are ___ (happy) with a cat.', ['delighted', 'cheerful', 'glad', 'content', 'thrilled', 'pleased', 'joyful', 'overjoyed']),
-    ('Advertising shows people new products. It shows prices, and it ___ (shows) special offers.', ['presents', 'displays', 'advertises', 'announces', 'highlights', 'promotes']),
-    ('There are many problems in big cities. Traffic is a problem, and noise is another ___ (problem).', ['issue', 'difficulty', 'challenge', 'concern', 'drawback']),
+    ('Healthcare is important, and education is important too. However, the most ___ (important) thing is family.', ['significant', 'vital', 'essential', 'crucial', 'valuable', 'precious', 'fundamental', 'key', 'meaningful', 'vital']),
+    ('Phones are a big problem in schools. They cause a big distraction and a ___ (big) waste of time.', ['huge', 'great', 'enormous', 'massive', 'considerable', 'major', 'real', 'terrible', 'complete', 'total', 'serious', 'large', 'colossal', 'giant']),
+    ('Cities have good schools and good hospitals. They also offer ___ (good) jobs.', ['better', 'well-paid', 'excellent', 'great', 'decent', 'attractive', 'more', 'well paid', 'rewarding', 'interesting', 'wonderful', 'fantastic', 'high-paying', 'well-paying', 'nice', 'many', 'plenty of']),
+    ('Fast food is bad for our health and bad for the planet. It is also a ___ (bad) habit to start young.', ['harmful', 'unhealthy', 'dangerous', 'poor', 'terrible', 'damaging', 'unwise', 'negative', 'risky', 'awful', 'horrible', 'nasty', 'destructive']),
+    ('Many students get tired at school. They get bored and ___ (get) stressed before exams.', ['become', 'feel', 'grow', 'end up', 'are', 'can become', 'often feel', 'often become']),
+    ('Some people say that uniforms are fair. Others say that they are boring. Experts ___ (say) that they reduce bullying.', ['believe', 'argue', 'claim', 'think', 'suggest', 'report', 'agree', 'insist', 'state', 'maintain', 'point out', 'conclude', 'feel', 'explain', 'stress', 'have found', 'say']),
+    ('Sport is very good for us. It is very healthy and ___ (very) popular with teenagers.', ['extremely', 'really', 'hugely', 'incredibly', 'highly', 'enormously', 'particularly', 'remarkably', 'immensely', 'exceptionally', 'widely', 'massively', 'so', 'truly', 'amazingly']),
+    ('The first thing is cost. The second thing is time. The last ___ (thing) is comfort.', ['point', 'factor', 'issue', 'reason', 'consideration', 'aspect', 'one', 'concern', 'element', 'question', 'matter']),
+    ('Online learning has many advantages. One advantage is flexibility, and another ___ (advantage) is cost.', ['benefit', 'plus', 'strength', 'positive', 'merit', 'pro', 'upside', 'plus point', 'good point', 'positive point', 'bonus', 'asset', 'good thing', 'strong point']),
+    ('Pets make people happy. A dog makes its owner happy, and children are ___ (happy) with a cat.', ['delighted', 'cheerful', 'glad', 'content', 'thrilled', 'pleased', 'joyful', 'overjoyed', 'satisfied', 'contented', 'happier', 'over the moon']),
+    ('Advertising shows people new products. It shows prices, and it ___ (shows) special offers.', ['presents', 'displays', 'advertises', 'announces', 'highlights', 'promotes', 'features', 'lists', 'mentions', 'includes', 'reveals', 'offers', 'advertizes']),
+    ('There are many problems in big cities. Traffic is a problem, and noise is another ___ (problem).', ['issue', 'difficulty', 'challenge', 'concern', 'drawback', 'nuisance', 'obstacle', 'worry', 'downside', 'disadvantage', 'headache']),
 ]
 for prompt, acc in REP:
     w = re.search(r'\(([^)]+)\)', prompt).group(1)
@@ -365,17 +365,17 @@ deck.append('pairs')
 # ── 14 · Fix the reference (Hunt) ──────────────────────────────────────────────
 REF = [
     ('Many teenagers have a phone. It helps him to stay in touch with friends.', 'him', ['them'], 'Teenagers is plural: it helps them.'),
-    ('Social media connects people. However, they can also make us feel lonely.', 'they', ['it'], 'Social media is one thing here: it can also make us feel lonely.'),
-    ('Schools should teach cooking. This skills would help pupils eat better.', 'This skills', ['These skills', 'This skill'], 'This + one, these + more than one: these skills, or this skill.'),
-    ('Tourists bring money to small towns, but it can also cause traffic jams.', 'it', ['they'], 'Tourists is plural: they can also cause traffic jams.'),
-    ('Exercise improves our mood. Furthermore, they keep us healthy.', 'they keep', ['it keeps'], 'Exercise is one thing: it keeps us healthy.'),
+    ('Social media connects people. However, they can also make us feel lonely.', 'they', ['it', 'this', 'social media'], 'Social media is one thing here: it can also make us feel lonely.'),
+    ('Schools should teach cooking. This skills would help pupils eat better.', 'This skills', ['These skills', 'This skill', 'Such skills', 'these skills', 'this skill'], 'This + one, these + more than one: these skills, or this skill.'),
+    ('Tourists bring money to small towns, but it can also cause traffic jams.', 'it', ['they', 'this', 'tourism', 'tourists'], 'Tourists is plural: they can also cause traffic jams.'),
+    ('Exercise improves our mood. Furthermore, they keep us healthy.', 'they keep', ['it keeps', 'this keeps', 'exercise keeps', 'it also keeps'], 'Exercise is one thing: it keeps us healthy.'),
     ('Young people should learn a second language. This would help him to find a job.', 'him', ['them'], 'Young people is plural: it would help them.'),
-    ('Online shopping saves time. Those is why many people prefer it.', 'Those is', ['That is', 'This is'], 'One idea, one word: that is why…'),
+    ('Online shopping saves time. Those is why many people prefer it.', 'Those is', ['That is', 'This is', "That's", 'that is', 'this is'], 'One idea, one word: that is why…'),
     ('Many people work from home now. This means that his journey to work disappears.', 'his', ['their'], 'Many people is plural: their journey.'),
-    ('My parents always help me. She is always there when I have a problem.', 'She is', ['They are'], 'Parents is plural: they are always there.'),
+    ('My parents always help me. She is always there when I have a problem.', 'She is', ['They are', 'they are'], 'Parents is plural: they are always there.'),
     ('Electric cars are cleaner than petrol cars, and its batteries are getting cheaper.', 'its', ['their'], 'Cars is plural: their batteries.'),
     ('A pet teaches children responsibility, because they must feed him every day.', 'him', ['it'], 'A pet is it, unless we know it is a he or a she.'),
-    ('Advertisements can be fun, but it often encourages children to buy things.', 'it often encourages', ['they often encourage'], 'Advertisements is plural: they often encourage.'),
+    ('Advertisements can be fun, but it often encourages children to buy things.', 'it often encourages', ['they often encourage', 'these often encourage', 'ads often encourage', 'advertisements often encourage', 'they also encourage'], 'Advertisements is plural: they often encourage.'),
 ]
 for s, wrong, ans, why in REF:
     add('hunt', 'Fix the reference', 'One word does not match what it points back to. Tap it, then type what should go there.',

@@ -70,6 +70,7 @@
     if (r.rule) c.rule = String(r.rule).slice(0, 200);
     if (r.href) c.href = String(r.href);
     if (r.kind) c.kind = r.kind;
+    if (r.alt && r.alt.length) c.alt = r.alt.slice(0, 6).map(String);   /* other right words for a recall gap (11 Dec 2026) */
     if (r.ask) c.ask = String(r.ask).slice(0, 160);
     /* 10 Nov 2026: the review is played, not flipped - a card keeps the game's own choices,
        or the answers a typed box will accept */

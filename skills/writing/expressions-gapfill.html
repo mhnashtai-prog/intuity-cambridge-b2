@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/data/grammar-rules/intuity-shell.css?v=20261105">
 <script src="/tools/intuity-overflow.js?v=3"></script>
 <link rel="stylesheet" href="/tools/card-nav.css?v=1">
-<script src="/tools/be2-brand.js?v=20261210a"></script>
+<script src="/tools/be2-brand.js?v=20261211a"></script>
 <!-- THE EXPRESSIONS GAP-FILL (owner, 5 Dec 2026: "students get modal card galleries in the style of revision; each card
      has 5 similar useful expressions… the students must type in the words and submit at the end; this idea could be used
      and reused to repeat and hammer similar expressions"). One round is four cards, each one job of the text (Give a
@@ -177,7 +177,7 @@ function dealPart() {
      no expression twice on one card, the sentences he has had last */
   const seen = get(SK, { jobs: {}, lines: {} }), age = t => seen.lines[t] || 0, now = Date.now();
   const src = (PARTS && PARTS[PART]) || MODELS.flatMap(c => c.lines.filter(l => partOf(l, c) === PART).map(l => ({ t: l.t, label: c.name })));
-  const ex = t => (/«([^»]*)»/.exec(t) || [, t])[1].replace(/[\[\]]/g, '').toLowerCase();
+  const ex = t => (/«([^»]*)»/.exec(t) || [, t])[1].replace(/\|[^\]]*/g, '').replace(/[\[\]]/g, '').toLowerCase();
   const pool = shuffle(src).sort((a, b) => age(a.t) - age(b.t));
   const cards = [];
   for (let k = 0; k < 3 && pool.length; k++) { const used = new Set(), ls = [];
@@ -214,12 +214,14 @@ function deal() { if (MODELS) return dealModels();
   return { cards, done: false, second: false };
 }
 function save() { if (R && !R.second) put(RK, R); }
-function parts(t) { const m = t.match(/^(.*?)\[([^\]]+)\](.*)$/); return { pre: m[1], w: m[2], post: m[3] }; }
+/* [key|other|other]: the other words right in that sentence (11 Dec 2026, pupils: "why are some words not accepted? doubt & denying,
+   argued & acknowledged"; written by hand in tools/build-gapfill-models.py, ALT) */
+function parts(t) { const m = t.match(/^(.*?)\[([^\]]+)\](.*)$/), ws = m[2].split('|'); return { pre: m[1], w: ws[0], alt: ws.slice(1), post: m[3] }; }
 /* the key expression's marks: bold on the card, gone everywhere else */
 const unmark = s => String(s).replace(/[«»]/g, '');
 const phr = s => esc(s).replace(/«/g, '<span class="ph">').replace(/»/g, '</span>');
 function right(x) { const p = parts(x.t), a = nz(x.a); if (!a) return false;
-  return [p.w].concat(x.alt || []).some(w => { const n = nz(w); return a === n || (!x.hint && w[0].toLowerCase() === p.w[0].toLowerCase() && nz(p.w[0] + x.a) === n); }); }
+  return [p.w].concat(p.alt, x.alt || []).some(w => { const n = nz(w); return a === n || (!x.hint && w[0].toLowerCase() === p.w[0].toLowerCase() && nz(p.w[0] + x.a) === n); }); }
 function left() { return R.cards.reduce((n, c) => n + c.lines.filter(x => !x.a.trim()).length, 0); }
 
 function card(dir) {
@@ -227,7 +229,7 @@ function card(dir) {
     const p = parts(x.t), first = x.hint ? '' : p.w[0], rest = x.hint ? p.w : p.w.slice(1), mark = R.done ? (right(x) ? ' ok' : ' ny') : '';
     const w = x.hint ? '7.5' : Math.max(3.2, rest.length * .62 + 1.6).toFixed(1);   /* a verb gap never tells its length */
     return `<li>${x.label ? `<small class="lb">${esc(x.label)}</small>` : ''}<span>${phr(p.pre)}<span class="g"><b>${esc(first)}</b><input type="text" data-i="${i}" value="${esc(x.a)}" style="--w:${w}em" class="${mark.trim()}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${x.hint ? 'The verb ' + esc(x.hint) + ' in the right tense' : 'The missing word, starting with ' + esc(first)}"${R.done ? ' readonly' : ''}>${x.hint ? `<i class="hint">(${esc(x.hint)})</i>` : ''}</span>${phr(p.post)}`+
-      (R.done && !right(x) ? `<span class="ans">Not yet · <b>${esc(p.w)}</b></span>` : '') + `</span></li>`; }).join('');
+      (R.done && !right(x) ? `<span class="ans">Not yet · <b>${esc(p.w)}</b>${p.alt.length ? ' · or ' + p.alt.slice(0, 2).map(esc).join(', ') : ''}</span>` : '') + `</span></li>`; }).join('');
   const n = left(), last = at === R.cards.length - 1;
   $('app').innerHTML = `<div class="deck${R.cards.length - at < 2 ? ' solo' : ''}"><div class="gc" id="gc">
       <div class="k"><i></i><span>${R.second ? 'Second try · ' : ''}Card ${at + 1} of ${R.cards.length}</span></div>
@@ -263,7 +265,7 @@ function go(d) { const n = at + d; if (n < 0 || n >= R.cards.length) return; con
 function daily() { if (R.second) return; try { if (!window.Be2 || !Be2.answer) return;
   R.cards.forEach(c => c.lines.forEach(x => { if (x.hint || !String(x.a || '').trim()) return;   /* a blank left on Submit is not an answer: it does not flood Daily 5 */ const p = parts(x.t), pre = unmark(p.pre).replace(/…/g, '...'), post = unmark(p.post).replace(/…/g, '...');
     let h = 0; for (let i = 0; i < x.t.length; i++) h = (h * 31 + x.t.charCodeAt(i)) | 0;
-    Be2.answer('gapfill-' + task, { id: (h >>> 0).toString(36), correct: right(x), kind: 'recall', prompt: (pre + p.w[0] + '___' + post).trim(), answer: (pre + p.w + post).trim(),
+    Be2.answer('gapfill-' + task, { id: (h >>> 0).toString(36), correct: right(x), kind: 'recall', prompt: (pre + p.w[0] + '___' + post).trim(), answer: (pre + p.w + post).trim(), alt: p.alt,
       given: right(x) ? '' : String(x.a || '').slice(0, 40), rule: c.name, href: '/skills/writing/expressions-gapfill.html?task=' + task }); })); } catch (e) {} }
 function submit() { R.done = true; save(); sfx('pop'); daily(); result(); }
 function word(p) { return p >= 1 ? 'Perfect' : p >= .8 ? 'Strong' : p >= .5 ? 'Getting there' : 'Keep going'; }
@@ -290,7 +292,7 @@ function result() {
   scrollTo(0, 0);
 }
 Promise.all([fetch(T === 'story' ? '/data/writing/story-words.json' : '/data/writing/phrases-by-job.json').then(r => r.json()),
-  T === 'story' || JOBS.length ? null : fetch('/data/writing/gapfill-models.json?v=2').then(r => r.json()).catch(() => null)]).then(([d, mg]) => { D = T === 'story' ? { story: d.jobs } : d;
+  T === 'story' || JOBS.length ? null : fetch('/data/writing/gapfill-models.json?v=3').then(r => r.json()).catch(() => null)]).then(([d, mg]) => { D = T === 'story' ? { story: d.jobs } : d;
   const mc = mg && mg.tasks && mg.tasks[task]; if (mc && mc.length >= 3) { MODELS = mc; PARTS = (mg.parts || {})[task] || null; CARDS = 3; RK0 = RK + '.m'; BK0 = BK + '.m';
     let k = ''; try { k = sessionStorage.getItem('be2.gapx.part.' + task) || ''; } catch (e) {}
     const L = partsList().concat(['Full']); setPart(L.indexOf(k) >= 0 ? k : L[0]); return; }

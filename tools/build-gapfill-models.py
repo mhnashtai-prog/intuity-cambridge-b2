@@ -60,7 +60,57 @@ def line(sent, label):
     inner = re.sub(r'\b' + re.escape(k) + r'\b', '[' + k + ']', p, count=1)
     s = s.replace('«' + p + '»', '«' + inner + '»', 1)
     if '[' not in s: return None
-    return {'label': label, 't': s}
+    return {'label': label, 't': with_alts(s)}
+
+# OTHER RIGHT WORDS (11 Dec 2026, pupils, relayed by the owner: "why some words are not accepted: doubt & denying, argued &
+# acknowledged"): a gap whose sentence reads just as well with another word of the same first letter, meaning and grammar takes
+# it too. Each line: the words just before the gap (a regex, at the end of what precedes it), the key word, the other right words.
+# Written by hand; a word goes in only when the whole sentence stays good English and does the same job. British and US
+# spellings (-ise/-ize, -our/-or) are always both right.
+ALT = [
+    (r'there is no', 'doubt', ['denying']),
+    (r'it is often', 'argued', ['acknowledged', 'accepted', 'agreed', 'asserted']),
+    (r'it must be', 'acknowledged', ['accepted', 'admitted', 'agreed']),
+    (r'it cannot be', 'denied', ['disputed', 'doubted']),
+    (r'few people would', 'deny', ['dispute', 'doubt', 'disagree']),
+    (r"hard to", 'deny', ['dispute', 'doubt']),
+    (r'it was generally', 'agreed', ['accepted', 'acknowledged']),
+    (r'there was general', 'agreement', ['acceptance']),
+    (r'the chief', 'criticism', ['complaint']),
+    (r'this essay will', 'examine', ['explore', 'evaluate']),
+    (r'this essay will', 'explore', ['examine', 'evaluate']),
+    (r'this report is to', 'examine', ['explore', 'evaluate']),
+    (r'serious', 'drawback', ['disadvantage']),
+    (r'another', 'drawback', ['disadvantage']),
+    (r'the main', 'drawback', ['disadvantage']),
+    (r'benefits and', 'drawbacks', ['disadvantages']),
+    (r'major', 'disadvantage', ['drawback']),
+    (r'the most', 'serious', ['severe', 'significant']),
+    (r'one', 'effective', ['efficient']),
+    (r'so', 'appealing', ['attractive']),
+    (r'^in', 'short', ['summary', 'sum']),
+    (r'^', 'Nevertheless', ['Nonetheless']),
+    (r'would be', 'grateful', ['glad']),
+]
+NOZ = ('advertis', 'promis', 'surpris', 'exercis', 'compromis', 'supervis', 'televis', 'revis', 'wis', 'rais', 'pris', 'advis', 'devis', 'enterpris')
+def us(w):
+    v = set(); lw = w.lower()
+    if re.search(r'is(e|ed|es|ing|ation)$', lw) and not any(lw.startswith(x) for x in NOZ): v.add(re.sub(r'is(e|ed|es|ing|ation)$', r'iz\1', w))
+    if lw.endswith('our') and len(lw) > 4: v.add(w[:-3] + 'or')
+    return v
+def with_alts(t):
+    m = re.search(r'\[([^\]|]+)\]', t)
+    if not m: return t
+    pre = re.sub(r'[«»]', '', t[:m.start()]).strip().rstrip(',').lower()
+    pre = re.split(r'[.!?;]\s', pre)[-1]
+    k = m.group(1); alts = []
+    for ctx, key, more in ALT:
+        if key != k: continue
+        ok = re.fullmatch(ctx[1:], pre) if ctx.startswith('^') else re.search(r'(^|\s)' + ctx + r'$', pre)
+        if ok: alts += more
+    for w in [k] + alts: alts += sorted(us(w))
+    alts = [w for w in dict.fromkeys(alts) if w != k and w[0].lower() == k[0].lower()]
+    return t if not alts else t[:m.start(1)] + k + '|' + '|'.join(alts) + t[m.end(1):]
 
 out = {'note': 'Built by tools/build-gapfill-models.py from the samples (Answer A) and the phrase bank. Never edit by hand.', 'tasks': {}}
 for task in TASKS:
@@ -103,7 +153,7 @@ for job, part in LMAP.items():
         if not keyed: continue
         t = b.replace('{' + keyed + '}', '«' + keyed + '»', 1)
         t = re.sub(r'\{([^}]*)\}', r'\1', t)
-        parts.setdefault(part, []).append({'t': t, 'label': 'Phones in class'})
+        parts.setdefault(part, []).append({'t': with_alts(t), 'label': 'Phones in class'})
 out['parts'] = {'essays': parts}
 print('essay parts', {k: len(v) for k, v in parts.items()})
 json.dump(out, open(os.path.join(ROOT, 'data/writing/gapfill-models.json'), 'w'), ensure_ascii=False, indent=1)

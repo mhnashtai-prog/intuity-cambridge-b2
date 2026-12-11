@@ -47,6 +47,7 @@ def pool(t):
     return out
 
 
+TURN = {norm(x) for x in cards['shared']['signpost']['turn']}
 CLS = {'d': 'discourse', 'o': 'opinion', 'f': 'frame', 'c': 'causal'}
 BAD = re.compile(r'research shows|statistics show|has been proven|studies show', re.I)
 
@@ -76,6 +77,13 @@ for e in data['opinion']:
         for k, ph in re.findall(r'\[([dof]):([^\]]+)\]', ' '.join(paras)):
             if norm(ph).rstrip('.') not in P: errs.append('%s %s: not on the cards: [%s:%s]' % (e['id'], band, k, ph))
         if BAD.search(' '.join(paras)): errs.append('%s %s: invented evidence' % (e['id'], band))
+        # 11 Dec 2026 (an outside re-check: "Apart from that, another key point is that" in the top band contradicts its
+        # own box, every linker does a real job): an Excellent paragraph opens on its key phrase alone; a signpost stays
+        # before it only when it turns the argument (On the other hand, That being said…)
+        if band == 'excellent':
+            for x in paras:
+                m = re.match(r'\[d:([^\]]+)\] \[f:', x)
+                if m and norm(m.group(1)) not in TURN: errs.append('%s excellent: a signpost doubles its key phrase: %s' % (e['id'], m.group(1)))
         e['styles'][band] = html(paras)
 for x in errs: print(x)
 if any('not written' not in x for x in errs) and '--force' not in sys.argv:

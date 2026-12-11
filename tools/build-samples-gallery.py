@@ -89,7 +89,8 @@ BANDS = [
         ['Content', 'Both notes and an idea of its own, one in each paragraph.'],
         ['Communicative Achievement', 'Formal and polite; the writer’s view is clear from the start.'],
         ['Organisation', 'A clear plan with simple linkers, such as Firstly and Finally.'],
-        ['Language', 'Accurate sentences built on safe, ready-made phrases.']]},
+        ['Language', 'Accurate sentences built on safe, ready-made phrases.']],
+     'aside': 'A real Band 3 script usually has a few slips. This one is kept clean so you can copy from it safely.'},
     {'label': 'Good', 'band': 4, 'notes': [
         ['Content', 'Every note is covered, and each point is explained with a reason, an example or a result.'],
         ['Communicative Achievement', 'Formal, and the writer’s view runs through every paragraph.'],

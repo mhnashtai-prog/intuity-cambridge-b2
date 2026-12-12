@@ -6,7 +6,7 @@ thesis, body 1, body 2, body 3, conclusion… this activity embodies the idea of
 One card a text: each task's Answer A (the Guided version in data/writing/samples/<task>.json), its key sentences whole,
 the «key expression» in bold, one key word of it blank (its first letter given). The key word is the phrase bank's own
 [ ] word when the expression is in the bank (data/writing/phrases-by-job.json), else its longest content word.
-Essays: Opening sentence, Essay aim, Note 1, Note 2, Your own idea, Conclusion (the opening paragraph's two
+Essays: Opening sentence, Essay aim, Body 1, Body 2, Body 3, Conclusion (the opening paragraph's two
 sentences, then each paragraph's first marked sentence). Other tasks: every marked sentence in reading order, six at
 most, each named by its paragraph. Stories keep their kinds of word (story-words.json), so they are not built here.
 
@@ -19,7 +19,7 @@ STOP = set('about above after again also although among another because been bef
            'during each either every from further have having here into itself just more most much must neither other ought over '
            'same should since some such than that their theirs them then there these they this those through under until very were '
            'what when where whether which while whom whose will with within without would your yours write writing'.split())
-ESSAY = ['Opening sentence', 'Essay aim', 'Note 1', 'Note 2', 'Your own idea', 'Conclusion']   # 11 Dec 2026: the exam paper's Notes 1, 2 and (your own idea)
+ESSAY = ['Opening sentence', 'Essay aim', 'Body 1', 'Body 2', 'Body 3', 'Conclusion']   # 12 Dec 2026: an essay's sections, as Cambridge names them (the notes belong to the question)
 
 bank = json.load(open(os.path.join(ROOT, 'data/writing/phrases-by-job.json')))
 norm = lambda s: re.sub(r'\s+', ' ', re.sub(r"[^a-z' ]", ' ', s.lower().replace('’', "'"))).strip()
@@ -142,8 +142,8 @@ for task in TASKS:
 # Answer A's sentence for that part plus the Phrase ladder's belts (data/writing/phrase-ladder.json: five ways of saying each move in
 # one topic), since Answer A opens 24 of 26 essays with the same expression by design; the page deals no expression twice on a card.
 lad = json.load(open(os.path.join(ROOT, 'data/writing/phrase-ladder.json')))['tasks']['essay']['jobs']
-LMAP = {'hook': 'Opening sentence', 'weigh': 'Essay aim', 'reason1': 'Note 1', 'reason2': 'Note 2', 'otherside': 'Note 2',
-        'ownidea': 'Your own idea', 'conclusion': 'Conclusion'}
+LMAP = {'hook': 'Opening sentence', 'weigh': 'Essay aim', 'reason1': 'Body 1', 'reason2': 'Body 2', 'otherside': 'Body 2',
+        'ownidea': 'Body 3', 'conclusion': 'Conclusion'}
 parts = {}
 for c in out['tasks']['essays']:
     for l in c['lines']: parts.setdefault(l['label'], []).append({'t': l['t'], 'label': c['name']})

@@ -38,7 +38,7 @@
       ['Models', /\/writing\/(build|cue-cards-print|five)\.html$/],   /* 11 Dec 2026: 5 sentences is a tab of 02 Models */
       ['Useful expressions', /\/writing\/(phrases|useful-expressions|essays\/essay-model|emails\/email-model|articles\/article-model|reviews\/reviews-cards|reports\/reports-cards|narrative\/narrative-cards)\.html$/],   /* 8 Dec 2026: the Model page's Useful expressions is 03 */
       ['Exercises', /\/writing\/(practice|expressions-gapfill)\.html$/],   /* 7 Dec 2026: 5 sentences moved to Exercises; 8 Dec the Gap-fill */
-      ['Games', /\/writing\/games\/|\/challenge\/(challenge|boardgame)\.html$/],
+      ['Games', /\/writing\/games\/|\/challenge\/(challenge|boardgame)\.html$|\/writing\/dictation\.html$/],   /* 12 Dec 2026: Dictation is 05 Games' fourth tab */
       ['Write', /\/writing\/(write\.html|[a-z]+\/[a-z]+-plan\.html)$/]
     ];
     INSIDE.some(function (x) { if (!x[1].test(path)) return false;

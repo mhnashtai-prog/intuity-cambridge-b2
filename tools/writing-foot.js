@@ -103,8 +103,11 @@
     f.innerHTML = '<div class="wf-st">' + pills.map(function (p) {
       return '<a class="wf-s be2-nohit' + (p[0] === here ? ' on" aria-current="page' : '') + '" href="' + p[2] + '" target="_top">' + p[1] + '</a>';
     }).join('') + '</div>';
-    if (CYC) { f.innerHTML = ''; f.style.display = 'none'; }   /* the cycle: no Practise · Learn · Drill · Game, the ring holds them */
-    document.body.appendChild(f); if (!CYC) document.body.classList.add('has-wf-foot');
+    /* 12 Dec 2026 (the owner, from his phone: "some pages have accidentally kept the footer pills Practise Learn Drill Game;
+       remove the tabs"): the four pills are never drawn, in a ring or not (the ring and each page's own header tabs are the
+       map); the bar stays only to carry a page's step track (Model · Question · Plan · Full answer · Write it) where it has one */
+    f.innerHTML = ''; f.style.display = 'none';
+    document.body.appendChild(f);
     var fit = function () { document.documentElement.style.setProperty('--wf-h', f.offsetHeight + 'px'); };
     /* Write it is the track's fifth step but has no writing-chrome: it gets the same track here,
        Write it lit, so both rows stand on every step of every task (25 Nov 2026, the owner) */
@@ -124,7 +127,7 @@
     var dock = function () {
       var tr = document.querySelector('.wr-foot.wr-steps');
       if (!tr || tr.parentNode === f) return;
-      f.insertBefore(tr, f.firstChild); f.classList.add('wf-two'); if (CYC) { f.style.display = ''; f.style.paddingBottom = 'calc(.1rem + env(safe-area-inset-bottom,0px))'; tr.style.setProperty('border-bottom', '0', 'important'); document.body.classList.add('has-wf-foot'); } document.body.classList.add('has-wf-two'); fit();
+      f.insertBefore(tr, f.firstChild); f.classList.add('wf-two'); { f.style.display = ''; f.style.paddingBottom = 'calc(.1rem + env(safe-area-inset-bottom,0px))'; tr.style.setProperty('border-bottom', '0', 'important'); document.body.classList.add('has-wf-foot'); } document.body.classList.add('has-wf-two'); fit();
       try { window.dispatchEvent(new Event('wf-foot')); } catch (e) {}
     };
     /* WRITE IT WAITS (29 Nov 2026, two experts' walk-through: four steps of reading come before the one

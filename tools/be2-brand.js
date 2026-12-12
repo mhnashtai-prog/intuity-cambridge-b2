@@ -4,7 +4,7 @@
 
    ONE LINE PER PAGE, in <head>, WITHOUT defer:
 
-     <script src="/tools/be2-brand.js?v=20261211b"></script>
+     <script src="/tools/be2-brand.js?v=20261212a"></script>
 
    Why <head>: the CSS below is injected before the first paint, so the old
    name is hidden from frame one and the mark appears in its place — no

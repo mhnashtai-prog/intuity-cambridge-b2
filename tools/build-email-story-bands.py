@@ -129,7 +129,11 @@ for st, S in nc['stages'].items():
             k = sn(x['w'])
             if k: ING.setdefault(k, []).append((st, cl, x['grade']))
 MUST = {'s_matt': (r'phone', r'friend'), 's_tom': (r'shark', r'photograph'), 's_jack': (r'black clouds', r'\bcave\b'),
-        's_emma': (r'storm|rain|wind', r'surpris|secret')}
+        's_emma': (r'storm|rain|wind', r'surpris|secret'),
+        # 12 Dec 2026: the six stories of tools/story-bank.py
+        's_lucy': (r'driver', r'\bsong\b'), 's_ben': (r'\bcall|phoned|rang\b', r'injur|ankle'),
+        's_sara': (r'noise', r'letter|envelope'), 's_dan': (r'\bmap\b', r'stranger|woman|\bman\b'),
+        's_ana': (r'guitar', r'advice'), 's_leo': (r'\bkey\b', r'promise')}
 
 
 def look(ph, stage):

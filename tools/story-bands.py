@@ -59,3 +59,82 @@ B['s_emma'] = {
   "[i:Just as] the shaking stopped, a familiar voice spoke beside her: 'Is this seat taken?' Emma [i:spun round]. Standing in the aisle, grinning, was her father. He had flown over to collect her in secret. [i:Her throat tightened], and for a moment she could only stare.",
   "The rest of the flight passed in a blur of stories and laughter. As they landed, the storm was far behind them, and Emma felt [i:more herself than she had felt in months]. [i:Looking back now], she knows that a frightening flight became one of the best days of her life."],
 }
+
+# The six stories of 12 Dec 2026 (tools/story-bank.py)
+B['s_lucy'] = {
+ 'good': [
+  "Lucy checked her pocket for the third time, but the concert ticket was gone. It was [i:late that summer evening], and the square outside the stadium felt [i:electric]. Thousands of fans were singing, but Lucy could only think of her empty pocket.",
+  "She [i:hurried] back towards the bus stop, [i:searched] the pavement and [i:glanced back] at the crowd. [i:By the time] she got there, the bus had gone. 'It must have fallen out when I took my phone out,' she [i:explained] to her friend Kate.",
+  "[i:Just then], a bus pulled up beside them and the driver leaned out of the window. 'Lucy Moore?' he [i:called out]. Lucy [i:froze]. [i:Her heart hammered against her ribs] as he held up a small yellow ticket. He had found it under a seat.",
+  "[i:When it was all over], Lucy still had her voice and her ticket. Her favourite song had been the best moment of the night, and she felt [i:grateful] to the driver. [i:She knew she had been lucky]."],
+ 'excellent': [
+  "Lucy checked her pocket for the third time, but the concert ticket was gone. [i:On one of those endless August afternoons] she had queued six hours for it, and now, with the stadium lights blazing ahead, [i:the faint metallic taste of fear] filled her mouth.",
+  "She [i:hurried] back the way she had come, eyes on the pavement. [i:By the time] she reached the bus stop, the bus had long gone. 'I took my phone out to film the crowd,' she [i:admitted] to Kate. [i:Her hands would not keep still].",
+  "[i:Just then], a bus braked hard at the kerb and the driver leaned out. 'Anyone here called Lucy?' he asked, holding up a small yellow ticket. Lucy [i:spun round]. [i:Her throat tightened]; she could not have spoken if she had tried.",
+  "Twenty minutes later, as her favourite song filled the stadium, she sang every word with the crowd. She felt [i:lighter] than she had all day. [i:Only much later] did she realise that the best part of the night had been a stranger's kindness."],
+}
+
+B['s_ben'] = {
+ 'good': [
+  "Ben had never been so nervous before a football match. It was [i:one grey autumn morning], and the pitch was [i:damp] and slippery. It was the final of the school cup, and a scout from a big club was sitting in the stand.",
+  "[i:The moment] the whistle blew, Ben's legs felt heavy. His team scored early, but [i:moments later] his best friend Rui went down holding his ankle. The coach [i:insisted] that the injury was too serious for him to carry on, and Rui limped off.",
+  "At half-time [i:he pretended to look at his phone], and then it rang. It was Rui, calling from the bench. 'Play for both of us,' he [i:whispered]. [i:Just then], Ben stopped shaking. In the last minute he [i:darted] past two defenders and scored.",
+  "[i:When it was all over], Ben's team lifted the cup, and the scout asked him to come for a trial. Rui cheered from the bench with ice on his ankle. Ben felt [i:grateful], because [i:it had changed how he saw everything]: football was a team game."],
+ 'excellent': [
+  "Ben had never been so nervous before a football match. [i:The clouds sat low and swollen over the rooftops] of the school, and the pitch was [i:damp] and heavy underfoot. Somewhere in the small crowd, a scout from the city's biggest club was watching.",
+  "[i:The moment] the whistle blew, the nerves vanished. Ben's team took the lead, but [i:moments later] his best friend Rui went down with a cry, holding his ankle. 'I think it's broken,' he [i:stammered] as they helped him off.",
+  "At half-time his phone buzzed. It was Rui, calling from the medical room: 'Play for both of us.' [i:Just then], the fear became something else. In the final minute Ben [i:darted] past two defenders and struck the ball [i:with everything he had left].",
+  "[i:From that day on], the match ball sat in Rui's room, where it belonged. The scout offered Ben a trial, yet he felt [i:wiser] about what really mattered. [i:He had learned something he could not put into words]."],
+}
+
+B['s_sara'] = {
+ 'good': [
+  "As soon as Sara opened the door of the old house, she knew something was wrong. It was [i:late that summer evening], and the hall was [i:strangely quiet]. Her family had moved in that day, but her parents had gone out to buy dinner.",
+  "She [i:wandered] through the empty rooms, and [i:the silence pressed in on her]. Then a strange noise came from the attic: a slow scratching, then a thump. Sara [i:crept] up the narrow stairs and [i:hesitated] at the top.",
+  "[i:Without warning], the attic door swung open and something [i:darted] past her feet. Sara [i:gasped] and [i:her legs turned to water]. It was only a thin grey cat. Behind it, on a dusty box, lay an old envelope with 'To the next family' written on it.",
+  "[i:By the following morning], Sara had read the letter ten times. A girl called Joan had loved the house fifty years before and asked the next family to love it too. Sara kept the cat, and [i:nothing would ever feel quite the same] about that house."],
+ 'excellent': [
+  "As soon as Sara opened the door of the old house, she knew something was wrong. The hall was [i:unnervingly still], with [i:nothing moving but the dust in the sunlight], and her parents, who had gone out for pizza, would not be back for an hour.",
+  "She [i:wandered] through the rooms, unpacking nothing. [i:Shortly afterwards], a strange noise came from the ceiling: a slow scratching, then a soft thump. Sara [i:crept] up the attic stairs, and [i:she could hear her own heartbeat].",
+  "[i:Without warning], the door at the top swung open and something [i:darted] past her ankles. Sara [i:gasped]. It was a thin grey cat, and where it had been sleeping lay an envelope, yellow with age, addressed 'To whoever lives here next'.",
+  "The letter was from Joan, who had grown up in the house fifty years earlier, asking the new family to fill it with laughter again. [i:From that day on], the cat slept on Sara's bed. [i:Some things you only recognise long after they happen], and she knows now the house had been waiting for her."],
+}
+
+B['s_dan'] = {
+ 'good': [
+  "The coach had left without them, and Dan and Mia were alone in a city they did not know. It was [i:late that summer evening], and the streets of Rome were [i:restless] with tourists. Both their phones were dead, and the hotel was somewhere across the river.",
+  "Dan found the paper map their teacher had given out, and they [i:set off]. [i:After a while], every street looked the same. 'We have walked past this fountain twice,' Mia [i:muttered], and [i:every step felt heavier than the last].",
+  "[i:Just then], an old man selling flowers [i:called out] to them in English. He studied the map, laughed and turned it the right way up. Dan [i:flinched] with embarrassment. To their surprise, the kind stranger closed his stall and walked them all the way to the hotel.",
+  "[i:When it was all over], their teacher hugged them, too relieved to be angry. Dan felt [i:embarrassed] about the map, but [i:he had learned something he could not put into words] about kindness."],
+ 'excellent': [
+  "The coach had left without them, and Dan and Mia were alone in a city they did not know. [i:The last of the light was fading] over the rooftops of Rome, and the streets felt [i:oddly charged], full of voices they could not understand.",
+  "With both phones dead, Dan unfolded the paper map and they [i:set off]. [i:After a while], however, every lane curved back to the same fountain. 'We have been here before,' Mia [i:faltered], and [i:every step felt heavier than the last].",
+  "[i:Just then], an elderly flower-seller [i:called out] to them. He studied the map, chuckled and turned it the right way up. Dan [i:flinched]. Without a word, the kind stranger locked his stall and led them through the dark streets to their hotel.",
+  "[i:By the following morning], the whole class knew the story. Dan felt [i:quietly proud] of how calm they had stayed, and grateful to a man whose name they never learned."],
+}
+
+B['s_ana'] = {
+ 'good': [
+  "Ana took a deep breath and walked onto the empty stage. It was [i:one grey autumn morning], and the school hall was [i:strangely quiet]. At a long table, three teachers were waiting to choose the singers for the summer show.",
+  "[i:As] she tuned her guitar, [i:her hands would not keep still]. She began the song, but halfway through the first verse the words disappeared. She stopped. [i:Moments later], Mr Costa, the music teacher, [i:explained] that everyone forgets words, and gave her a piece of advice: 'Sing it to one person.'",
+  "Ana thought of her grandmother and started again. [i:All at once], the words came back. Her voice [i:trembled] at first, then grew stronger, and when the last note faded, the hall was silent. Then the teachers started clapping, and Ana [i:gasped].",
+  "[i:By the following morning], her name was on the list for the solo. Ana felt [i:shaken] but proud. [i:Ever since], she has remembered Mr Costa's advice before every performance."],
+ 'excellent': [
+  "Ana took a deep breath and walked onto the empty stage. The hall was [i:hushed], and [i:the light falling in long amber stripes] across the floor made the three teachers at the far table look like shadows.",
+  "[i:As] she tuned her guitar, [i:her hands would not keep still]. She began the song she had written, but halfway through the first verse her mind went blank. [i:Moments later], Mr Costa [i:murmured] a piece of advice: 'Forget us. Sing it to the person it is for.'",
+  "Ana closed her eyes and pictured her grandmother. [i:All at once], the words returned. Her voice [i:trembled] at first, then filled the room, and when the last chord faded, nobody moved. Then the teachers began to clap.",
+  "[i:By the following morning], her name was at the top of the list. Ana felt [i:lighter], as if something had been set free, and [i:she has never forgotten it]: before every performance, she sings to one person."],
+}
+
+B['s_leo'] = {
+ 'good': [
+  "Leo knew he should not open the box, but he could not stop himself. It was [i:on the last day of the holidays], and his grandfather's study was [i:still] and [i:peaceful]. The old wooden box sat on the desk with a small brass key beside it.",
+  "[i:The moment] he heard the car leave, Leo turned the key. Inside lay old photographs and a row of medals. [i:While] he was looking through them, he [i:noticed] an envelope at the bottom with his own name on it.",
+  "[i:Before he could move], the front door banged. Leo [i:froze] and [i:his throat tightened]. His grandfather stood in the doorway. Instead of shouting, he sat down beside Leo. 'I hoped you would find it one day,' he [i:admitted].",
+  "They read the letter together: the story of how his grandfather had arrived in the country with nothing. Leo made a promise to keep that story alive. He felt [i:embarrassed] at first, but [i:it had changed how he saw everything]."],
+ 'excellent': [
+  "Leo knew he should not open the box, but he could not stop himself. His grandfather's study was [i:hushed], [i:the air thick with the smell of woodsmoke] from the old fire, and on the desk sat the wooden box, a small brass key beside it.",
+  "[i:The moment] he heard the car leave, Leo turned the key. Beneath faded photographs and a row of medals lay an envelope. On it, in shaky handwriting, was his own name, and [i:he could hear his own heartbeat].",
+  "[i:Before he could move], the front door banged. Leo [i:froze]. His grandfather stood in the doorway, looking at the open box, and then, instead of shouting, sat down beside him. 'I hoped you would find it,' he [i:admitted].",
+  "The letter told how his grandfather had crossed the sea with nothing but a suitcase. That afternoon Leo made a promise to keep the story alive, and he felt [i:more himself than he had felt in months]. [i:Looking back now], it was the best mistake he ever made."],
+}

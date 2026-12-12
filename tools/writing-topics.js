@@ -38,8 +38,10 @@
       of: { changes: 'Changes', famous: 'Fame', technology: 'Technology', place: 'Places', health: 'Health', 'free-time': 'Free time' }
     },
     story: {
-      order: ['The Postman', 'Diving', 'The Mountain', 'The Flight'],
-      of: { s_matt: 'The Postman', q_matt: 'The Postman', s_tom: 'Diving', q_tom: 'Diving', s_jack: 'The Mountain', q_jack: 'The Mountain', s_emma: 'The Flight', q_emma: 'The Flight' }
+      order: ['The Postman', 'Diving', 'The Mountain', 'The Flight', 'The Ticket', 'The Match', 'The Old House', 'Lost in the City', 'The Audition', 'The Box'],
+      of: { s_matt: 'The Postman', q_matt: 'The Postman', s_tom: 'Diving', q_tom: 'Diving', s_jack: 'The Mountain', q_jack: 'The Mountain', s_emma: 'The Flight', q_emma: 'The Flight',
+        s_lucy: 'The Ticket', q_lucy: 'The Ticket', s_ben: 'The Match', q_ben: 'The Match', s_sara: 'The Old House', q_sara: 'The Old House',
+        s_dan: 'Lost in the City', q_dan: 'Lost in the City', s_ana: 'The Audition', q_ana: 'The Audition', s_leo: 'The Box', q_leo: 'The Box' }
     }
   };
   function of(task, id) {

@@ -11,14 +11,14 @@
   var T = {
     essays: {
       order: ['Technology', 'Environment', 'School', 'Work', 'People', 'Society', 'Health', 'Sport'],
-      of: { 'technology-social-interaction': 'Technology', 'online-shopping': 'Technology', 'technology-future': 'Technology', 'social-media-addiction': 'Technology',
+      of: { 'technology-social-interaction': 'Technology', 'phones-school': 'Technology', 'online-shopping': 'Technology', 'technology-future': 'Technology', 'social-media-addiction': 'Technology',
         'endangered-animals': 'Environment', 'environment-pollution': 'Environment', 'protect-environment': 'Environment', 'electric-cars': 'Environment',
-        'learning-languages': 'School', 'learning-history': 'School', 'gap-year': 'School', 'online-learning': 'School',
-        'work-money-enjoyment': 'Work', 'self-employment': 'Work', 'work-from-home': 'Work',
-        'friends-vs-family': 'People', 'helping-others': 'People', 'family-size': 'People',
+        'learning-languages': 'School', 'learning-history': 'School', 'online-learning': 'School', 'school-uniform': 'School', 'homework': 'School',
+        'part-time-jobs': 'Work',
+        'friends-vs-family': 'People', 'city-countryside': 'People', 'helping-others': 'People', 'family-size': 'People',
         'life-better-today': 'Society', 'fashion-industry': 'Society', 'advertising-society': 'Society', 'advertising-children': 'Society', 'film-star-fame': 'Society',
         'childhood-obesity': 'Health', 'pets-wellbeing': 'Health',
-        'sports-money': 'Sport', 'school-sports': 'Sport' }
+        'school-sports': 'Sport' }
     },
     emails: { order: ['Formal', 'Informal'] },
     reviews: {

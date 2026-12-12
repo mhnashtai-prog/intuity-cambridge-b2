@@ -42,7 +42,14 @@ SHORT = {'technology and communication': 'communication', 'job satisfaction and 
     'they can be entertaining and fun': 'they are fun', 'they encourage unnecessary spending': 'needless spending',
     'communication and connection': 'communication', 'companionship and reducing loneliness': 'company',
     'responsibility and costs': 'responsibility', 'keeping people informed': 'information',
-    'competition between companies': 'competition', 'appearance pressure': 'looks'}
+    'competition between companies': 'competition', 'appearance pressure': 'looks',
+    # 12 Dec 2026: the five teenage essays and the four questions in our own words
+    'concentrating in lessons': 'concentration', 'spending breaktime with friends': 'breaktime with friends',
+    'saving time in the morning': 'saving time', 'practising what you learn in class': 'practising in class',
+    'time for hobbies and rest': 'hobbies and rest', 'learning to be responsible': 'responsibility',
+    'which animals are at risk': 'which animals', 'why protecting them matters': 'why protect them',
+    'cars, planes and other transport': 'transport', 'dirty rivers and oceans': 'rivers and oceans',
+    'how much looks really matter': 'how much looks matter'}
 def note(p):
     p = re.sub(r'\s*\(your own idea\)', '', p).strip()
     return SHORT.get(p, p)
@@ -166,7 +173,7 @@ deck.append('choose')
 PERSONAL = ['my holidays', 'my best friend', 'my cousin', 'last summer', 'my birthday', 'my favourite film']
 pool = [t for t in ESS if all(len(x) <= 22 for x in notes(t))]
 OWN = {'life-better-today': ('better medicine', 1, 'my great-grandmother', 'S'),
-       'work-money-enjoyment': ('long working hours', 1, 'famous millionaires', 'O'),
+       'school-uniform': ('designer clothes', 1, 'my school bag', 'O'),
        'endangered-animals': ('pandas and tigers', 1, 'pets at home', 'O'),
        'friends-vs-family': ('going out together', 1, "my cousin's party", 'S'),
        'environment-pollution': ('cars and buses', 1, 'weather forecasts', 'O'),
@@ -176,18 +183,18 @@ OWN = {'life-better-today': ('better medicine', 1, 'my great-grandmother', 'S'),
        'learning-history': ('past mistakes', 1, 'maths lessons', 'O'),
        'technology-social-interaction': ('Instagram and TikTok', 2, 'my new phone', 'S'),
        'online-shopping': ('shopping from home', 1, 'online banking', 'O'),
-       'sports-money': ('long training hours', 2, 'my favourite player', 'S'),
-       'self-employment': ('being your own boss', 1, 'school holidays', 'O'),
+       'phones-school': ('paying attention', 1, 'my new phone', 'S'),
+       'city-countryside': ('cinemas and clubs', 1, 'my holiday in Paris', 'S'),
        'advertising-society': ('useful information', 1, 'TV programmes', 'O'),
        'helping-others': ('helping your parents', 1, 'my cousin', 'S'),
        'school-sports': ('working together', 1, "sports stars' pay", 'O'),
        'advertising-children': ('wasting money', 2, 'my little brother', 'S'),
        'family-size': ('the money it costs', 1, 'my best friend', 'S'),
        'technology-future': ('video calls', 1, 'old computers', 'O'),
-       'gap-year': ('work experience', 1, 'my trip to Spain', 'S'),
+       'part-time-jobs': ('pocket money', 1, 'famous millionaires', 'O'),
        'childhood-obesity': ('school lunches', 1, 'my favourite snack', 'S'),
        'social-media-addiction': ('online friends', 1, 'mobile phone prices', 'O'),
-       'work-from-home': ('no travel to work', 1, "my mum's job", 'S'),
+       'homework': ('revising at home', 1, 'school buildings', 'O'),
        'electric-cars': ('cheaper fuel', 2, 'car colours', 'O'),
        'online-learning': ('studying any time', 1, 'school buildings', 'O'),
        'pets-wellbeing': ('vet bills', 2, 'my dog Max', 'S')}

@@ -16,7 +16,7 @@ import json, os, re, sys, importlib.util
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = os.path.join(ROOT, 'skills', 'writing', 'essays', 'data')
 B = {}
-for n in (1, 2, 3):
+for n in (1, 2, 3, 4):
     p = os.path.join(ROOT, 'tools', 'essay-bands-%d.py' % n)
     if os.path.exists(p):
         spec = importlib.util.spec_from_file_location('eb%d' % n, p)

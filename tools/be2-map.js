@@ -166,8 +166,7 @@ var ROOFS = {
   test:{ name:"Revision", items:[
     {name:"Revision", url:"skills/writing/the-question.html"},
     {name:"Mixed challenge", url:"skills/challenge/challenge.html?section=writing"},   /* 4 Dec 2026: all six tasks in one board; "Challenge 1/2" are a task's own */
-    /* 29 Nov 2026 (the owner): two pupils, two phones, one Guided answer: one reads, one writes */
-    {name:"Dictation", url:"skills/writing/dictation.html"},
+    /* 12 Dec 2026 (the owner: "remove dictation from revision in Writing"): Dictation lives at 05 Games in every ring now */
     /* 12 Dec 2026 (the owner: "which task is completely lost… it could be merged into revision because it is a revision"):
        telling the tasks apart is revision, so Which task? is Revision's last tab (it left the Writing menu's Part 2 line) */
     {name:"Which task?", url:"skills/writing/compare-test.html"}

@@ -34,8 +34,9 @@
         'sports-facilities': 'Local', 'youth-club': 'Local', 'work-experience': 'Work' }
     },
     articles: {
-      order: ['Changes', 'Fame', 'Technology', 'Places', 'Health', 'Free time'],
-      of: { changes: 'Changes', famous: 'Fame', technology: 'Technology', place: 'Places', health: 'Health', 'free-time': 'Free time' }
+      order: ['Changes', 'Fame', 'Technology', 'Places', 'Health', 'Free time', 'Friends', 'School', 'Music'],
+      of: { changes: 'Changes', famous: 'Fame', technology: 'Technology', place: 'Places', health: 'Health', 'free-time': 'Free time',
+        friend: 'Friends', 'school-day': 'School', music: 'Music' }
     },
     story: {
       order: ['The Postman', 'Diving', 'The Mountain', 'The Flight', 'The Ticket', 'The Match', 'The Old House', 'Lost in the City', 'The Audition', 'The Box'],

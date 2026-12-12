@@ -80,3 +80,49 @@ B['health'] = {
   "[f:Apart from] sleep and food, [f:another thing that really stands out is] the power of a short break. Ten minutes outside can do more for a tired brain than another hour at the desk.",
   "[f:It's hard to imagine life without] pressure when you are a student, but you can learn to handle it. Look after your body, and it will look after your grades."],
 }
+
+# The three articles of 12 Dec 2026 (tools/article-bank.py)
+B['friend'] = {
+ 'good': [
+  "[f:Who has never imagined] having a friend who would do anything for them? Most of us have hundreds of followers online, yet only a few people we can truly count on. For me, that person is my best friend, Inês.",
+  "[f:I'll never forget the time when] I broke my arm two days before our class trip. Inês, who had been looking forward to it for months, stayed at home with me, and we watched films all weekend.",
+  "[f:What makes it so special is] her honesty. When I wrote a song for the school talent show, she told me kindly that the chorus was boring, then stayed up late helping me rewrite it.",
+  "[f:As far as I'm concerned,] trust [f:is of great importance] in any friendship. With Inês I never have to pretend to be someone else, which is why we have been friends since we were six.",
+  "[f:In short, there's something truly unforgettable about] a friend who stays when things go wrong. If you have one, tell them how much they matter."],
+ 'excellent': [
+  "[f:There seems to be something irresistible about] friendships in films: two people who would cross the world for each other. Real life is rarely so dramatic, yet I was lucky enough to find a friend like that when I was six.",
+  "[f:If I had to choose one example, it would be] the weekend I broke my arm, just before our class trip to Madrid. Inês had talked about that trip for months, but she quietly cancelled her place and turned up at my door with a pile of films.",
+  "[f:What makes it so special is] that she never flatters me. When my song for the talent show was dull, she said so gently, then stayed up until midnight helping me fix it; we came second.",
+  "[f:One of the key things I love about] our friendship [f:is] that I never have to perform. With her, silence is comfortable and mistakes are funny rather than embarrassing.",
+  "[f:Whether you love it or not, there's no denying that] a friend like that [f:leaves a lasting impression]. Mine taught me what loyalty really looks like."],
+}
+
+B['school-day'] = {
+ 'good': [
+  "[f:Why do so many people attach such importance to] starting school early? For most teenagers, eight o'clock feels like the middle of the night, and the first lesson is often wasted. I believe we could design a much better day.",
+  "[f:My ideal] school day [f:would feature] a ten o'clock start. Teenagers need more sleep than adults, and a rested brain learns far more than a tired one.",
+  "[f:What makes it so special is] that the mornings would be for real projects. Instead of copying notes about plants, we would grow vegetables in the school garden and measure how they change each week.",
+  "[f:Apart from] projects, [f:another thing that really stands out is] free choice in the afternoon. Students could pick music, coding, sport or languages, so everyone would spend time on something they love.",
+  "[f:It's hard to imagine life without] school, but it is easy to imagine a better one. A day that sparks curiosity would make every student want to come back tomorrow."],
+ 'excellent': [
+  "[f:Faced with the task of describing] a perfect school day, [f:it is perfectly natural for people to] imagine no lessons at all. Yet my perfect day would be full of learning, simply organised in a way that suits teenagers.",
+  "[f:My ideal] timetable [f:would feature] a ten o'clock start, because a rested brain absorbs far more than one dragged out of bed. The day would begin with breakfast together, a calm start rather than a race.",
+  "[f:What makes it so special is] that mornings would be spent on real projects: designing a weather station, filming a documentary or growing food in the school garden. Knowledge would be something we use, not something we copy.",
+  "[f:For me personally, the best thing about] this plan [f:is] the afternoon workshops, where students choose what fascinates them, from robotics to drama, and teachers share their own passions.",
+  "[f:If you haven't tried] learning by doing, [f:make sure you do — you won't regret it!] Perhaps one day every school will work this way."],
+}
+
+B['music'] = {
+ 'good': [
+  "[f:It's hard to deny that] music [f:plays a huge part in our lives]. It follows us on the bus, in shops and through our headphones. For me, it is part of almost every moment of the day.",
+  "[f:One of the key things I love about] music [f:is] the way it changes my mood. Before an exam, a calm playlist helps me breathe; before a run, a loud song gets me moving.",
+  "[f:I'll never forget the time when] I went to my first concert with my older brother. Thousands of strangers were singing the same words, and for two hours I felt part of something enormous.",
+  "[f:As far as I'm concerned,] music [f:is of great importance] for learning English too. I have learned more idioms from lyrics than from my textbook, because I sing them again and again.",
+  "[f:In short, there's something truly unforgettable about] a song that arrives at exactly the right moment. I could never live without music."],
+ 'excellent': [
+  "[f:What is it about] a three-minute song [f:that draws people to] tears, laughter or the dance floor? Whatever the answer, I know that my days would be far greyer without music.",
+  "[f:For me personally, the best thing about] music [f:is] its power to change my mood almost instantly. A slow piano piece can calm my nerves before an exam, while a loud chorus can carry me through the last kilometre of a run.",
+  "[f:If I had to choose one example, it would be] my first concert. Standing among thousands of strangers who knew every word, I felt, for the first time, that music could turn a crowd into a kind of family.",
+  "[f:Apart from] emotions, [f:another thing that really stands out is] how much English I owe to lyrics. Phrases I had sung a hundred times later appeared in my textbook, already familiar.",
+  "[f:Whether you love it or not, there's no denying that] music [f:leaves a lasting impression]. In my case, it has shaped who I am."],
+}

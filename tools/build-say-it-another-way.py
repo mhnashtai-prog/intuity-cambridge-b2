@@ -136,6 +136,13 @@ ARTICLES = {
    ['return to', 'always return to', 'want to return to', 'choose to return to', 'keep wanting to return to']),
  'health': ('HARD', 'Why is it ___ so many students to stay healthy?',
    ['so hard for', 'really hard for', 'that hard for', 'so very hard for']),
+ # 12 Dec 2026: the three articles of tools/article-bank.py
+ 'friend': ('ASKED', 'Who has never ___ what makes a real friend?',
+   ['asked themselves', 'asked himself or herself', 'asked themself']),
+ 'school-day': ('FORWARD', 'Why do so few students ___ Monday mornings?',
+   ['look forward to', 'really look forward to', 'ever look forward to']),
+ 'music': ('MOOD', 'Who has never ___ after listening to a favourite song?',
+   ['been in a better mood', 'felt in a better mood', 'got into a better mood', 'been in a good mood']),
 }
 
 def first_sentence(p):

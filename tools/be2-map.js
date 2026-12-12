@@ -15,7 +15,7 @@ var AREAS = [
   { key:'reading',    name:'Reading',    tone:{bg:'#708A81', fg:'#FEFCF9'},
     what:'Parts 5–7 and full practice tests' },
   { key:'writing',    name:'Writing',    tone:{bg:'#E5D1B8', fg:'#2B2129'},
-    what:'Essays, reviews, reports, emails, articles' },
+    what:'Essays, reviews, reports, emails, articles, stories' },
   { key:'speaking',   name:'Speaking',   tone:{bg:'#C2956E', fg:'#2B2129'},
     what:'Parts 1–4: interview, photos, discussion' },
   { key:'grammar',    name:'Grammar',    tone:{bg:'#484641', fg:'#EBE7DE'},

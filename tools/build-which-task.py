@@ -137,20 +137,20 @@ q('Essay', essay('friends-vs-family'), ['your English teacher has asked you', '(
   'a question to discuss in class, with notes to cover: the essay.')
 q('Essay', essay('endangered-animals'), ['Now, your English teacher has asked you', 'Do you agree?', 'Notes — write about:'],
   'a statement to agree or disagree with, and notes to cover: the essay.')
-q('Article', article('technology'), ['English-language magazine', 'Why?', 'will be printed next month'],
+q('Article', article('technology'), ['English-language magazine', 'Tell us which one', 'will be printed next month'],
   'a magazine asks readers for their view, and the best ones are printed: an article.')
-q('Article', article('famous'), ['If you could be famous for something', 'will be printed next month'],
+q('Article', article('famous'), ['Imagine you could become famous overnight', 'will be printed next month'],
   'a “what if” question for magazine readers: an article, told in your own voice.')
-q('Article', article('changes'), ['What about you?', 'will be printed next month'],
-  '“What about you?”: a magazine wants personal pieces to print.')
+q('Article', article('changes'), ['Tell us how it affected you', 'will be printed next month'],
+  '“Tell us how it affected you”: a magazine wants personal pieces to print.')
 q('Review', notice(rev['ocean-documentary']),
-  ['say whether other people would find it interesting too'],
+  ['would other viewers enjoy it?'],
   'something you watched, and whether others would like it: a review.')
 q('Review', notice(rev['duolingo-app']),
-  ['whether you would recommend it to other people'],
+  ['whether you would recommend it'],
   'an app you use, judged for other users: a review.')
 q('Review', notice(rev['atomic-habits-book']),
-  ['say why you would recommend it to others'],
+  ['why others should read it'],
   'a book you have read, recommended to readers: a review.')
 q('Report', rep['school-facilities']['context'] + ' ' + rep['school-facilities']['question'],
   ['Your school principal has asked you', 'suggesting improvements'],

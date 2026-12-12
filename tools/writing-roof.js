@@ -5,7 +5,7 @@
    line under INTUITY, in place of the grey subtitle, so moving between the
    pages feels like one page. Each page keeps its own two header rows, which
    is why the tabs live in the title line and not in a third row.
-   Include on a page:  <script src="/tools/writing-roof.js?v=20261212b" defer></script> */
+   Include on a page:  <script src="/tools/writing-roof.js?v=20261212c" defer></script> */
 /* THE CYCLE (1 Dec 2026, the owner: "a kid will get lost"): a page opened from its task's ring leads back to the ring */
 var PLURAL = { essays: 'Essays', emails: 'Emails', articles: 'Articles', reviews: 'Reviews', story: 'Stories', reports: 'Reports' };
 function CYC(k) { try { return localStorage.getItem('intuity.cycle') !== '0' && sessionStorage.getItem('intuity.cycle.task') === k; } catch (e) { return false; } }
@@ -14,7 +14,7 @@ function CYC(k) { try { return localStorage.getItem('intuity.cycle') !== '0' && 
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
   function withMap(fn) {
     if (window.BE2_MAP && BE2_MAP.roofOf) return fn();
-    var s = document.createElement('script'); s.src = '/tools/be2-map.js?v=101213'; s.onload = fn; document.head.appendChild(s);
+    var s = document.createElement('script'); s.src = '/tools/be2-map.js?v=101214'; s.onload = fn; document.head.appendChild(s);
   }
   /* THE WRITING TAB (14 Nov 2026): the section tab every Writing page already
      uses (Games, the Sentence pages, How it's marked): mono, 11px, bold, a
